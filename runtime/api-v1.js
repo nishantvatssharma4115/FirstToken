@@ -1,0 +1,105 @@
+'use strict';
+// The v1 HTTP API: docs/INTERFACES.md section 5.
+const fs = require('node:fs');
+const path = require('node:path');
+const {HttpError} = require('./errors');
+const {send, readJson, sizeFrom, openSse} = require('./http');
+const {listPolicies} = require('../scheduler/index.mjs');
+
+function only(body, allowed) {
+  for (const k of Object.keys(body)) if (!allowed.includes(k)) throw new HttpError(400, 'unknown_field', `unknown field; allowed: ${allowed.join(', ')}`);
+  return body;
+}
+const missing = what => new HttpError(404, 'not_found', 'unknown ' + what);
+
+function createApi({queue, worker, streams, metrics, experiments, burst, liveReason, root, version, startedAt}) {
+  const job = id => queue.inspect(id) ?? (() => { throw missing('job'); })();
+  // A comparison ends when the person who asked for it goes away; otherwise live jobs would wait for nobody.
+  const whileConnected = res => { const ac = new AbortController(); res.on?.('close', () => { if (!res.writableEnded) ac.abort(); }); return {signal: ac.signal}; };
+  const reports = path.join(root, 'research', 'results');
+  const readReport = file => { try { return fs.readFileSync(file, 'utf8'); } catch { return null; } };
+
+  const routes = [
+    ['GET', '/v1/health', ({res}) => send(res, 200, {ok: true, uptimeMs: Date.now() - startedAt, version})],
+    ['GET', '/v1/ready', async ({res}) => {
+      const r = queue.readiness();
+      if (worker.health) { // a real model server can be down while the queue is fine
+        const h = await worker.health().catch(() => null);
+        if (!(h === true || h?.ok === true || h?.ready === true || h?.available === true)) { r.ready = false; r.reasons.push('model_unavailable'); }
+      }
+      send(res, r.ready ? 200 : 503, r);
+    }],
+    ['GET', '/v1/policies', ({res}) => send(res, 200, {policies: listPolicies().map(p => ({...p, live: !liveReason(p.id), liveReason: liveReason(p.id)}))})],
+    ['GET', '/v1/state', ({res}) => send(res, 200, queue.state())],
+    ['GET', '/v1/explain', ({res}) => send(res, 200, queue.explain())],
+    ['GET', '/v1/events', ({res}) => {
+      const out = openSse(res), snap = queue.state();
+      out.write('snapshot', snap, snap.lastSeq);
+      out.onClose(queue.subscribe(ev => out.write(ev.type, ev.id ? {...ev, job: queue.inspect(ev.id)} : ev, ev.seq)));
+    }],
+    ['POST', '/v1/jobs', async ({req, res}) => {
+      const b = only(await readJson(req), ['prompt', 'inputTokens', 'priority', 'tenant', 'deadlineMs', 'maxTokens', 'model']);
+      const {id} = queue.submit({...b, ...sizeFrom(b)}); // the queue keeps a prompt only for a real model, only until the job ends
+      send(res, 202, queue.inspect(id), {location: '/v1/jobs/' + id});
+    }],
+    ['GET', '/v1/jobs/:id', ({res, id}) => send(res, 200, job(id))],
+    ['DELETE', '/v1/jobs/:id', ({res, id}) => { queue.cancel(id); send(res, 200, job(id)); }],
+    ['GET', '/v1/jobs/:id/stream', ({res, id}) => {
+      job(id);
+      const out = openSse(res); let done = false;
+      const off = streams.follow(id, (type, data) => { out.write(type, data, type === 'text' ? data.i : undefined); if (type === 'end') { done = true; out.end(); } });
+      if (!done) out.onClose(off);
+    }],
+    ['POST', '/v1/config', async ({req, res}) => send(res, 200, queue.configure(only(await readJson(req), ['policy', 'params', 'workers', 'maxQueue', 'timeoutMs'])))],
+    ['POST', '/v1/reset', ({res}) => { worker.clearFaults?.(); queue.reset(); send(res, 200, queue.state()); }],
+    ['POST', '/v1/demo/burst', async ({req, res}) => send(res, 202, burst(only(await readJson(req), ['policy', 'params', 'scenario'])))],
+    ['POST', '/v1/faults', async ({req, res}) => {
+      const b = only(await readJson(req), ['kind', 'count', 'factor', 'afterChunks', 'stopMs']);
+      if (!worker.injectFault) throw new HttpError(409, 'not_mock', 'faults can only be injected into the mock worker');
+      if (queue.state().held) throw new HttpError(409, 'compare_running', 'a comparison is running; faults would distort it');
+      let state;
+      try { state = worker.injectFault(b); } catch (e) { if (e.code === 'invalid_fault') throw new HttpError(400, e.code, e.message); throw e; }
+      queue.emit('fault', {kind: b.kind, count: b.count ?? 1, applied: false});
+      send(res, 200, state);
+    }],
+    ['GET', '/v1/experiments', ({res}) => send(res, 200, {experiments: experiments.list(), storage: {kind: experiments.store.kind, reason: experiments.store.reason}})],
+    ['POST', '/v1/experiments', async ({req, res}) => {
+      const b = only(await readJson(req), ['policies', 'seed', 'count', 'params', 'metric', 'label']);
+      send(res, 201, await experiments.run(b, whileConnected(res)));
+    }],
+    ['GET', '/v1/experiments/:id', ({res, id}) => send(res, 200, experiments.get(id))],
+    ['DELETE', '/v1/experiments/:id', ({res, id}) => { experiments.remove(id); send(res, 200, {deleted: id}); }],
+    ['POST', '/v1/experiments/:id/replay', async ({res, id}) => send(res, 201, await experiments.replay(id, whileConnected(res)))],
+    ['GET', '/v1/experiments/:id/export', ({res, id, query}) => {
+      const format = query.get('format') ?? 'json', e = experiments.get(id);
+      if (!['json', 'csv'].includes(format)) throw new HttpError(400, 'invalid_format', 'format must be json or csv');
+      send(res, 200, format === 'csv' ? experiments.csv(e) : JSON.stringify(e, null, 2),
+        {'content-type': (format === 'csv' ? 'text/csv' : 'application/json') + '; charset=utf-8', 'content-disposition': `attachment; filename="${e.id}.${format}"`});
+    }],
+    ['GET', '/v1/models', async ({res}) => {
+      if (queue.state().mock) return send(res, 200, {mode: 'mock', selected: 'mock-worker', available: [], reason: 'Mock worker. Start with FIRSTTOKEN_WORKER=ollama to use an installed local model.'});
+      let list = null;
+      try { const r = await worker.listModels(); list = Array.isArray(r) ? r : r.models ?? r.available; } catch { /* reported below */ }
+      send(res, 200, {mode: 'ollama', selected: worker.modelId ?? null, available: (list ?? []).map(m => ({name: m.name, sizeBytes: m.sizeBytes ?? m.size ?? null})), reason: Array.isArray(list) ? null : 'Ollama did not answer'});
+    }],
+    ['GET', '/v1/registry', ({res}) => { const s = readReport(path.join(root, 'mlops', 'registry.json')); send(res, 200, s ?? {available: false}); }],
+    ['GET', '/v1/research', ({res}) => {
+      let names = []; try { names = fs.readdirSync(reports).filter(f => /^[\w-][\w.-]*\.json$/.test(f)).map(f => f.slice(0, -5)).sort(); } catch { /* none yet */ }
+      send(res, 200, {reports: names});
+    }],
+    ['GET', '/v1/research/:id', ({res, id}) => { const s = /^[\w-][\w.-]*$/.test(id) ? readReport(path.join(reports, id + '.json')) : null; if (s === null) throw missing('report'); send(res, 200, s); }],
+    ['GET', '/metrics', ({res}) => send(res, 200, metrics.render(queue), {'content-type': 'text/plain; version=0.0.4; charset=utf-8'})],
+  ].map(([method, pattern, run]) => ({method, run, re: new RegExp('^' + pattern.replace(':id', '([^/]+)') + '$')}));
+
+  return {
+    owns: p => p.startsWith('/v1/') || p === '/metrics',
+    async handle(req, res, urlPath, query) {
+      const here = routes.filter(r => r.re.test(urlPath)), method = req.method === 'HEAD' ? 'GET' : req.method;
+      if (!here.length) throw new HttpError(404, 'not_found', 'no such route');
+      const r = here.find(x => x.method === method);
+      if (!r) throw new HttpError(405, 'method_not_allowed', 'method not allowed here', {allow: here.map(x => x.method).join(', ')});
+      await r.run({req, res, query, id: r.re.exec(urlPath)[1]});
+    },
+  };
+}
+module.exports = {createApi};

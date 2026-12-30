@@ -1,0 +1,22 @@
+# UNBUILT: written without Docker. App only:   docker compose -f ops/compose.yaml up --build
+# With Prometheus and Grafana:                 docker compose -f ops/compose.yaml --profile monitoring up --build
+services:
+  firsttoken:
+    build: {context: .., dockerfile: Containerfile}
+    ports:
+      - "127.0.0.1:8787:8787"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+  prometheus:
+    image: prom/prometheus:v3.4.1
+    profiles: [monitoring]
+    ports:
+      - "127.0.0.1:9090:9090"
+    volumes: ["./prometheus.yml:/etc/prometheus/prometheus.yml:ro", "./alerts.yml:/etc/prometheus/alerts.yml:ro"]
+  grafana:
+    image: grafana/grafana:12.0.2
+    profiles: [monitoring]
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes: ["./grafana/provisioning.yaml:/etc/grafana/provisioning/datasources/firsttoken.yaml:ro"]

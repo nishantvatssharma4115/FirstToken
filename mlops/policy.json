@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "note": "Thresholds a candidate estimator must meet before it may replace the champion. Written on 2026-12-30 before any candidate was evaluated. Every evaluation stores the hash of this file, so a later change is visible.",
+  "rows": {
+    "value": "val",
+    "reason": "Thresholds and verdicts are chosen on the validation rows. The test rows stay unread so that they can still give an honest final number."
+  },
+  "scheduler": {
+    "policy": "guarded",
+    "cap": 3,
+    "reason": "The capped predicted-time rule is the one that uses an estimator. A cap of 3 is the project default and the one behind results/benchmark.json."
+  },
+  "grid": {
+    "workers": [2, 4, 6, 8],
+    "speeds": [0.5, 1, 2],
+    "reason": "The same twelve conditions as bench.js, from heavily overloaded (2 workers, 2x) to nearly idle (8 workers, 0.5x). A model that only helps in one of them is not a safe replacement."
+  },
+  "uncertainty": {
+    "iterations": 2000,
+    "blockRows": 100,
+    "sensitivityBlockRows": [25, 50, 200],
+    "seed": 20231116,
+    "confidence": 0.95,
+    "reason": "Requests that arrive together wait together, so rows are not independent. Whole blocks of 100 consecutive rows are resampled, the same blocks for both models and for all twelve conditions. 100 rows keep a burst in one piece and still leave about 17 independent pieces. The verdict is recomputed with other block lengths to show whether it depends on this choice."
+  },
+  "accuracy": {
+    "maxMaeIncrease": {
+      "value": 0.02,
+      "reason": "2% of a 20 token error is 0.4 tokens, or 4 ms at 100 tokens/s: too small for any request to notice. A larger loss means the candidate has learned less than the model it would replace."
+    }
+  },
+  "scheduling": {
+    "minOnTimeGainPoints": {
+      "value": 0,
+      "reason": "Requests that get their first token within the target are what the scheduler exists to increase. Replacing a champion costs review and risk, so the average gain must be shown to be above zero, not merely possible."
+    },
+    "maxLongP95Increase": {
+      "value": 0.05,
+      "reason": "Long prompts (4,096 tokens or more) are the ones a size-based rule can starve. 5% is the limit already used by the release gate in engine.js."
+    },
+    "maxTtftP99Increase": {
+      "value": 0.05,
+      "reason": "Protects the slowest 1% of first tokens for prompts of any size. Same 5% limit as engine.js."
+    },
+    "maxTotalP95Increase": {
+      "value": 0.05,
+      "reason": "A quicker first token must not be paid for with a later finish. Same 5% limit as engine.js."
+    }
+  },
+  "singleCondition": {
+    "maxOnTimeLossPoints": 1,
+    "reason": "An average can hide one bad condition. In any single condition the evaluation also fails when the whole interval of a tail latency lies above its limit, or when the whole interval of the on-time change lies more than 1 point (about 18 requests) below zero."
+  },
+  "inconclusive": {
+    "promotes": false,
+    "reason": "When an interval straddles its limit the data cannot tell. The champion keeps its place until a candidate is shown to be safe."
+  },
+  "drift": {
+    "bins": 10,
+    "minRows": 200,
+    "watch": 0.1,
+    "act": 0.25,
+    "reason": "0.1 and 0.25 are the customary reading points of the population stability index. A shift is only reported when the index is also above what random sampling of windows of this size produces 99 times in 100, because small windows raise the index without any shift."
+  }
+}

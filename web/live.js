@@ -36,6 +36,19 @@
   const make = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; };
   let snap = null, recvAt = 0, connected = false, everConnected = false, pending = false, picked = null, es = null, refreshTimer = null;
   let liveCells = [], generation = 0;
+  const rowOf = new Map(); // job id -> its one permanent table row
+  const put = (el, text) => { if (el.textContent !== text) el.textContent = text; };
+  const COLUMNS = [['start', 'Start #'], ['job', 'Job'], ['size', 'Prompt size'], ['state', 'State'], ['passed', 'Passed'],
+    ['waited', 'Waited'], ['first', 'First text'], ['total', 'Total'], ['goal', 'Goal'], ['action', 'Action']];
+  function makeRow(id) {
+    const tr = make('tr'), cells = {};
+    for (const [key, label] of COLUMNS) { const td = cells[key] = make('td'); td.setAttribute('data-label', label); tr.append(td); }
+    put(cells.job, id);
+    const state = make('span'); cells.state.append(state);
+    const cancel = make('button', 'Cancel'); cancel.setAttribute('aria-label', 'Cancel ' + id); cancel.dataset.cancel = id;
+    cancel.addEventListener('click', () => act(() => api('DELETE', '/jobs/' + encodeURIComponent(id))));
+    return {tr, cells, state, cancel, hasCancel: false};
+  }
   const serverNow = () => snap.now + (performance.now() - recvAt);
 
   function setMsg(t) { $('msg').textContent = t || ''; }
@@ -112,37 +125,33 @@
     $('nextUp').textContent = nx ? nx.id + ' (' + nx.inputTokens + ' tok)' : '–';
     $('runLabel').textContent = jobs.length ? 'Mode for these jobs: ' + cfg.policyLabel + (snap.mock === false ? ' · real local model output (placeholder prompt; sizes are declared, not sent)' : ' · MOCK output') : '';
     $('tag').textContent = snap.mock === false ? 'LOCAL MODEL' : 'MOCK WORKER';
+    put($('modeEyebrow'), 'LIVE QUEUE · LOCAL · ' + (snap.mock === false ? 'REAL MODEL OUTPUT' : 'SIMULATED OUTPUT'));
+    put($('modeNote'), snap.mock === false ? 'A language model running on this computer writes the text.' : 'All text is a labelled mock; no model is running.');
     $('empty').hidden = jobs.length > 0;
 
-    const prev = document.activeElement, keepFocus = prev && prev.dataset && prev.dataset.cancel;
+    // Rows are kept and updated in place. Rebuilding them on every event could replace a Cancel button
+    // between press and release, which silently loses the click.
+    const prev = document.activeElement, focused = prev && prev.dataset && prev.dataset.cancel;
+    const body = $('rows'), wanted = new Set(jobs.map(j => j.id));
+    for (const [id, r] of rowOf) if (!wanted.has(id)) { body.removeChild(r.tr); rowOf.delete(id); }
     liveCells = [];
-    const rows = [];
-    for (const j of jobs) {
-      const tr = make('tr', undefined, j.state + (j.id === snap.nextId ? ' next' : ''));
-      const cell = (label, text) => { const td = make('td', text); td.setAttribute('data-label', label); tr.append(td); return td; };
-      cell('Start #', j.startOrder === null ? (j.id === snap.nextId ? 'next' : '–') : String(j.startOrder));
-      cell('Job', j.id);
-      cell('Prompt size', j.inputTokens + ' tok');
-      const st = cell('State', ''); st.append(make('span', j.state, 'st ' + j.state));
-      cell('Passed', String(j.bypassed));
-      const w = cell('Waited', ''), f = cell('First text', fmtMs(j.firstTextMs)), t = cell('Total', '');
-      cell('Goal', GOAL_LABEL[goalOf(j)] || '');
-      const act_ = make('td'); act_.setAttribute('data-label', 'Action');
-      if (active(j)) {
-        const b = make('button', 'Cancel'); b.setAttribute('aria-label', 'Cancel ' + j.id); b.dataset.cancel = j.id;
-        b.disabled = pending || !connected;
-        b.addEventListener('click', () => act(() => api('DELETE', '/jobs/' + encodeURIComponent(j.id))));
-        act_.append(b);
-      }
-      tr.append(act_);
-      liveCells.push({j, w, t});
-      rows.push(tr);
-    }
-    $('rows').replaceChildren(...rows);
-    if (keepFocus) { // re-rendering must not drop keyboard focus
-      const again = [...document.querySelectorAll('[data-cancel]')].find(b => b.dataset.cancel === keepFocus);
-      if (again && !again.disabled) again.focus(); else $('rows-h').focus();
-    }
+    jobs.forEach((j, i) => {
+      let r = rowOf.get(j.id);
+      if (!r) rowOf.set(j.id, r = makeRow(j.id));
+      const c = r.cells, cls = j.state + (j.id === snap.nextId ? ' next' : '');
+      if (r.tr.className !== cls) r.tr.className = cls;
+      put(c.start, j.startOrder === null ? (j.id === snap.nextId ? 'next' : '–') : String(j.startOrder));
+      put(c.size, j.inputTokens + ' tok');
+      put(r.state, j.state); if (r.state.className !== 'st ' + j.state) r.state.className = 'st ' + j.state;
+      put(c.passed, String(j.bypassed));
+      put(c.first, fmtMs(j.firstTextMs));
+      put(c.goal, GOAL_LABEL[goalOf(j)] || '');
+      if (active(j) !== r.hasCancel) { r.hasCancel = active(j); if (r.hasCancel) c.action.append(r.cancel); else c.action.replaceChildren(); }
+      if (r.cancel.disabled !== !connected) r.cancel.disabled = !connected;
+      if (body.children[i] !== r.tr) body.insertBefore(r.tr, body.children[i] || null);
+      liveCells.push({j, w: c.waited, t: c.total});
+    });
+    if (focused && !(rowOf.get(focused) || {}).hasCancel) $('rows-h').focus(); // the button is gone: keep the keyboard user nearby
     tick();
 
     const s = snap.summary, box = $('sumBody');

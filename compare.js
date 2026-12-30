@@ -2,7 +2,8 @@
 // Reproducible policy comparison: the SAME seeded burst is run on a fresh queue per policy.
 // Jobs keep stable labels (L01, L02, ...) by submission index. Output is mock data unless the
 // worker says otherwise. No prompt text exists here: only declared input sizes.
-const {createQueue, POLICIES, HttpError} = require('./queue');
+const {createQueue, POLICIES, POLICY_DEFS, HttpError} = require('./queue');
+const {createSlots} = require('./runtime/slots');
 
 const DEFAULT_POLICIES = ['fifo', 'short', 'simple'];
 const BUILTIN_BURST = [4000, 9000, 300, 120, 800, 60, 500, 200, 90, 400];
@@ -37,30 +38,46 @@ function makeBurst(seed, count = 10) {
 function validatePolicies(p) {
   if (p === undefined) return DEFAULT_POLICIES.slice();
   if (!Array.isArray(p) || p.length < 2 || new Set(p).size !== p.length || !p.every(x => Object.hasOwn(POLICIES, x)))
-    throw new HttpError(400, 'invalid_policies', 'policies must be 2+ distinct values of fifo, short, simple');
+    throw new HttpError(400, 'invalid_policies', 'policies must be 2+ distinct values of ' + Object.keys(POLICIES).join(', '));
   return p.slice();
 }
 
+// Tenant, priority and deadline for each job, drawn separately so that the sizes of a seed never change.
+function attributes(seed, n) {
+  const r = rng((seed ?? 0) ^ 0x5bd1e995);
+  return Array.from({length: n}, () => ({tenant: ['web', 'api', 'batch'][Math.floor(r() * 3)], priority: Math.floor(r() * 3), deadlineMs: 1500 + 500 * Math.floor(r() * 14)}));
+}
+
+// `params` is either shared, {cap: 3}, or per policy, {simple: {cap: 3}, aging: {...}}. Each policy gets only its own.
+function paramsFor(policies, params = {}) {
+  if (params === null || typeof params !== 'object' || Array.isArray(params)) throw new HttpError(400, 'invalid_params', 'params must be an object');
+  for (const k of Object.keys(params)) if (!policies.includes(k) && !policies.some(p => Object.hasOwn(POLICY_DEFS[p].params, k)))
+    throw new HttpError(400, 'invalid_params', 'params has a name that none of the chosen policies knows');
+  return Object.fromEntries(policies.map(p => [p, {...Object.fromEntries(Object.entries(params).filter(([k]) => Object.hasOwn(POLICY_DEFS[p].params, k))), ...params[p]}]));
+}
+
 // Run one policy to completion (or runTimeoutMs, after which leftovers are cancelled and reported incomplete).
-function runOne({policy, cap, sizes, worker, now, timeoutMs, runTimeoutMs}) {
-  const q = createQueue({worker, now, policy, cap, workers: 1, maxQueue: Math.max(64, sizes.length), timeoutMs});
-  const ids = sizes.map(inputTokens => q.submit({inputTokens, sizeSource: 'declared'}).id);
+function runOne({policy, cap, params, sizes, attrs, worker, now, timeoutMs, runTimeoutMs, slots, signal}) {
+  // No retries and no breaker: every policy must be measured on exactly the same calls.
+  const q = createQueue({worker, now, slots, policy, cap, params, workers: 1, maxQueue: Math.max(64, sizes.length), timeoutMs, breakerThreshold: 0});
+  const ids = sizes.map((inputTokens, i) => q.submit({inputTokens, sizeSource: 'declared', ...attrs[i]}).id);
   return new Promise(resolve => {
     let timedOut = false, timer, off;
     let finished = false;
     const done = () => {
       if (finished) return; finished = true;
-      clearTimeout(timer); off();
+      clearTimeout(timer); off(); signal?.removeEventListener('abort', stop);
       const snap = q.snapshot();
       q.close();
-      resolve({ids, jobs: ids.map(id => snap.jobs.find(j => j.id === id) || null), summary: snap.summary, mock: snap.mock, timedOut});
+      resolve({ids, jobs: ids.map(id => snap.jobs.find(j => j.id === id) || null), summary: snap.summary, mock: snap.mock, params: snap.config.params, timedOut});
     };
     off = q.subscribe(() => { if (q.idle()) queueMicrotask(done); });
-    timer = setTimeout(() => {
-      timedOut = true;
+    const stop = () => {
       for (const id of ids) { const j = q.get(id); if (j && !['done', 'failed', 'cancelled'].includes(j.state)) { try { q.cancel(id); } catch { /* raced */ } } }
       if (q.idle()) queueMicrotask(done);
-    }, runTimeoutMs);
+    };
+    signal?.addEventListener('abort', stop, {once: true});
+    timer = setTimeout(() => { timedOut = true; stop(); }, runTimeoutMs);
     // timer stays referenced on purpose: it is cleared in done(), and it bounds a hung worker
     if (q.idle()) queueMicrotask(done);
   });
@@ -78,15 +95,22 @@ function rank(values) { // values: {policy: number|null}
 }
 
 async function runComparison(opts = {}) {
-  const {worker, now, seed, count, cap = 3, timeoutMs = 30000, runTimeoutMs = 120000, metric = 'firstTextMs'} = opts;
+  const {worker, now, seed, count, cap = 3, timeoutMs = 30000, runTimeoutMs = 120000, metric = 'firstTextMs', signal} = opts;
   if (!worker || typeof worker.run !== 'function') throw new Error('worker.run required');
   if (!METRICS.includes(metric)) throw new HttpError(400, 'invalid_metric', 'metric must be one of ' + METRICS.join(', '));
   if (!Number.isInteger(cap) || cap < 0 || cap > 1000) throw new HttpError(400, 'invalid_cap', 'cap must be an integer 0..1000');
   if (!Number.isInteger(runTimeoutMs) || runTimeoutMs < 1 || runTimeoutMs > 600000) throw new HttpError(400, 'invalid_runTimeoutMs', 'runTimeoutMs must be 1..600000');
   const policies = validatePolicies(opts.policies);
   const burst = makeBurst(seed, count);
+  const params = paramsFor(policies, opts.params), attrs = attributes(burst.seed, burst.sizes.length);
+  for (const p of policies) if (Object.hasOwn(POLICY_DEFS[p].params, 'cap')) params[p].cap ??= cap;
+  const slots = opts.slots ?? createSlots({size: 1}); // one pool for all runs, so they cannot overlap
   const runs = {};
-  for (const policy of policies) runs[policy] = await runOne({policy, cap, sizes: burst.sizes, worker, now, timeoutMs, runTimeoutMs});
+  for (const policy of policies) {
+    runs[policy] = await runOne({policy, cap, params: params[policy], sizes: burst.sizes, attrs, worker, now, timeoutMs, runTimeoutMs, slots, signal});
+    if (!await slots.settled()) throw new HttpError(503, 'worker_stuck', 'a worker call did not stop, so the comparison was abandoned');
+    if (signal?.aborted) throw new HttpError(499, 'cancelled', 'the comparison was cancelled');
+  }
 
   const jobs = burst.sizes.map((inputTokens, i) => {
     const label = 'L' + String(i + 1).padStart(2, '0');
@@ -94,10 +118,10 @@ async function runComparison(opts = {}) {
     for (const p of policies) {
       const j = runs[p].jobs[i];
       results[p] = {state: j ? j.state : 'missing', startOrder: j?.startOrder ?? null, bypassed: j?.bypassed ?? 0,
-        waitMs: j?.waitMs ?? null, firstTextMs: j?.firstTextMs ?? null, totalMs: j?.totalMs ?? null, error: j?.error ?? null};
+        waitMs: j?.waitMs ?? null, firstTextMs: j?.firstTextMs ?? null, totalMs: j?.totalMs ?? null, metDeadline: j?.metDeadline ?? null, error: j?.error ?? null};
     }
     const r = rank(Object.fromEntries(policies.map(p => [p, val(runs[p].jobs[i], metric)])));
-    return {label, inputTokens, results, winners: r.winners, losers: r.losers};
+    return {label, inputTokens, ...attrs[i], results, winners: r.winners, losers: r.losers};
   });
 
   const perPolicy = {};
@@ -106,12 +130,12 @@ async function runComparison(opts = {}) {
     const incomplete = jobs.filter(j => j.results[p].state !== 'done').map(j => ({label: j.label, state: j.results[p].state}));
     perPolicy[p] = {label: POLICIES[p], done: s.done, failed: s.failed, cancelled: s.cancelled, incomplete,
       doneWithoutVisibleText: s.doneWithoutVisibleText, metFirstTokenGoal: s.metFirstTokenGoal, goalMs: s.goalMs,
-      medianWaitMs: s.medianWaitMs, medianFirstTextMs: s.medianFirstTextMs, maxBypassed: s.maxBypassed,
+      medianWaitMs: s.medianWaitMs, medianFirstTextMs: s.medianFirstTextMs, maxBypassed: s.maxBypassed, deadlinesMet: s.deadlinesMet,
       wins: jobs.filter(j => j.winners.includes(p)).length, losses: jobs.filter(j => j.losers.includes(p)).length,
       timedOut: runs[p].timedOut};
   }
   return {kind: 'firstoken-compare', version: 1, mock: policies.every(p => runs[p].mock), seed: burst.seed,
-    burst: burst.sizes, cap, metric, policies, jobs, summary: perPolicy,
+    burst: burst.sizes, cap, params: Object.fromEntries(policies.map(p => [p, runs[p].params])), metric, policies, jobs, summary: perPolicy,
     note: 'small sample; no percentile claims. Winner = lowest ' + metric + ' among finished jobs; unfinished jobs rank worst.'};
 }
 

@@ -5,10 +5,10 @@
 // whitelist, both on save and on load, so a tampered file cannot smuggle text back into the API.
 const fs = require('node:fs');
 const {runComparison, DEFAULT_POLICIES} = require('./compare');
-const {HttpError} = require('./queue');
+const {HttpError, POLICIES} = require('./queue');
 
 const VERSION = 1, MAX_RECORDS = 50, MAX_BYTES = 256 * 1024;
-const POLICY_SET = new Set(['fifo', 'short', 'simple']);
+const POLICY_SET = new Set(Object.keys(POLICIES));
 const METRIC_SET = new Set(['firstTextMs', 'waitMs', 'totalMs']);
 const ID_RE = /^[A-Za-z0-9._:\/-]{1,64}$/;
 const REC_RE = /^run-\d{6}$/;
@@ -22,7 +22,7 @@ function sanitize(r) {
   const seq = int(r.seq, 1, 1e9), cap = int(r.cap, 0, 1000);
   if (seq === null || cap === null || !REC_RE.test(r.id) || r.id !== 'run-' + String(seq).padStart(6, '0')) return null;
   if (typeof r.model !== 'string' || !ID_RE.test(r.model) || !METRIC_SET.has(r.metric)) return null;
-  if (!Array.isArray(r.policies) || r.policies.length < 2 || r.policies.length > 3 || !r.policies.every(p => POLICY_SET.has(p)) || new Set(r.policies).size !== r.policies.length) return null;
+  if (!Array.isArray(r.policies) || r.policies.length < 2 || r.policies.length > POLICY_SET.size || !r.policies.every(p => POLICY_SET.has(p)) || new Set(r.policies).size !== r.policies.length) return null;
   if (!Array.isArray(r.burst) || r.burst.length < 1 || r.burst.length > 50) return null;
   const burst = r.burst.map(x => int(x, 1, 1e7));
   if (burst.includes(null)) return null;
@@ -130,10 +130,10 @@ function createHistory({file = null, maxRecords = MAX_RECORDS, maxBytes = MAX_BY
 
 // Re-run a stored experiment with its seed and settings on a fresh queue (not saved again).
 // Timings differ between runs; the deterministic parts (burst and start order) are compared.
-async function replay(rec, {worker, now, runTimeoutMs, timeoutMs} = {}) {
+async function replay(rec, {worker, now, runTimeoutMs, timeoutMs, slots, signal} = {}) {
   if (!rec) throw new HttpError(404, 'not_found', 'unknown history record');
   const result = await runComparison({worker, now, seed: rec.seed === null ? undefined : rec.seed,
-    count: rec.seed === null ? undefined : rec.burst.length, cap: rec.cap, metric: rec.metric, policies: rec.policies, runTimeoutMs, timeoutMs});
+    count: rec.seed === null ? undefined : rec.burst.length, cap: rec.cap, metric: rec.metric, policies: rec.policies, runTimeoutMs, timeoutMs, slots, signal});
   const sameBurst = JSON.stringify(result.burst) === JSON.stringify(rec.burst);
   const orderMatches = {};
   for (const p of rec.policies) orderMatches[p] = JSON.stringify(result.jobs.map(j => j.results[p].startOrder)) === JSON.stringify(rec.summary[p].startOrder);

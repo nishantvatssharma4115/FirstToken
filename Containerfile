@@ -1,11 +1,21 @@
-# OPTIONAL local container recipe. Not built or run by the authors: UNTESTED. Local use needs no container.
-# The gateway binds 127.0.0.1 only (by design), so inside a container it is NOT reachable through
-# published ports. This recipe is for the self-contained smoke test and in-container health probes.
-FROM node:22-alpine
+# UNBUILT: written on a machine without Docker. The file list is checked by test/ops-files.test.mjs; the image is not.
+#   docker build -f Containerfile -t firsttoken .
+#   docker run --rm --read-only --cap-drop ALL --security-opt no-new-privileges -p 127.0.0.1:8787:8787 firsttoken
+# Keep the 127.0.0.1 in -p. The gateway has no login, and without it the port is open to the whole network.
+FROM node:22.18.0-alpine
 WORKDIR /app
-COPY engine.js queue.js gateway.js mock-worker.js compare.js history.js ollama-worker.js serve.js models.json FirstToken.html ./
+COPY package.json *.js models.json FirstToken.html ./
 COPY web ./web
+COPY scheduler ./scheduler
+COPY sim ./sim
+COPY runtime ./runtime
+COPY ml/runtime.mjs ml/features.mjs ./ml/
+COPY ml/artifacts ./ml/artifacts
+COPY mlops/registry.json ./mlops/registry.json
+COPY research/results ./research/results
 USER node
-ENV FIRSTTOKEN_PORT=8787
-HEALTHCHECK --interval=30s --timeout=5s --start-period=3s --retries=3 CMD ["node", "serve.js", "--health"]
+# 0.0.0.0 is the container's own interface. ALLOWED_HOSTS lists the Host headers accepted besides loopback.
+ENV FIRSTTOKEN_PORT=8787 FIRSTTOKEN_BIND=0.0.0.0 FIRSTTOKEN_ALLOWED_HOSTS=firsttoken:8787
+EXPOSE 8787
+HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 CMD ["node", "serve.js", "--health"]
 CMD ["node", "serve.js"]

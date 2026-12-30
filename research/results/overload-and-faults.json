@@ -1,0 +1,4803 @@
+{
+ "name": "overload-and-faults",
+ "question": "What do admission control, retries and cancellations do to each policy?",
+ "simulated": true,
+ "note": "Simulated with assumed speeds. Not a measurement of real hardware. Intervals: 95% paired bootstrap over seeds.",
+ "config": {
+  "server": {
+   "model": "slot",
+   "workers": 4,
+   "inputRate": 12000,
+   "outputRate": 100,
+   "target": 1000,
+   "defaultOutput": 13,
+   "maxRetries": 2
+  },
+  "count": 600,
+  "overload": 1.25,
+  "gates": {
+   "unbounded": {},
+   "queue 16": {
+    "maxQueue": 16
+   },
+   "queue 64": {
+    "maxQueue": 64
+   },
+   "wait 1 s": {
+    "maxWaitMs": 1000
+   },
+   "shed late": {
+    "shedLate": true
+   }
+  },
+  "faults": {
+   "none": [],
+   "one worker out for 20 s": [
+    {
+     "worker": 0,
+     "at": 20000,
+     "until": 40000
+    }
+   ],
+   "random crashes": {
+    "mtbfMs": 30000,
+    "mttrMs": 3000,
+    "horizonMs": 120000
+   }
+  },
+  "faultLoad": 0.8
+ },
+ "seeds": [
+  1001,
+  1002,
+  1003,
+  1004,
+  1005,
+  1006,
+  1007,
+  1008,
+  1009,
+  1010,
+  1011,
+  1012,
+  1013,
+  1014,
+  1015,
+  1016,
+  1017,
+  1018,
+  1019,
+  1020,
+  1021,
+  1022,
+  1023,
+  1024
+ ],
+ "runs": 864,
+ "fingerprint": {
+  "files": [
+   "research/run.mjs",
+   "scheduler/bench.mjs",
+   "scheduler/index.mjs",
+   "sim/index.mjs",
+   "sim/random.mjs",
+   "sim/stats.mjs",
+   "sim/workloads.mjs"
+  ],
+  "sha256": "11b5447c70fd0cf09de05c398a731dab233bca80d86e397f54df869774c6a95f"
+ },
+ "results": {
+  "overload, unbounded": {
+   "fifo": {
+    "policy": "fifo",
+    "params": {},
+    "mean": {
+     "onTimePct": {
+      "estimate": 9.201389,
+      "low": 7.270833,
+      "high": 11.34028
+     },
+     "ttftMean": {
+      "estimate": 6441.771,
+      "low": 5922.682,
+      "high": 6979.502
+     },
+     "ttftP95": {
+      "estimate": 11917.98,
+      "low": 11069.98,
+      "high": 12733.91
+     },
+     "longTtftP95": {
+      "estimate": 12219.77,
+      "low": 11381.92,
+      "high": 13024.97
+     },
+     "totalMean": {
+      "estimate": 6665.49,
+      "low": 6148.277,
+      "high": 7203.024
+     },
+     "totalP95": {
+      "estimate": 12158.56,
+      "low": 11315.78,
+      "high": 12975.83
+     },
+     "slowdownMean": {
+      "estimate": 28.4022,
+      "low": 25.91282,
+      "high": 31.05395
+     },
+     "maxWait": {
+      "estimate": 12613.26,
+      "low": 11794.05,
+      "high": 13361.49
+     },
+     "starved": {
+      "estimate": 118.1667,
+      "low": 85.45833,
+      "high": 153.5833
+     },
+     "jain": {
+      "estimate": 1,
+      "low": 1,
+      "high": 1
+     },
+     "donePct": {
+      "estimate": 100,
+      "low": 100,
+      "high": 100
+     },
+     "recomputedTokensPerRequest": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "throughputRps": {
+      "estimate": 9.246738,
+      "low": 9.114858,
+      "high": 9.371308
+     },
+     "interruptions": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     }
+    },
+    "vsBaseline": {}
+   },
+   "short": {
+    "policy": "short",
+    "params": {},
+    "mean": {
+     "onTimePct": {
+      "estimate": 75.36111,
+      "low": 74.45833,
+      "high": 76.34028
+     },
+     "ttftMean": {
+      "estimate": 3564.099,
+      "low": 3295.524,
+      "high": 3825.72
+     },
+     "ttftP95": {
+      "estimate": 27102.28,
+      "low": 24514.66,
+      "high": 29740.27
+     },
+     "longTtftP95": {
+      "estimate": 44108.59,
+      "low": 41957.92,
+      "high": 46143.36
+     },
+     "totalMean": {
+      "estimate": 3787.817,
+      "low": 3517.791,
+      "high": 4051.022
+     },
+     "totalP95": {
+      "estimate": 27269.8,
+      "low": 24683.61,
+      "high": 29962.08
+     },
+     "slowdownMean": {
+      "estimate": 6.15199,
+      "low": 5.740691,
+      "high": 6.557421
+     },
+     "maxWait": {
+      "estimate": 48451.15,
+      "low": 46521.95,
+      "high": 50267.86
+     },
+     "starved": {
+      "estimate": 60.91667,
+      "low": 56.41667,
+      "high": 65
+     },
+     "jain": {
+      "estimate": 1,
+      "low": 1,
+      "high": 1
+     },
+     "donePct": {
+      "estimate": 100,
+      "low": 100,
+      "high": 100
+     },
+     "recomputedTokensPerRequest": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "throughputRps": {
+      "estimate": 9.284476,
+      "low": 9.159844,
+      "high": 9.400623
+     },
+     "interruptions": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     }
+    },
+    "vsBaseline": {
+     "onTimePct": {
+      "estimate": 66.15972,
+      "low": 63.98611,
+      "high": 68.21528
+     },
+     "ttftMean": {
+      "estimate": -2877.673,
+      "low": -3183.292,
+      "high": -2596.386
+     },
+     "ttftP95": {
+      "estimate": 15184.3,
+      "low": 13191,
+      "high": 17233.89
+     },
+     "longTtftP95": {
+      "estimate": 31888.83,
+      "low": 30229.04,
+      "high": 33658.91
+     },
+     "totalMean": {
+      "estimate": -2877.673,
+      "low": -3183.292,
+      "high": -2596.386
+     },
+     "totalP95": {
+      "estimate": 15111.24,
+      "low": 13131.35,
+      "high": 17176.1
+     },
+     "slowdownMean": {
+      "estimate": -22.25021,
+      "low": -24.53995,
+      "high": -20.06093
+     },
+     "maxWait": {
+      "estimate": 35837.89,
+      "low": 34398.72,
+      "high": 37368.28
+     },
+     "starved": {
+      "estimate": -57.25,
+      "low": -89.20833,
+      "high": -27.70833
+     },
+     "jain": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "donePct": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "recomputedTokensPerRequest": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "throughputRps": {
+      "estimate": 0.03773796,
+      "low": 0.007926877,
+      "high": 0.06845313
+     },
+     "interruptions": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     }
+    }
+   },
+   "simple": {
+    "policy": "simple",
+    "params": {},
+    "mean": {
+     "onTimePct": {
+      "estimate": 12.72917,
+      "low": 10.63194,
+      "high": 14.84722
+     },
+     "ttftMean": {
+      "estimate": 6316.461,
+      "low": 5797.125,
+      "high": 6852.062
+     },
+     "ttftP95": {
+      "estimate": 12003.14,
+      "low": 11130.32,
+      "high": 12825.58
+     },
+     "longTtftP95": {
+      "estimate": 12433.55,
+      "low": 11581.13,
+      "high": 13232.06
+     },
+     "totalMean": {
+      "estimate": 6540.179,
+      "low": 6024.27,
+      "high": 7076.374
+     },
+     "totalP95": {
+      "estimate": 12240.91,
+      "low": 11403.4,
+      "high": 13052.31
+     },
+     "slowdownMean": {
+      "estimate": 26.38247,
+      "low": 23.93427,
+      "high": 28.94453
+     },
+     "maxWait": {
+      "estimate": 12750.65,
+      "low": 11903.09,
+      "high": 13501.23
+     },
+     "starved": {
+      "estimate": 117.8333,
+      "low": 85.33333,
+      "high": 153.125
+     },
+     "jain": {
+      "estimate": 1,
+      "low": 1,
+      "high": 1
+     },
+     "donePct": {
+      "estimate": 100,
+      "low": 100,
+      "high": 100
+     },
+     "recomputedTokensPerRequest": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "throughputRps": {
+      "estimate": 9.244003,
+      "low": 9.111197,
+      "high": 9.370436
+     },
+     "interruptions": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     }
+    },
+    "vsBaseline": {
+     "onTimePct": {
+      "estimate": 3.527778,
+      "low": 2.930556,
+      "high": 4.138889
+     },
+     "ttftMean": {
+      "estimate": -125.3109,
+      "low": -133.6129,
+      "high": -116.5132
+     },
+     "ttftP95": {
+      "estimate": 85.16011,
+      "low": 28.36393,
+      "high": 141.3918
+     },
+     "longTtftP95": {
+      "estimate": 213.7882,
+      "low": 158.3979,
+      "high": 274.2409
+     },
+     "totalMean": {
+      "estimate": -125.3109,
+      "low": -133.6129,
+      "high": -116.5132
+     },
+     "totalP95": {
+      "estimate": 82.35077,
+      "low": 40.91716,
+      "high": 127.0109
+     },
+     "slowdownMean": {
+      "estimate": -2.019731,
+      "low": -2.188518,
+      "high": -1.85097
+     },
+     "maxWait": {
+      "estimate": 137.3965,
+      "low": 79.74522,
+      "high": 195.1466
+     },
+     "starved": {
+      "estimate": -0.3333333,
+      "low": -2.75,
+      "high": 2.458333
+     },
+     "jain": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "donePct": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "recomputedTokensPerRequest": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "throughputRps": {
+      "estimate": -0.00273486,
+      "low": -0.01012203,
+      "high": 0.005378789
+     },
+     "interruptions": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     }
+    }
+   },
+   "aging": {
+    "policy": "aging",
+    "params": {},
+    "mean": {
+     "onTimePct": {
+      "estimate": 46.45139,
+      "low": 41.94444,
+      "high": 50.95833
+     },
+     "ttftMean": {
+      "estimate": 3508.797,
+      "low": 3105.945,
+      "high": 3924.084
+     },
+     "ttftP95": {
+      "estimate": 11627.22,
+      "low": 10709.31,
+      "high": 12570.71
+     },
+     "longTtftP95": {
+      "estimate": 15182.09,
+      "low": 14025.97,
+      "high": 16463
+     },
+     "totalMean": {
+      "estimate": 3732.516,
+      "low": 3334.026,
+      "high": 4146.333
+     },
+     "totalP95": {
+      "estimate": 12203.8,
+      "low": 11265.92,
+      "high": 13160.17
+     },
+     "slowdownMean": {
+      "estimate": 8.659172,
+      "low": 7.352347,
+      "high": 10.05938
+     },
+     "maxWait": {
+      "estimate": 42353.16,
+      "low": 39733.9,
+      "high": 45400.07
+     },
+     "starved": {
+      "estimate": 47.625,
+      "low": 39.04167,
+      "high": 57.54167
+     },
+     "jain": {
+      "estimate": 1,
+      "low": 1,
+      "high": 1
+     },
+     "donePct": {
+      "estimate": 100,
+      "low": 100,
+      "high": 100
+     },
+     "recomputedTokensPerRequest": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "throughputRps": {
+      "estimate": 9.103437,
+      "low": 8.956327,
+      "high": 9.231041
+     },
+     "interruptions": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     }
+    },
+    "vsBaseline": {
+     "onTimePct": {
+      "estimate": 37.25,
+      "low": 33.5625,
+      "high": 40.92361
+     },
+     "ttftMean": {
+      "estimate": -2932.975,
+      "low": -3133.087,
+      "high": -2733.586
+     },
+     "ttftP95": {
+      "estimate": -290.7585,
+      "low": -818.8995,
+      "high": 188.9829
+     },
+     "longTtftP95": {
+      "estimate": 2962.325,
+      "low": 2377.869,
+      "high": 3592.512
+     },
+     "totalMean": {
+      "estimate": -2932.975,
+      "low": -3133.087,
+      "high": -2733.586
+     },
+     "totalP95": {
+      "estimate": 45.23748,
+      "low": -497.823,
+      "high": 548.7214
+     },
+     "slowdownMean": {
+      "estimate": -19.74303,
+      "low": -21.19826,
+      "high": -18.34222
+     },
+     "maxWait": {
+      "estimate": 29739.9,
+      "low": 26898.1,
+      "high": 32648.15
+     },
+     "starved": {
+      "estimate": -70.54167,
+      "low": -97.79167,
+      "high": -44.66667
+     },
+     "jain": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "donePct": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "recomputedTokensPerRequest": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "throughputRps": {
+      "estimate": -0.1433014,
+      "low": -0.2200911,
+      "high": -0.07756822
+     },
+     "interruptions": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     }
+    }
+   }
+  },
+  "overload, queue 16": {
+   "fifo": {
+    "policy": "fifo",
+    "params": {},
+    "mean": {
+     "onTimePct": {
+      "estimate": 16.77083,
+      "low": 13.85417,
+      "high": 20.26389
+     },
+     "ttftMean": {
+      "estimate": 1453.336,
+      "low": 1404.875,
+      "high": 1500.101
+     },
+     "ttftP95": {
+      "estimate": 2369.459,
+      "low": 2304.43,
+      "high": 2439.537
+     },
+     "longTtftP95": {
+      "estimate": 2681.537,
+      "low": 2576.087,
+      "high": 2808.914
+     },
+     "totalMean": {
+      "estimate": 1680.384,
+      "low": 1629.782,
+      "high": 1728.876
+     },
+     "totalP95": {
+      "estimate": 2742.519,
+      "low": 2667.659,
+      "high": 2824.633
+     },
+     "slowdownMean": {
+      "estimate": 6.472331,
+      "low": 6.275216,
+      "high": 6.661167
+     },
+     "maxWait": {
+      "estimate": 2637.149,
+      "low": 2512.174,
+      "high": 2784.104
+     },
+     "starved": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "jain": {
+      "estimate": 1,
+      "low": 1,
+      "high": 1
+     },
+     "donePct": {
+      "estimate": 82.29861,
+      "low": 80.875,
+      "high": 83.77083
+     },
+     "recomputedTokensPerRequest": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "throughputRps": {
+      "estimate": 9.162499,
+      "low": 9.011989,
+      "high": 9.311374
+     },
+     "interruptions": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     }
+    },
+    "vsBaseline": {}
+   },
+   "short": {
+    "policy": "short",
+    "params": {},
+    "mean": {
+     "onTimePct": {
+      "estimate": 69.14583,
+      "low": 68.0625,
+      "high": 70.22917
+     },
+     "ttftMean": {
+      "estimate": 1429.921,
+      "low": 1387.849,
+      "high": 1467.602
+     },
+     "ttftP95": {
+      "estimate": 10153.85,
+      "low": 9431.271,
+      "high": 10840.54
+     },
+     "longTtftP95": {
+      "estimate": 19228.03,
+      "low": 18221.99,
+      "high": 20273.82
+     },
+     "totalMean": {
+      "estimate": 1654.449,
+      "low": 1609.162,
+      "high": 1694.262
+     },
+     "totalP95": {
+      "estimate": 10386.95,
+      "low": 9669.11,
+      "high": 11090.91
+     },
+     "slowdownMean": {
+      "estimate": 3.13842,
+      "low": 3.0735,
+      "high": 3.197976
+     },
+     "maxWait": {
+      "estimate": 21091.19,
+      "low": 19760.52,
+      "high": 22519.04
+     },
+     "starved": {
+      "estimate": 23.875,
+      "low": 22,
+      "high": 25.66667
+     },
+     "jain": {
+      "estimate": 1,
+      "low": 1,
+      "high": 1
+     },
+     "donePct": {
+      "estimate": 84.75,
+      "low": 83.33333,
+      "high": 86.19444
+     },
+     "recomputedTokensPerRequest": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "throughputRps": {
+      "estimate": 9.243501,
+      "low": 9.097552,
+      "high": 9.376754
+     },
+     "interruptions": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     }
+    },
+    "vsBaseline": {
+     "onTimePct": {
+      "estimate": 52.375,
+      "low": 49.72222,
+      "high": 54.79167
+     },
+     "ttftMean": {
+      "estimate": -23.4155,
+      "low": -48.56703,
+      "high": 2.038826
+     },
+     "ttftP95": {
+      "estimate": 7784.386,
+      "low": 7060.532,
+      "high": 8465.171
+     },
+     "longTtftP95": {
+      "estimate": 16546.49,
+      "low": 15553.21,
+      "high": 17560.52
+     },
+     "totalMean": {
+      "estimate": -25.93521,
+      "low": -52.01303,
+      "high": 0.5063857
+     },
+     "totalP95": {
+      "estimate": 7644.436,
+      "low": 6946.413,
+      "high": 8325.948
+     },
+     "slowdownMean": {
+      "estimate": -3.333911,
+      "low": -3.487501,
+      "high": -3.179939
+     },
+     "maxWait": {
+      "estimate": 18454.04,
+      "low": 17149.81,
+      "high": 19854.19
+     },
+     "starved": {
+      "estimate": 23.875,
+      "low": 22,
+      "high": 25.66667
+     },
+     "jain": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "donePct": {
+      "estimate": 2.451389,
+      "low": 2.027778,
+      "high": 2.902778
+     },
+     "recomputedTokensPerRequest": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "throughputRps": {
+      "estimate": 0.08100176,
+      "low": 0.009940848,
+      "high": 0.1553898
+     },
+     "interruptions": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     }
+    }
+   },
+   "simple": {
+    "policy": "simple",
+    "params": {},
+    "mean": {
+     "onTimePct": {
+      "estimate": 26.92361,
+      "low": 24.91667,
+      "high": 28.97917
+     },
+     "ttftMean": {
+      "estimate": 1433.537,
+      "low": 1384.742,
+      "high": 1480.367
+     },
+     "ttftP95": {
+      "estimate": 2650.44,
+      "low": 2587.404,
+      "high": 2712.744
+     },
+     "longTtftP95": {
+      "estimate": 3036.665,
+      "low": 2925.927,
+      "high": 3171.889
+     },
+     "totalMean": {
+      "estimate": 1659.618,
+      "low": 1607.867,
+      "high": 1708.12
+     },
+     "totalP95": {
+      "estimate": 3015.546,
+      "low": 2925.759,
+      "high": 3107.525
+     },
+     "slowdownMean": {
+      "estimate": 5.534985,
+      "low": 5.381051,
+      "high": 5.683132
+     },
+     "maxWait": {
+      "estimate": 2955.501,
+      "low": 2812.448,
+      "high": 3117.936
+     },
+     "starved": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "jain": {
+      "estimate": 1,
+      "low": 1,
+      "high": 1
+     },
+     "donePct": {
+      "estimate": 82.93056,
+      "low": 81.375,
+      "high": 84.51389
+     },
+     "recomputedTokensPerRequest": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "throughputRps": {
+      "estimate": 9.186605,
+      "low": 9.02236,
+      "high": 9.351359
+     },
+     "interruptions": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     }
+    },
+    "vsBaseline": {
+     "onTimePct": {
+      "estimate": 10.15278,
+      "low": 8.159722,
+      "high": 11.76389
+     },
+     "ttftMean": {
+      "estimate": -19.79898,
+      "low": -40.30865,
+      "high": 0.917915
+     },
+     "ttftP95": {
+      "estimate": 280.9802,
+      "low": 228.5814,
+      "high": 331.7607
+     },
+     "longTtftP95": {
+      "estimate": 355.1281,
+      "low": 271.4947,
+      "high": 433.4926
+     },
+     "totalMean": {
+      "estimate": -20.76639,
+      "low": -43.70617,
+      "high": 2.08349
+     },
+     "totalP95": {
+      "estimate": 273.0272,
+      "low": 208.4212,
+      "high": 338.3237
+     },
+     "slowdownMean": {
+      "estimate": -0.9373464,
+      "low": -1.032036,
+      "high": -0.843394
+     },
+     "maxWait": {
+      "estimate": 318.3525,
+      "low": 229.3193,
+      "high": 416.6719
+     },
+     "starved": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "jain": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "donePct": {
+      "estimate": 0.6319444,
+      "low": 0.0625,
+      "high": 1.270833
+     },
+     "recomputedTokensPerRequest": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "throughputRps": {
+      "estimate": 0.0241052,
+      "low": -0.04754496,
+      "high": 0.09470382
+     },
+     "interruptions": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     }
+    }
+   },
+   "aging": {
+    "policy": "aging",
+    "params": {},
+    "mean": {
+     "onTimePct": {
+      "estimate": 64.93056,
+      "low": 63.15278,
+      "high": 66.74306
+     },
+     "ttftMean": {
+      "estimate": 1363.391,
+      "low": 1310.653,
+      "high": 1415.707
+     },
+     "ttftP95": {
+      "estimate": 5822.914,
+      "low": 5456.192,
+      "high": 6183.235
+     },
+     "longTtftP95": {
+      "estimate": 8775.859,
+      "low": 8022.463,
+      "high": 9575.152
+     },
+     "totalMean": {
+      "estimate": 1588.164,
+      "low": 1533.602,
+      "high": 1640.71
+     },
+     "totalP95": {
+      "estimate": 6466.131,
+      "low": 6093.352,
+      "high": 6836.049
+     },
+     "slowdownMean": {
+      "estimate": 2.726909,
+      "low": 2.65433,
+      "high": 2.80017
+     },
+     "maxWait": {
+      "estimate": 34921.62,
+      "low": 32175.81,
+      "high": 37944.76
+     },
+     "starved": {
+      "estimate": 11.20833,
+      "low": 10.04167,
+      "high": 12.375
+     },
+     "jain": {
+      "estimate": 1,
+      "low": 1,
+      "high": 1
+     },
+     "donePct": {
+      "estimate": 86.86806,
+      "low": 85.24306,
+      "high": 88.43056
+     },
+     "recomputedTokensPerRequest": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "throughputRps": {
+      "estimate": 9.044557,
+      "low": 8.886592,
+      "high": 9.199555
+     },
+     "interruptions": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     }
+    },
+    "vsBaseline": {
+     "onTimePct": {
+      "estimate": 48.15972,
+      "low": 45.77083,
+      "high": 50.25694
+     },
+     "ttftMean": {
+      "estimate": -89.94549,
+      "low": -124.4076,
+      "high": -52.49863
+     },
+     "ttftP95": {
+      "estimate": 3453.454,
+      "low": 3111.598,
+      "high": 3802.115
+     },
+     "longTtftP95": {
+      "estimate": 6094.322,
+      "low": 5337.203,
+      "high": 6891.721
+     },
+     "totalMean": {
+      "estimate": -92.21985,
+      "low": -127.511,
+      "high": -53.55094
+     },
+     "totalP95": {
+      "estimate": 3723.612,
+      "low": 3371.308,
+      "high": 4074.929
+     },
+     "slowdownMean": {
+      "estimate": -3.745422,
+      "low": -3.905197,
+      "high": -3.581296
+     },
+     "maxWait": {
+      "estimate": 32284.47,
+      "low": 29535.03,
+      "high": 35245.31
+     },
+     "starved": {
+      "estimate": 11.20833,
+      "low": 10.04167,
+      "high": 12.375
+     },
+     "jain": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "donePct": {
+      "estimate": 4.569444,
+      "low": 3.791667,
+      "high": 5.298611
+     },
+     "recomputedTokensPerRequest": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "throughputRps": {
+      "estimate": -0.1179424,
+      "low": -0.230614,
+      "high": -0.008238435
+     },
+     "interruptions": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     }
+    }
+   }
+  },
+  "overload, queue 64": {
+   "fifo": {
+    "policy": "fifo",
+    "params": {},
+    "mean": {
+     "onTimePct": {
+      "estimate": 9.201389,
+      "low": 7.270833,
+      "high": 11.34028
+     },
+     "ttftMean": {
+      "estimate": 4625.008,
+      "low": 4405.658,
+      "high": 4842.197
+     },
+     "ttftP95": {
+      "estimate": 7392.136,
+      "low": 7173.752,
+      "high": 7592.731
+     },
+     "longTtftP95": {
+      "estimate": 7723.526,
+      "low": 7483.002,
+      "high": 7947.795
+     },
+     "totalMean": {
+      "estimate": 4850.405,
+      "low": 4631.118,
+      "high": 5068.085
+     },
+     "totalP95": {
+      "estimate": 7675.674,
+      "low": 7462.222,
+      "high": 7876.955
+     },
+     "slowdownMean": {
+      "estimate": 20.37557,
+      "low": 19.20945,
+      "high": 21.56009
+     },
+     "maxWait": {
+      "estimate": 7730.273,
+      "low": 7485.275,
+      "high": 7982.982
+     },
+     "starved": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "jain": {
+      "estimate": 1,
+      "low": 1,
+      "high": 1
+     },
+     "donePct": {
+      "estimate": 90.4375,
+      "low": 88.81944,
+      "high": 92.00694
+     },
+     "recomputedTokensPerRequest": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "throughputRps": {
+      "estimate": 9.200657,
+      "low": 9.057589,
+      "high": 9.333714
+     },
+     "interruptions": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     }
+    },
+    "vsBaseline": {}
+   },
+   "short": {
+    "policy": "short",
+    "params": {},
+    "mean": {
+     "onTimePct": {
+      "estimate": 74.69444,
+      "low": 73.67361,
+      "high": 75.82639
+     },
+     "ttftMean": {
+      "estimate": 3496.973,
+      "low": 3249.068,
+      "high": 3742.94
+     },
+     "ttftP95": {
+      "estimate": 26934.05,
+      "low": 24398.66,
+      "high": 29496.58
+     },
+     "longTtftP95": {
+      "estimate": 43511.97,
+      "low": 41506.57,
+      "high": 45499.11
+     },
+     "totalMean": {
+      "estimate": 3721.249,
+      "low": 3473.542,
+      "high": 3965.891
+     },
+     "totalP95": {
+      "estimate": 27090.83,
+      "low": 24604.4,
+      "high": 29661.92
+     },
+     "slowdownMean": {
+      "estimate": 6.046648,
+      "low": 5.672585,
+      "high": 6.415525
+     },
+     "maxWait": {
+      "estimate": 47849.15,
+      "low": 45980.48,
+      "high": 49557.08
+     },
+     "starved": {
+      "estimate": 59.70833,
+      "low": 55.58333,
+      "high": 63.41667
+     },
+     "jain": {
+      "estimate": 1,
+      "low": 1,
+      "high": 1
+     },
+     "donePct": {
+      "estimate": 98.75694,
+      "low": 98.11111,
+      "high": 99.34722
+     },
+     "recomputedTokensPerRequest": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "throughputRps": {
+      "estimate": 9.26603,
+      "low": 9.138367,
+      "high": 9.385178
+     },
+     "interruptions": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     }
+    },
+    "vsBaseline": {
+     "onTimePct": {
+      "estimate": 65.49306,
+      "low": 63.27083,
+      "high": 67.52083
+     },
+     "ttftMean": {
+      "estimate": -1128.035,
+      "low": -1224.226,
+      "high": -1029.475
+     },
+     "ttftP95": {
+      "estimate": 19541.92,
+      "low": 17147.47,
+      "high": 22043.44
+     },
+     "longTtftP95": {
+      "estimate": 35788.45,
+      "low": 33855.04,
+      "high": 37753.6
+     },
+     "totalMean": {
+      "estimate": -1129.155,
+      "low": -1226.241,
+      "high": -1031.068
+     },
+     "totalP95": {
+      "estimate": 19415.15,
+      "low": 17035.52,
+      "high": 21908.05
+     },
+     "slowdownMean": {
+      "estimate": -14.32892,
+      "low": -15.23925,
+      "high": -13.44213
+     },
+     "maxWait": {
+      "estimate": 40118.87,
+      "low": 38400.77,
+      "high": 41728.06
+     },
+     "starved": {
+      "estimate": 59.70833,
+      "low": 55.58333,
+      "high": 63.41667
+     },
+     "jain": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "donePct": {
+      "estimate": 8.319444,
+      "low": 7.159722,
+      "high": 9.409722
+     },
+     "recomputedTokensPerRequest": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "throughputRps": {
+      "estimate": 0.06537291,
+      "low": 0.0103253,
+      "high": 0.1234223
+     },
+     "interruptions": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     }
+    }
+   },
+   "simple": {
+    "policy": "simple",
+    "params": {},
+    "mean": {
+     "onTimePct": {
+      "estimate": 13.03472,
+      "low": 11.03472,
+      "high": 15.0625
+     },
+     "ttftMean": {
+      "estimate": 4557.273,
+      "low": 4325.689,
+      "high": 4790.235
+     },
+     "ttftP95": {
+      "estimate": 7618.341,
+      "low": 7376.551,
+      "high": 7841.421
+     },
+     "longTtftP95": {
+      "estimate": 7997.607,
+      "low": 7729.3,
+      "high": 8256.829
+     },
+     "totalMean": {
+      "estimate": 4781.67,
+      "low": 4547.912,
+      "high": 5016.201
+     },
+     "totalP95": {
+      "estimate": 7889.544,
+      "low": 7646.92,
+      "high": 8119.759
+     },
+     "slowdownMean": {
+      "estimate": 18.77218,
+      "low": 17.6278,
+      "high": 19.87939
+     },
+     "maxWait": {
+      "estimate": 7924.506,
+      "low": 7670.974,
+      "high": 8180.819
+     },
+     "starved": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "jain": {
+      "estimate": 1,
+      "low": 1,
+      "high": 1
+     },
+     "donePct": {
+      "estimate": 90.91667,
+      "low": 89.36806,
+      "high": 92.45139
+     },
+     "recomputedTokensPerRequest": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "throughputRps": {
+      "estimate": 9.236255,
+      "low": 9.095209,
+      "high": 9.367551
+     },
+     "interruptions": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     }
+    },
+    "vsBaseline": {
+     "onTimePct": {
+      "estimate": 3.833333,
+      "low": 3.256944,
+      "high": 4.381944
+     },
+     "ttftMean": {
+      "estimate": -67.73486,
+      "low": -99.53927,
+      "high": -37.95302
+     },
+     "ttftP95": {
+      "estimate": 226.2047,
+      "low": 165.6721,
+      "high": 295.1879
+     },
+     "longTtftP95": {
+      "estimate": 274.0803,
+      "low": 193.7971,
+      "high": 364.5708
+     },
+     "totalMean": {
+      "estimate": -68.73433,
+      "low": -101.5127,
+      "high": -37.69172
+     },
+     "totalP95": {
+      "estimate": 213.8702,
+      "low": 147.4003,
+      "high": 289.5843
+     },
+     "slowdownMean": {
+      "estimate": -1.60339,
+      "low": -1.79728,
+      "high": -1.422123
+     },
+     "maxWait": {
+      "estimate": 194.2328,
+      "low": 91.66448,
+      "high": 293.5094
+     },
+     "starved": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "jain": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "donePct": {
+      "estimate": 0.4791667,
+      "low": 0.1180556,
+      "high": 0.8125
+     },
+     "recomputedTokensPerRequest": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "throughputRps": {
+      "estimate": 0.0355978,
+      "low": -0.01425436,
+      "high": 0.08328239
+     },
+     "interruptions": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     }
+    }
+   },
+   "aging": {
+    "policy": "aging",
+    "params": {},
+    "mean": {
+     "onTimePct": {
+      "estimate": 46.45139,
+      "low": 41.94444,
+      "high": 50.95833
+     },
+     "ttftMean": {
+      "estimate": 3174.323,
+      "low": 2883.183,
+      "high": 3476.398
+     },
+     "ttftP95": {
+      "estimate": 10707.4,
+      "low": 10065.47,
+      "high": 11350.96
+     },
+     "longTtftP95": {
+      "estimate": 14263.7,
+      "low": 13271.64,
+      "high": 15306.85
+     },
+     "totalMean": {
+      "estimate": 3398.125,
+      "low": 3108.717,
+      "high": 3698.606
+     },
+     "totalP95": {
+      "estimate": 11279.24,
+      "low": 10602.64,
+      "high": 11967.28
+     },
+     "slowdownMean": {
+      "estimate": 7.50287,
+      "low": 6.57788,
+      "high": 8.450475
+     },
+     "maxWait": {
+      "estimate": 40972.78,
+      "low": 38281.01,
+      "high": 43880.15
+     },
+     "starved": {
+      "estimate": 33.45833,
+      "low": 29.41667,
+      "high": 37.625
+     },
+     "jain": {
+      "estimate": 1,
+      "low": 1,
+      "high": 1
+     },
+     "donePct": {
+      "estimate": 96.54861,
+      "low": 95.36111,
+      "high": 97.68056
+     },
+     "recomputedTokensPerRequest": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "throughputRps": {
+      "estimate": 9.11072,
+      "low": 8.949331,
+      "high": 9.258913
+     },
+     "interruptions": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     }
+    },
+    "vsBaseline": {
+     "onTimePct": {
+      "estimate": 37.25,
+      "low": 33.5625,
+      "high": 40.92361
+     },
+     "ttftMean": {
+      "estimate": -1450.684,
+      "low": -1579.087,
+      "high": -1306.472
+     },
+     "ttftP95": {
+      "estimate": 3315.259,
+      "low": 2713.474,
+      "high": 3941.976
+     },
+     "longTtftP95": {
+      "estimate": 6540.175,
+      "low": 5600.467,
+      "high": 7544.477
+     },
+     "totalMean": {
+      "estimate": -1452.28,
+      "low": -1580.938,
+      "high": -1307.128
+     },
+     "totalP95": {
+      "estimate": 3603.569,
+      "low": 2957.621,
+      "high": 4260.869
+     },
+     "slowdownMean": {
+      "estimate": -12.8727,
+      "low": -13.52234,
+      "high": -12.22685
+     },
+     "maxWait": {
+      "estimate": 33242.51,
+      "low": 30544.02,
+      "high": 36131.02
+     },
+     "starved": {
+      "estimate": 33.45833,
+      "low": 29.41667,
+      "high": 37.625
+     },
+     "jain": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "donePct": {
+      "estimate": 6.111111,
+      "low": 5.25,
+      "high": 6.930556
+     },
+     "recomputedTokensPerRequest": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "throughputRps": {
+      "estimate": -0.08993649,
+      "low": -0.1799058,
+      "high": -0.01153631
+     },
+     "interruptions": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     }
+    }
+   }
+  },
+  "overload, wait 1 s": {
+   "fifo": {
+    "policy": "fifo",
+    "params": {},
+    "mean": {
+     "onTimePct": {
+      "estimate": 52.42361,
+      "low": 50.1875,
+      "high": 54.99306
+     },
+     "ttftMean": {
+      "estimate": 849.3718,
+      "low": 828.4027,
+      "high": 869.3583
+     },
+     "ttftP95": {
+      "estimate": 1401.858,
+      "low": 1379.872,
+      "high": 1420.77
+     },
+     "longTtftP95": {
+      "estimate": 1585.972,
+      "low": 1573.977,
+      "high": 1596.324
+     },
+     "totalMean": {
+      "estimate": 1074.643,
+      "low": 1052.979,
+      "high": 1093.934
+     },
+     "totalP95": {
+      "estimate": 1800.235,
+      "low": 1771.082,
+      "high": 1826.603
+     },
+     "slowdownMean": {
+      "estimate": 3.8082,
+      "low": 3.714891,
+      "high": 3.895487
+     },
+     "maxWait": {
+      "estimate": 1000,
+      "low": 1000,
+      "high": 1000
+     },
+     "starved": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "jain": {
+      "estimate": 1,
+      "low": 1,
+      "high": 1
+     },
+     "donePct": {
+      "estimate": 80.81944,
+      "low": 79.5625,
+      "high": 82.14583
+     },
+     "recomputedTokensPerRequest": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "throughputRps": {
+      "estimate": 9.112411,
+      "low": 8.95761,
+      "high": 9.25882
+     },
+     "interruptions": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     }
+    },
+    "vsBaseline": {}
+   },
+   "short": {
+    "policy": "short",
+    "params": {},
+    "mean": {
+     "onTimePct": {
+      "estimate": 81.30556,
+      "low": 80.60417,
+      "high": 82.02778
+     },
+     "ttftMean": {
+      "estimate": 356.89,
+      "low": 350.144,
+      "high": 362.854
+     },
+     "ttftP95": {
+      "estimate": 1033.554,
+      "low": 1011.58,
+      "high": 1052.688
+     },
+     "longTtftP95": {
+      "estimate": 1422.935,
+      "low": 1391.302,
+      "high": 1455.156
+     },
+     "totalMean": {
+      "estimate": 581.7613,
+      "low": 573.7321,
+      "high": 589.7387
+     },
+     "totalP95": {
+      "estimate": 1409.313,
+      "low": 1383.882,
+      "high": 1431.713
+     },
+     "slowdownMean": {
+      "estimate": 1.736132,
+      "low": 1.712778,
+      "high": 1.759239
+     },
+     "maxWait": {
+      "estimate": 1000,
+      "low": 1000,
+      "high": 1000
+     },
+     "starved": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "jain": {
+      "estimate": 1,
+      "low": 1,
+      "high": 1
+     },
+     "donePct": {
+      "estimate": 86.22222,
+      "low": 85.57639,
+      "high": 86.91667
+     },
+     "recomputedTokensPerRequest": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "throughputRps": {
+      "estimate": 9.784203,
+      "low": 9.601016,
+      "high": 9.966194
+     },
+     "interruptions": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     }
+    },
+    "vsBaseline": {
+     "onTimePct": {
+      "estimate": 28.88194,
+      "low": 26.61111,
+      "high": 30.81944
+     },
+     "ttftMean": {
+      "estimate": -492.4817,
+      "low": -509.9719,
+      "high": -473.6791
+     },
+     "ttftP95": {
+      "estimate": -368.3037,
+      "low": -386.9716,
+      "high": -346.8568
+     },
+     "longTtftP95": {
+      "estimate": -163.0372,
+      "low": -196.2236,
+      "high": -130.638
+     },
+     "totalMean": {
+      "estimate": -492.8818,
+      "low": -510.6339,
+      "high": -473.9981
+     },
+     "totalP95": {
+      "estimate": -390.9219,
+      "low": -422.8076,
+      "high": -360.6604
+     },
+     "slowdownMean": {
+      "estimate": -2.072068,
+      "low": -2.148503,
+      "high": -1.992733
+     },
+     "maxWait": {
+      "estimate": 0,
+      "low": -5.684342e-13,
+      "high": 7.910709e-13
+     },
+     "starved": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "jain": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "donePct": {
+      "estimate": 5.402778,
+      "low": 4.451389,
+      "high": 6.3125
+     },
+     "recomputedTokensPerRequest": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "throughputRps": {
+      "estimate": 0.6717916,
+      "low": 0.56115,
+      "high": 0.7820151
+     },
+     "interruptions": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     }
+    }
+   },
+   "simple": {
+    "policy": "simple",
+    "params": {},
+    "mean": {
+     "onTimePct": {
+      "estimate": 61.70139,
+      "low": 60.22222,
+      "high": 63.38889
+     },
+     "ttftMean": {
+      "estimate": 627.9683,
+      "low": 614.2469,
+      "high": 641.7902
+     },
+     "ttftP95": {
+      "estimate": 1377.672,
+      "low": 1362.176,
+      "high": 1393.166
+     },
+     "longTtftP95": {
+      "estimate": 1580.013,
+      "low": 1567.027,
+      "high": 1592.526
+     },
+     "totalMean": {
+      "estimate": 851.9387,
+      "low": 838.3855,
+      "high": 864.8663
+     },
+     "totalP95": {
+      "estimate": 1735.698,
+      "low": 1706.475,
+      "high": 1768.462
+     },
+     "slowdownMean": {
+      "estimate": 2.641695,
+      "low": 2.579275,
+      "high": 2.705703
+     },
+     "maxWait": {
+      "estimate": 1000,
+      "low": 1000,
+      "high": 1000
+     },
+     "starved": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "jain": {
+      "estimate": 1,
+      "low": 1,
+      "high": 1
+     },
+     "donePct": {
+      "estimate": 83.75694,
+      "low": 82.75694,
+      "high": 84.82639
+     },
+     "recomputedTokensPerRequest": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "throughputRps": {
+      "estimate": 9.448291,
+      "low": 9.298691,
+      "high": 9.592502
+     },
+     "interruptions": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     }
+    },
+    "vsBaseline": {
+     "onTimePct": {
+      "estimate": 9.277778,
+      "low": 7.875,
+      "high": 10.5
+     },
+     "ttftMean": {
+      "estimate": -221.4034,
+      "low": -230.7934,
+      "high": -211.1296
+     },
+     "ttftP95": {
+      "estimate": -24.18606,
+      "low": -41.04391,
+      "high": -7.798085
+     },
+     "longTtftP95": {
+      "estimate": -5.958613,
+      "low": -16.17048,
+      "high": 3.702818
+     },
+     "totalMean": {
+      "estimate": -222.7044,
+      "low": -233.1211,
+      "high": -211.7689
+     },
+     "totalP95": {
+      "estimate": -64.53656,
+      "low": -86.48265,
+      "high": -40.24099
+     },
+     "slowdownMean": {
+      "estimate": -1.166505,
+      "low": -1.2156,
+      "high": -1.115273
+     },
+     "maxWait": {
+      "estimate": -5.684342e-13,
+      "low": -9.75812e-13,
+      "high": -6.631732e-14
+     },
+     "starved": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "jain": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "donePct": {
+      "estimate": 2.9375,
+      "low": 2.423611,
+      "high": 3.493056
+     },
+     "recomputedTokensPerRequest": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "throughputRps": {
+      "estimate": 0.33588,
+      "low": 0.2647417,
+      "high": 0.4056992
+     },
+     "interruptions": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     }
+    }
+   },
+   "aging": {
+    "policy": "aging",
+    "params": {},
+    "mean": {
+     "onTimePct": {
+      "estimate": 84.95139,
+      "low": 84.25,
+      "high": 85.66667
+     },
+     "ttftMean": {
+      "estimate": 373.5648,
+      "low": 366.8865,
+      "high": 379.5737
+     },
+     "ttftP95": {
+      "estimate": 1029.91,
+      "low": 1010.1,
+      "high": 1052.087
+     },
+     "longTtftP95": {
+      "estimate": 1442.064,
+      "low": 1418.784,
+      "high": 1464.455
+     },
+     "totalMean": {
+      "estimate": 558.4922,
+      "low": 550.9184,
+      "high": 566.0403
+     },
+     "totalP95": {
+      "estimate": 1401.106,
+      "low": 1376.821,
+      "high": 1425.296
+     },
+     "slowdownMean": {
+      "estimate": 1.623171,
+      "low": 1.606597,
+      "high": 1.63998
+     },
+     "maxWait": {
+      "estimate": 1000,
+      "low": 1000,
+      "high": 1000
+     },
+     "starved": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "jain": {
+      "estimate": 1,
+      "low": 1,
+      "high": 1
+     },
+     "donePct": {
+      "estimate": 89.94444,
+      "low": 89.39583,
+      "high": 90.5
+     },
+     "recomputedTokensPerRequest": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "throughputRps": {
+      "estimate": 10.18963,
+      "low": 10.00365,
+      "high": 10.37033
+     },
+     "interruptions": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     }
+    },
+    "vsBaseline": {
+     "onTimePct": {
+      "estimate": 32.52778,
+      "low": 30.1875,
+      "high": 34.41667
+     },
+     "ttftMean": {
+      "estimate": -475.807,
+      "low": -493.2855,
+      "high": -456.9465
+     },
+     "ttftP95": {
+      "estimate": -371.9482,
+      "low": -397.4248,
+      "high": -342.1745
+     },
+     "longTtftP95": {
+      "estimate": -143.9081,
+      "low": -170.2935,
+      "high": -119.1272
+     },
+     "totalMean": {
+      "estimate": -516.1509,
+      "low": -534.4169,
+      "high": -495.994
+     },
+     "totalP95": {
+      "estimate": -399.1292,
+      "low": -435.0179,
+      "high": -364.3639
+     },
+     "slowdownMean": {
+      "estimate": -2.185029,
+      "low": -2.269456,
+      "high": -2.097908
+     },
+     "maxWait": {
+      "estimate": -1.250555e-12,
+      "low": -1.6153e-12,
+      "high": -4.736952e-14
+     },
+     "starved": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "jain": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "donePct": {
+      "estimate": 9.125,
+      "low": 8.263889,
+      "high": 9.930556
+     },
+     "recomputedTokensPerRequest": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "throughputRps": {
+      "estimate": 1.077215,
+      "low": 0.9726247,
+      "high": 1.185138
+     },
+     "interruptions": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     }
+    }
+   }
+  },
+  "overload, shed late": {
+   "fifo": {
+    "policy": "fifo",
+    "params": {},
+    "mean": {
+     "onTimePct": {
+      "estimate": 86.71528,
+      "low": 86.01389,
+      "high": 87.44444
+     },
+     "ttftMean": {
+      "estimate": 553.4209,
+      "low": 541.3799,
+      "high": 565.5264
+     },
+     "ttftP95": {
+      "estimate": 933.0399,
+      "low": 927.2554,
+      "high": 938.9997
+     },
+     "longTtftP95": {
+      "estimate": 970.6061,
+      "low": 965.4481,
+      "high": 975.9412
+     },
+     "totalMean": {
+      "estimate": 777.2859,
+      "low": 765.0155,
+      "high": 789.0388
+     },
+     "totalP95": {
+      "estimate": 1406.888,
+      "low": 1385.895,
+      "high": 1427.616
+     },
+     "slowdownMean": {
+      "estimate": 2.914274,
+      "low": 2.84196,
+      "high": 2.985524
+     },
+     "maxWait": {
+      "estimate": 1100.814,
+      "low": 1058.87,
+      "high": 1146.067
+     },
+     "starved": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "jain": {
+      "estimate": 1,
+      "low": 1,
+      "high": 1
+     },
+     "donePct": {
+      "estimate": 86.71528,
+      "low": 86.01389,
+      "high": 87.44444
+     },
+     "recomputedTokensPerRequest": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "throughputRps": {
+      "estimate": 9.860382,
+      "low": 9.679517,
+      "high": 10.03112
+     },
+     "interruptions": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     }
+    },
+    "vsBaseline": {}
+   },
+   "short": {
+    "policy": "short",
+    "params": {},
+    "mean": {
+     "onTimePct": {
+      "estimate": 84.625,
+      "low": 83.95833,
+      "high": 85.3125
+     },
+     "ttftMean": {
+      "estimate": 303.4486,
+      "low": 297.1565,
+      "high": 309.5441
+     },
+     "ttftP95": {
+      "estimate": 808.3562,
+      "low": 791.491,
+      "high": 824.9459
+     },
+     "longTtftP95": {
+      "estimate": 938.737,
+      "low": 920.783,
+      "high": 954.4584
+     },
+     "totalMean": {
+      "estimate": 528.195,
+      "low": 519.4527,
+      "high": 537.9859
+     },
+     "totalP95": {
+      "estimate": 1204.644,
+      "low": 1185.125,
+      "high": 1223.378
+     },
+     "slowdownMean": {
+      "estimate": 1.607346,
+      "low": 1.582127,
+      "high": 1.632278
+     },
+     "maxWait": {
+      "estimate": 4911.936,
+      "low": 4398.823,
+      "high": 5496.348
+     },
+     "starved": {
+      "estimate": 0.08333333,
+      "low": 0,
+      "high": 0.25
+     },
+     "jain": {
+      "estimate": 1,
+      "low": 1,
+      "high": 1
+     },
+     "donePct": {
+      "estimate": 84.625,
+      "low": 83.95833,
+      "high": 85.3125
+     },
+     "recomputedTokensPerRequest": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "throughputRps": {
+      "estimate": 9.63092,
+      "low": 9.453276,
+      "high": 9.810715
+     },
+     "interruptions": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     }
+    },
+    "vsBaseline": {
+     "onTimePct": {
+      "estimate": -2.090278,
+      "low": -2.388889,
+      "high": -1.798611
+     },
+     "ttftMean": {
+      "estimate": -249.9723,
+      "low": -260.5711,
+      "high": -239.8107
+     },
+     "ttftP95": {
+      "estimate": -124.6837,
+      "low": -140.3884,
+      "high": -108.6216
+     },
+     "longTtftP95": {
+      "estimate": -31.86911,
+      "low": -49.6184,
+      "high": -15.27137
+     },
+     "totalMean": {
+      "estimate": -249.0909,
+      "low": -259.915,
+      "high": -238.7379
+     },
+     "totalP95": {
+      "estimate": -202.2442,
+      "low": -228.8894,
+      "high": -175.2083
+     },
+     "slowdownMean": {
+      "estimate": -1.306928,
+      "low": -1.365784,
+      "high": -1.249139
+     },
+     "maxWait": {
+      "estimate": 3811.122,
+      "low": 3273.281,
+      "high": 4415.379
+     },
+     "starved": {
+      "estimate": 0.08333333,
+      "low": 0,
+      "high": 0.25
+     },
+     "jain": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "donePct": {
+      "estimate": -2.090278,
+      "low": -2.388889,
+      "high": -1.798611
+     },
+     "recomputedTokensPerRequest": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "throughputRps": {
+      "estimate": -0.2294613,
+      "low": -0.2741361,
+      "high": -0.1889074
+     },
+     "interruptions": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     }
+    }
+   },
+   "simple": {
+    "policy": "simple",
+    "params": {},
+    "mean": {
+     "onTimePct": {
+      "estimate": 85.73611,
+      "low": 85.08333,
+      "high": 86.45139
+     },
+     "ttftMean": {
+      "estimate": 385.8229,
+      "low": 377.3823,
+      "high": 394.9945
+     },
+     "ttftP95": {
+      "estimate": 920.7972,
+      "low": 913.9013,
+      "high": 927.9261
+     },
+     "longTtftP95": {
+      "estimate": 972.6013,
+      "low": 967.2293,
+      "high": 977.7788
+     },
+     "totalMean": {
+      "estimate": 610.8884,
+      "low": 602.8606,
+      "high": 618.8792
+     },
+     "totalP95": {
+      "estimate": 1313.496,
+      "low": 1294.551,
+      "high": 1332.123
+     },
+     "slowdownMean": {
+      "estimate": 1.940643,
+      "low": 1.895142,
+      "high": 1.988986
+     },
+     "maxWait": {
+      "estimate": 1186.176,
+      "low": 1140.153,
+      "high": 1232.885
+     },
+     "starved": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "jain": {
+      "estimate": 1,
+      "low": 1,
+      "high": 1
+     },
+     "donePct": {
+      "estimate": 85.73611,
+      "low": 85.08333,
+      "high": 86.45139
+     },
+     "recomputedTokensPerRequest": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "throughputRps": {
+      "estimate": 9.76732,
+      "low": 9.583123,
+      "high": 9.944506
+     },
+     "interruptions": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     }
+    },
+    "vsBaseline": {
+     "onTimePct": {
+      "estimate": -0.9791667,
+      "low": -1.361111,
+      "high": -0.6180556
+     },
+     "ttftMean": {
+      "estimate": -167.598,
+      "low": -175.9527,
+      "high": -159.1666
+     },
+     "ttftP95": {
+      "estimate": -12.24262,
+      "low": -19.59384,
+      "high": -4.763667
+     },
+     "longTtftP95": {
+      "estimate": 1.99519,
+      "low": -5.363162,
+      "high": 9.149587
+     },
+     "totalMean": {
+      "estimate": -166.3976,
+      "low": -174.9207,
+      "high": -158.2797
+     },
+     "totalP95": {
+      "estimate": -93.39217,
+      "low": -116.402,
+      "high": -72.81768
+     },
+     "slowdownMean": {
+      "estimate": -0.9736302,
+      "low": -1.021719,
+      "high": -0.9258237
+     },
+     "maxWait": {
+      "estimate": 85.36169,
+      "low": 25.75143,
+      "high": 133.323
+     },
+     "starved": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "jain": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "donePct": {
+      "estimate": -0.9791667,
+      "low": -1.361111,
+      "high": -0.6180556
+     },
+     "recomputedTokensPerRequest": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "throughputRps": {
+      "estimate": -0.09306192,
+      "low": -0.1434078,
+      "high": -0.03974611
+     },
+     "interruptions": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     }
+    }
+   },
+   "aging": {
+    "policy": "aging",
+    "params": {},
+    "mean": {
+     "onTimePct": {
+      "estimate": 88.10417,
+      "low": 87.59028,
+      "high": 88.61111
+     },
+     "ttftMean": {
+      "estimate": 317.8306,
+      "low": 312.696,
+      "high": 322.5921
+     },
+     "ttftP95": {
+      "estimate": 811.0179,
+      "low": 801.2533,
+      "high": 821.7477
+     },
+     "longTtftP95": {
+      "estimate": 946.8223,
+      "low": 937.5114,
+      "high": 956.179
+     },
+     "totalMean": {
+      "estimate": 511.8399,
+      "low": 504.4163,
+      "high": 520.2727
+     },
+     "totalP95": {
+      "estimate": 1188.84,
+      "low": 1166.092,
+      "high": 1215.459
+     },
+     "slowdownMean": {
+      "estimate": 1.531541,
+      "low": 1.51599,
+      "high": 1.547498
+     },
+     "maxWait": {
+      "estimate": 4175.814,
+      "low": 3707.609,
+      "high": 4653.049
+     },
+     "starved": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "jain": {
+      "estimate": 1,
+      "low": 1,
+      "high": 1
+     },
+     "donePct": {
+      "estimate": 88.10417,
+      "low": 87.59028,
+      "high": 88.61111
+     },
+     "recomputedTokensPerRequest": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "throughputRps": {
+      "estimate": 10.02102,
+      "low": 9.839626,
+      "high": 10.19727
+     },
+     "interruptions": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     }
+    },
+    "vsBaseline": {
+     "onTimePct": {
+      "estimate": 1.388889,
+      "low": 1.034722,
+      "high": 1.75
+     },
+     "ttftMean": {
+      "estimate": -235.5903,
+      "low": -246.8779,
+      "high": -224.7005
+     },
+     "ttftP95": {
+      "estimate": -122.022,
+      "low": -133.2145,
+      "high": -110.0002
+     },
+     "longTtftP95": {
+      "estimate": -23.78384,
+      "low": -33.46082,
+      "high": -13.21667
+     },
+     "totalMean": {
+      "estimate": -265.446,
+      "low": -276.652,
+      "high": -254.3007
+     },
+     "totalP95": {
+      "estimate": -218.0476,
+      "low": -243.8875,
+      "high": -191.96
+     },
+     "slowdownMean": {
+      "estimate": -1.382733,
+      "low": -1.450423,
+      "high": -1.314914
+     },
+     "maxWait": {
+      "estimate": 3074.999,
+      "low": 2609.954,
+      "high": 3555.642
+     },
+     "starved": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "jain": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "donePct": {
+      "estimate": 1.388889,
+      "low": 1.034722,
+      "high": 1.75
+     },
+     "recomputedTokensPerRequest": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "throughputRps": {
+      "estimate": 0.1606347,
+      "low": 0.1139155,
+      "high": 0.2084464
+     },
+     "interruptions": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     }
+    }
+   }
+  },
+  "faults, none": {
+   "fifo": {
+    "policy": "fifo",
+    "params": {},
+    "mean": {
+     "onTimePct": {
+      "estimate": 91.45833,
+      "low": 88.88194,
+      "high": 93.71528
+     },
+     "ttftMean": {
+      "estimate": 436.7362,
+      "low": 396.9013,
+      "high": 486.7601
+     },
+     "ttftP95": {
+      "estimate": 1280.989,
+      "low": 1073.843,
+      "high": 1545.727
+     },
+     "longTtftP95": {
+      "estimate": 1604.933,
+      "low": 1365.97,
+      "high": 1906.825
+     },
+     "totalMean": {
+      "estimate": 660.4549,
+      "low": 620.6799,
+      "high": 710.1593
+     },
+     "totalP95": {
+      "estimate": 1666.65,
+      "low": 1471.52,
+      "high": 1906.694
+     },
+     "slowdownMean": {
+      "estimate": 2.041247,
+      "low": 1.859601,
+      "high": 2.282409
+     },
+     "maxWait": {
+      "estimate": 1600.856,
+      "low": 1365.848,
+      "high": 1867.601
+     },
+     "starved": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "jain": {
+      "estimate": 1,
+      "low": 1,
+      "high": 1
+     },
+     "donePct": {
+      "estimate": 100,
+      "low": 100,
+      "high": 100
+     },
+     "recomputedTokensPerRequest": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "throughputRps": {
+      "estimate": 7.361296,
+      "low": 7.218215,
+      "high": 7.504205
+     },
+     "interruptions": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     }
+    },
+    "vsBaseline": {}
+   },
+   "short": {
+    "policy": "short",
+    "params": {},
+    "mean": {
+     "onTimePct": {
+      "estimate": 93.96528,
+      "low": 93.13889,
+      "high": 94.70139
+     },
+     "ttftMean": {
+      "estimate": 373.7988,
+      "low": 350.7621,
+      "high": 401.2397
+     },
+     "ttftP95": {
+      "estimate": 1151.499,
+      "low": 1057.844,
+      "high": 1254.537
+     },
+     "longTtftP95": {
+      "estimate": 2947.844,
+      "low": 2319.405,
+      "high": 3726.144
+     },
+     "totalMean": {
+      "estimate": 597.5176,
+      "low": 573.9082,
+      "high": 625.0325
+     },
+     "totalP95": {
+      "estimate": 1655.995,
+      "low": 1552.348,
+      "high": 1770.664
+     },
+     "slowdownMean": {
+      "estimate": 1.486743,
+      "low": 1.439009,
+      "high": 1.542243
+     },
+     "maxWait": {
+      "estimate": 4019.033,
+      "low": 3276.529,
+      "high": 4848.941
+     },
+     "starved": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "jain": {
+      "estimate": 1,
+      "low": 1,
+      "high": 1
+     },
+     "donePct": {
+      "estimate": 100,
+      "low": 100,
+      "high": 100
+     },
+     "recomputedTokensPerRequest": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "throughputRps": {
+      "estimate": 7.359923,
+      "low": 7.216403,
+      "high": 7.501515
+     },
+     "interruptions": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     }
+    },
+    "vsBaseline": {
+     "onTimePct": {
+      "estimate": 2.506944,
+      "low": 0.8055556,
+      "high": 4.340278
+     },
+     "ttftMean": {
+      "estimate": -62.93731,
+      "low": -85.99312,
+      "high": -45.75235
+     },
+     "ttftP95": {
+      "estimate": -129.4894,
+      "low": -314.0493,
+      "high": 11.27011
+     },
+     "longTtftP95": {
+      "estimate": 1342.911,
+      "low": 932.3403,
+      "high": 1839.404
+     },
+     "totalMean": {
+      "estimate": -62.93731,
+      "low": -85.99312,
+      "high": -45.75235
+     },
+     "totalP95": {
+      "estimate": -10.65464,
+      "low": -163.6158,
+      "high": 105.963
+     },
+     "slowdownMean": {
+      "estimate": -0.5545038,
+      "low": -0.7454664,
+      "high": -0.4151613
+     },
+     "maxWait": {
+      "estimate": 2418.177,
+      "low": 1859.062,
+      "high": 3043.406
+     },
+     "starved": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "jain": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "donePct": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "recomputedTokensPerRequest": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "throughputRps": {
+      "estimate": -0.001372325,
+      "low": -0.01130205,
+      "high": 0.006554073
+     },
+     "interruptions": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     }
+    }
+   },
+   "simple": {
+    "policy": "simple",
+    "params": {},
+    "mean": {
+     "onTimePct": {
+      "estimate": 90.17361,
+      "low": 88.08333,
+      "high": 92.00694
+     },
+     "ttftMean": {
+      "estimate": 411.6875,
+      "low": 374.7075,
+      "high": 458.4704
+     },
+     "ttftP95": {
+      "estimate": 1423.333,
+      "low": 1214.604,
+      "high": 1696.024
+     },
+     "longTtftP95": {
+      "estimate": 1828.804,
+      "low": 1592.453,
+      "high": 2118.596
+     },
+     "totalMean": {
+      "estimate": 635.4062,
+      "low": 597.7021,
+      "high": 681.1224
+     },
+     "totalP95": {
+      "estimate": 1772.022,
+      "low": 1573.678,
+      "high": 2022.228
+     },
+     "slowdownMean": {
+      "estimate": 1.753343,
+      "low": 1.60933,
+      "high": 1.946888
+     },
+     "maxWait": {
+      "estimate": 1776.059,
+      "low": 1549.123,
+      "high": 2043.075
+     },
+     "starved": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "jain": {
+      "estimate": 1,
+      "low": 1,
+      "high": 1
+     },
+     "donePct": {
+      "estimate": 100,
+      "low": 100,
+      "high": 100
+     },
+     "recomputedTokensPerRequest": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "throughputRps": {
+      "estimate": 7.361586,
+      "low": 7.219758,
+      "high": 7.503135
+     },
+     "interruptions": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     }
+    },
+    "vsBaseline": {
+     "onTimePct": {
+      "estimate": -1.284722,
+      "low": -1.895833,
+      "high": -0.6736111
+     },
+     "ttftMean": {
+      "estimate": -25.04868,
+      "low": -29.65224,
+      "high": -21.04276
+     },
+     "ttftP95": {
+      "estimate": 142.3442,
+      "low": 109.1713,
+      "high": 175.4822
+     },
+     "longTtftP95": {
+      "estimate": 223.871,
+      "low": 197.2999,
+      "high": 251.4711
+     },
+     "totalMean": {
+      "estimate": -25.04868,
+      "low": -29.65224,
+      "high": -21.04276
+     },
+     "totalP95": {
+      "estimate": 105.3723,
+      "low": 74.39548,
+      "high": 139.7581
+     },
+     "slowdownMean": {
+      "estimate": -0.2879047,
+      "low": -0.3445071,
+      "high": -0.2438679
+     },
+     "maxWait": {
+      "estimate": 175.2029,
+      "low": 130.9928,
+      "high": 223.5579
+     },
+     "starved": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "jain": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "donePct": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "recomputedTokensPerRequest": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "throughputRps": {
+      "estimate": 0.0002905695,
+      "low": -0.003479707,
+      "high": 0.003690192
+     },
+     "interruptions": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     }
+    }
+   },
+   "aging": {
+    "policy": "aging",
+    "params": {},
+    "mean": {
+     "onTimePct": {
+      "estimate": 95.00694,
+      "low": 94.34722,
+      "high": 95.60417
+     },
+     "ttftMean": {
+      "estimate": 347.6316,
+      "low": 333.2969,
+      "high": 362.9874
+     },
+     "ttftP95": {
+      "estimate": 994.0502,
+      "low": 935.6037,
+      "high": 1058.473
+     },
+     "longTtftP95": {
+      "estimate": 1775.109,
+      "low": 1622.888,
+      "high": 1932.95
+     },
+     "totalMean": {
+      "estimate": 571.3504,
+      "low": 557.0437,
+      "high": 586.49
+     },
+     "totalP95": {
+      "estimate": 1544.612,
+      "low": 1476.125,
+      "high": 1613.672
+     },
+     "slowdownMean": {
+      "estimate": 1.398213,
+      "low": 1.369632,
+      "high": 1.428719
+     },
+     "maxWait": {
+      "estimate": 3948.212,
+      "low": 3118.066,
+      "high": 4958.771
+     },
+     "starved": {
+      "estimate": 0.04166667,
+      "low": 0,
+      "high": 0.125
+     },
+     "jain": {
+      "estimate": 1,
+      "low": 1,
+      "high": 1
+     },
+     "donePct": {
+      "estimate": 100,
+      "low": 100,
+      "high": 100
+     },
+     "recomputedTokensPerRequest": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "throughputRps": {
+      "estimate": 7.35762,
+      "low": 7.213971,
+      "high": 7.499549
+     },
+     "interruptions": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     }
+    },
+    "vsBaseline": {
+     "onTimePct": {
+      "estimate": 3.548611,
+      "low": 1.715278,
+      "high": 5.569444
+     },
+     "ttftMean": {
+      "estimate": -89.10451,
+      "low": -127.4787,
+      "high": -61.27172
+     },
+     "ttftP95": {
+      "estimate": -286.9385,
+      "low": -520.0609,
+      "high": -116.2078
+     },
+     "longTtftP95": {
+      "estimate": 170.1755,
+      "low": -33.99159,
+      "high": 337.8611
+     },
+     "totalMean": {
+      "estimate": -89.10451,
+      "low": -127.4787,
+      "high": -61.27172
+     },
+     "totalP95": {
+      "estimate": -122.0378,
+      "low": -330.2452,
+      "high": 28.9936
+     },
+     "slowdownMean": {
+      "estimate": -0.643034,
+      "low": -0.8630586,
+      "high": -0.483796
+     },
+     "maxWait": {
+      "estimate": 2347.356,
+      "low": 1694.914,
+      "high": 3152.303
+     },
+     "starved": {
+      "estimate": 0.04166667,
+      "low": 0,
+      "high": 0.125
+     },
+     "jain": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "donePct": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "recomputedTokensPerRequest": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "throughputRps": {
+      "estimate": -0.003675558,
+      "low": -0.01100863,
+      "high": 0.002791709
+     },
+     "interruptions": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     }
+    }
+   }
+  },
+  "faults, one worker out for 20 s": {
+   "fifo": {
+    "policy": "fifo",
+    "params": {},
+    "mean": {
+     "onTimePct": {
+      "estimate": 68.85417,
+      "low": 63.86806,
+      "high": 73.70139
+     },
+     "ttftMean": {
+      "estimate": 988.1515,
+      "low": 825.3266,
+      "high": 1160.067
+     },
+     "ttftP95": {
+      "estimate": 2997.754,
+      "low": 2476.98,
+      "high": 3555.943
+     },
+     "longTtftP95": {
+      "estimate": 3274.542,
+      "low": 2733.453,
+      "high": 3851.091
+     },
+     "totalMean": {
+      "estimate": 1211.87,
+      "low": 1046.823,
+      "high": 1384.476
+     },
+     "totalP95": {
+      "estimate": 3276.465,
+      "low": 2765.159,
+      "high": 3825.417
+     },
+     "slowdownMean": {
+      "estimate": 4.493276,
+      "low": 3.753075,
+      "high": 5.275109
+     },
+     "maxWait": {
+      "estimate": 3423.767,
+      "low": 2866.855,
+      "high": 4004.041
+     },
+     "starved": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "jain": {
+      "estimate": 1,
+      "low": 1,
+      "high": 1
+     },
+     "donePct": {
+      "estimate": 100,
+      "low": 100,
+      "high": 100
+     },
+     "recomputedTokensPerRequest": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "throughputRps": {
+      "estimate": 7.361296,
+      "low": 7.218215,
+      "high": 7.504205
+     },
+     "interruptions": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     }
+    },
+    "vsBaseline": {}
+   },
+   "short": {
+    "policy": "short",
+    "params": {},
+    "mean": {
+     "onTimePct": {
+      "estimate": 89.04861,
+      "low": 87.99306,
+      "high": 90.09722
+     },
+     "ttftMean": {
+      "estimate": 690.0371,
+      "low": 600.6392,
+      "high": 785.0532
+     },
+     "ttftP95": {
+      "estimate": 2716.547,
+      "low": 2115.318,
+      "high": 3484.014
+     },
+     "longTtftP95": {
+      "estimate": 9826.151,
+      "low": 7727.81,
+      "high": 11888.72
+     },
+     "totalMean": {
+      "estimate": 913.7559,
+      "low": 824.1911,
+      "high": 1008.475
+     },
+     "totalP95": {
+      "estimate": 3152.106,
+      "low": 2562.852,
+      "high": 3927.67
+     },
+     "slowdownMean": {
+      "estimate": 2.056082,
+      "low": 1.910011,
+      "high": 2.207306
+     },
+     "maxWait": {
+      "estimate": 13165.72,
+      "low": 10914,
+      "high": 15286.26
+     },
+     "starved": {
+      "estimate": 7.041667,
+      "low": 4.125,
+      "high": 10.25
+     },
+     "jain": {
+      "estimate": 1,
+      "low": 1,
+      "high": 1
+     },
+     "donePct": {
+      "estimate": 100,
+      "low": 100,
+      "high": 100
+     },
+     "recomputedTokensPerRequest": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "throughputRps": {
+      "estimate": 7.359923,
+      "low": 7.216403,
+      "high": 7.501515
+     },
+     "interruptions": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     }
+    },
+    "vsBaseline": {
+     "onTimePct": {
+      "estimate": 20.19444,
+      "low": 16.20139,
+      "high": 24.21528
+     },
+     "ttftMean": {
+      "estimate": -298.1144,
+      "low": -380.3048,
+      "high": -222.3395
+     },
+     "ttftP95": {
+      "estimate": -281.2068,
+      "low": -649.0694,
+      "high": 196.7122
+     },
+     "longTtftP95": {
+      "estimate": 6551.609,
+      "low": 4944.373,
+      "high": 8169.867
+     },
+     "totalMean": {
+      "estimate": -298.1144,
+      "low": -380.3048,
+      "high": -222.3395
+     },
+     "totalP95": {
+      "estimate": -124.3595,
+      "low": -489.5544,
+      "high": 331.5078
+     },
+     "slowdownMean": {
+      "estimate": -2.437194,
+      "low": -3.06768,
+      "high": -1.8463
+     },
+     "maxWait": {
+      "estimate": 9741.955,
+      "low": 7873.187,
+      "high": 11520.5
+     },
+     "starved": {
+      "estimate": 7.041667,
+      "low": 4.125,
+      "high": 10.25
+     },
+     "jain": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "donePct": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "recomputedTokensPerRequest": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "throughputRps": {
+      "estimate": -0.001372325,
+      "low": -0.01130205,
+      "high": 0.006554073
+     },
+     "interruptions": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     }
+    }
+   },
+   "simple": {
+    "policy": "simple",
+    "params": {},
+    "mean": {
+     "onTimePct": {
+      "estimate": 71.375,
+      "low": 67.01389,
+      "high": 75.69444
+     },
+     "ttftMean": {
+      "estimate": 929.7939,
+      "low": 771.8304,
+      "high": 1095.183
+     },
+     "ttftP95": {
+      "estimate": 3153.541,
+      "low": 2638.981,
+      "high": 3708.638
+     },
+     "longTtftP95": {
+      "estimate": 3508.489,
+      "low": 2992.982,
+      "high": 4069.165
+     },
+     "totalMean": {
+      "estimate": 1153.513,
+      "low": 994.0759,
+      "high": 1320.299
+     },
+     "totalP95": {
+      "estimate": 3415.193,
+      "low": 2907.78,
+      "high": 3952.093
+     },
+     "slowdownMean": {
+      "estimate": 3.764012,
+      "low": 3.122232,
+      "high": 4.43058
+     },
+     "maxWait": {
+      "estimate": 3630.324,
+      "low": 3081.445,
+      "high": 4211.091
+     },
+     "starved": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "jain": {
+      "estimate": 1,
+      "low": 1,
+      "high": 1
+     },
+     "donePct": {
+      "estimate": 100,
+      "low": 100,
+      "high": 100
+     },
+     "recomputedTokensPerRequest": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "throughputRps": {
+      "estimate": 7.361586,
+      "low": 7.219758,
+      "high": 7.503135
+     },
+     "interruptions": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     }
+    },
+    "vsBaseline": {
+     "onTimePct": {
+      "estimate": 2.520833,
+      "low": 1.666667,
+      "high": 3.388889
+     },
+     "ttftMean": {
+      "estimate": -58.35755,
+      "low": -69.8452,
+      "high": -49.24211
+     },
+     "ttftP95": {
+      "estimate": 155.7867,
+      "low": 126.0381,
+      "high": 185.5746
+     },
+     "longTtftP95": {
+      "estimate": 233.947,
+      "low": 181.5437,
+      "high": 291.4098
+     },
+     "totalMean": {
+      "estimate": -58.35755,
+      "low": -69.8452,
+      "high": -49.24211
+     },
+     "totalP95": {
+      "estimate": 138.7284,
+      "low": 111.3728,
+      "high": 164.2122
+     },
+     "slowdownMean": {
+      "estimate": -0.7292639,
+      "low": -0.845524,
+      "high": -0.6191518
+     },
+     "maxWait": {
+      "estimate": 206.5566,
+      "low": 159.6812,
+      "high": 257.7918
+     },
+     "starved": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "jain": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "donePct": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "recomputedTokensPerRequest": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "throughputRps": {
+      "estimate": 0.0002905695,
+      "low": -0.003479707,
+      "high": 0.003690192
+     },
+     "interruptions": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     }
+    }
+   },
+   "aging": {
+    "policy": "aging",
+    "params": {},
+    "mean": {
+     "onTimePct": {
+      "estimate": 88.97917,
+      "low": 87.29861,
+      "high": 90.43056
+     },
+     "ttftMean": {
+      "estimate": 573.412,
+      "low": 510.8415,
+      "high": 648.8818
+     },
+     "ttftP95": {
+      "estimate": 2088.055,
+      "low": 1744.362,
+      "high": 2509.661
+     },
+     "longTtftP95": {
+      "estimate": 3698.028,
+      "low": 3144.296,
+      "high": 4303.446
+     },
+     "totalMean": {
+      "estimate": 797.1307,
+      "low": 734.6374,
+      "high": 872.1604
+     },
+     "totalP95": {
+      "estimate": 2579.67,
+      "low": 2222.806,
+      "high": 3008.352
+     },
+     "slowdownMean": {
+      "estimate": 1.765541,
+      "low": 1.667683,
+      "high": 1.879819
+     },
+     "maxWait": {
+      "estimate": 13646.09,
+      "low": 11113.49,
+      "high": 16139.52
+     },
+     "starved": {
+      "estimate": 2,
+      "low": 1.208333,
+      "high": 2.916667
+     },
+     "jain": {
+      "estimate": 1,
+      "low": 1,
+      "high": 1
+     },
+     "donePct": {
+      "estimate": 100,
+      "low": 100,
+      "high": 100
+     },
+     "recomputedTokensPerRequest": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "throughputRps": {
+      "estimate": 7.35762,
+      "low": 7.213971,
+      "high": 7.499549
+     },
+     "interruptions": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     }
+    },
+    "vsBaseline": {
+     "onTimePct": {
+      "estimate": 20.125,
+      "low": 16.4375,
+      "high": 23.80556
+     },
+     "ttftMean": {
+      "estimate": -414.7395,
+      "low": -535.9485,
+      "high": -304.4292
+     },
+     "ttftP95": {
+      "estimate": -909.6991,
+      "low": -1326.813,
+      "high": -529.5517
+     },
+     "longTtftP95": {
+      "estimate": 423.4862,
+      "low": 37.86677,
+      "high": 823.8014
+     },
+     "totalMean": {
+      "estimate": -414.7395,
+      "low": -535.9485,
+      "high": -304.4292
+     },
+     "totalP95": {
+      "estimate": -696.7953,
+      "low": -1103.31,
+      "high": -334.1721
+     },
+     "slowdownMean": {
+      "estimate": -2.727735,
+      "low": -3.407982,
+      "high": -2.066364
+     },
+     "maxWait": {
+      "estimate": 10222.32,
+      "low": 8118.214,
+      "high": 12338.01
+     },
+     "starved": {
+      "estimate": 2,
+      "low": 1.208333,
+      "high": 2.916667
+     },
+     "jain": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "donePct": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "recomputedTokensPerRequest": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "throughputRps": {
+      "estimate": -0.003675558,
+      "low": -0.01100863,
+      "high": 0.002791709
+     },
+     "interruptions": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     }
+    }
+   }
+  },
+  "faults, random crashes": {
+   "fifo": {
+    "policy": "fifo",
+    "params": {},
+    "mean": {
+     "onTimePct": {
+      "estimate": 66.36806,
+      "low": 58.8125,
+      "high": 73.38889
+     },
+     "ttftMean": {
+      "estimate": 924.0808,
+      "low": 771.3517,
+      "high": 1097.279
+     },
+     "ttftP95": {
+      "estimate": 2462.715,
+      "low": 2091.642,
+      "high": 2864.781
+     },
+     "longTtftP95": {
+      "estimate": 2810.031,
+      "low": 2413.116,
+      "high": 3256.138
+     },
+     "totalMean": {
+      "estimate": 1147.8,
+      "low": 993.2767,
+      "high": 1323.97
+     },
+     "totalP95": {
+      "estimate": 2748.972,
+      "low": 2389.453,
+      "high": 3141.913
+     },
+     "slowdownMean": {
+      "estimate": 4.194932,
+      "low": 3.504837,
+      "high": 4.9795
+     },
+     "maxWait": {
+      "estimate": 3045.815,
+      "low": 2655.199,
+      "high": 3492.661
+     },
+     "starved": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "jain": {
+      "estimate": 1,
+      "low": 1,
+      "high": 1
+     },
+     "donePct": {
+      "estimate": 100,
+      "low": 100,
+      "high": 100
+     },
+     "recomputedTokensPerRequest": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "throughputRps": {
+      "estimate": 7.314808,
+      "low": 7.17133,
+      "high": 7.459675
+     },
+     "interruptions": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     }
+    },
+    "vsBaseline": {}
+   },
+   "short": {
+    "policy": "short",
+    "params": {},
+    "mean": {
+     "onTimePct": {
+      "estimate": 87.68056,
+      "low": 86.13194,
+      "high": 89.24306
+     },
+     "ttftMean": {
+      "estimate": 655.9321,
+      "low": 572.6148,
+      "high": 754.6651
+     },
+     "ttftP95": {
+      "estimate": 2757.355,
+      "low": 2136.277,
+      "high": 3548.137
+     },
+     "longTtftP95": {
+      "estimate": 7908.545,
+      "low": 6348.69,
+      "high": 9554.558
+     },
+     "totalMean": {
+      "estimate": 879.6476,
+      "low": 795.5041,
+      "high": 979.9507
+     },
+     "totalP95": {
+      "estimate": 3132.313,
+      "low": 2552.051,
+      "high": 3888.692
+     },
+     "slowdownMean": {
+      "estimate": 2.031026,
+      "low": 1.880449,
+      "high": 2.206542
+     },
+     "maxWait": {
+      "estimate": 9899.158,
+      "low": 8063.007,
+      "high": 11758.33
+     },
+     "starved": {
+      "estimate": 3.541667,
+      "low": 1.625,
+      "high": 5.916667
+     },
+     "jain": {
+      "estimate": 1,
+      "low": 1,
+      "high": 1
+     },
+     "donePct": {
+      "estimate": 99.99306,
+      "low": 99.97917,
+      "high": 100
+     },
+     "recomputedTokensPerRequest": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "throughputRps": {
+      "estimate": 7.323673,
+      "low": 7.179441,
+      "high": 7.467781
+     },
+     "interruptions": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     }
+    },
+    "vsBaseline": {
+     "onTimePct": {
+      "estimate": 21.3125,
+      "low": 15.63194,
+      "high": 27.38889
+     },
+     "ttftMean": {
+      "estimate": -268.1486,
+      "low": -347.3882,
+      "high": -197.7883
+     },
+     "ttftP95": {
+      "estimate": 294.6399,
+      "low": -202.1345,
+      "high": 933.303
+     },
+     "longTtftP95": {
+      "estimate": 5098.514,
+      "low": 3897.344,
+      "high": 6368.46
+     },
+     "totalMean": {
+      "estimate": -268.1519,
+      "low": -347.4048,
+      "high": -197.7916
+     },
+     "totalP95": {
+      "estimate": 383.3408,
+      "low": -84.79384,
+      "high": 997.08
+     },
+     "slowdownMean": {
+      "estimate": -2.163906,
+      "low": -2.787826,
+      "high": -1.62565
+     },
+     "maxWait": {
+      "estimate": 6853.343,
+      "low": 5328.637,
+      "high": 8422.408
+     },
+     "starved": {
+      "estimate": 3.541667,
+      "low": 1.625,
+      "high": 5.916667
+     },
+     "jain": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "donePct": {
+      "estimate": -0.006944444,
+      "low": -0.02083333,
+      "high": 0
+     },
+     "recomputedTokensPerRequest": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "throughputRps": {
+      "estimate": 0.008865339,
+      "low": -0.005813173,
+      "high": 0.02456151
+     },
+     "interruptions": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     }
+    }
+   },
+   "simple": {
+    "policy": "simple",
+    "params": {},
+    "mean": {
+     "onTimePct": {
+      "estimate": 70.52083,
+      "low": 63.95833,
+      "high": 76.25
+     },
+     "ttftMean": {
+      "estimate": 848.2375,
+      "low": 698.3737,
+      "high": 1034.284
+     },
+     "ttftP95": {
+      "estimate": 2589.231,
+      "low": 2229.107,
+      "high": 2979.197
+     },
+     "longTtftP95": {
+      "estimate": 2962.478,
+      "low": 2586.764,
+      "high": 3367.25
+     },
+     "totalMean": {
+      "estimate": 1071.963,
+      "low": 920.8788,
+      "high": 1260.223
+     },
+     "totalP95": {
+      "estimate": 2853.713,
+      "low": 2510.256,
+      "high": 3227.689
+     },
+     "slowdownMean": {
+      "estimate": 3.386011,
+      "low": 2.795665,
+      "high": 4.112254
+     },
+     "maxWait": {
+      "estimate": 3233.084,
+      "low": 2786.987,
+      "high": 3716.246
+     },
+     "starved": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "jain": {
+      "estimate": 1,
+      "low": 1,
+      "high": 1
+     },
+     "donePct": {
+      "estimate": 99.99306,
+      "low": 99.97917,
+      "high": 100
+     },
+     "recomputedTokensPerRequest": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "throughputRps": {
+      "estimate": 7.29752,
+      "low": 7.148414,
+      "high": 7.446489
+     },
+     "interruptions": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     }
+    },
+    "vsBaseline": {
+     "onTimePct": {
+      "estimate": 4.152778,
+      "low": 2.395833,
+      "high": 5.895833
+     },
+     "ttftMean": {
+      "estimate": -75.84331,
+      "low": -113.7111,
+      "high": -40.59191
+     },
+     "ttftP95": {
+      "estimate": 126.5161,
+      "low": 31.62685,
+      "high": 201.261
+     },
+     "longTtftP95": {
+      "estimate": 152.4467,
+      "low": 12.25018,
+      "high": 257.2867
+     },
+     "totalMean": {
+      "estimate": -75.83695,
+      "low": -113.7111,
+      "high": -40.59191
+     },
+     "totalP95": {
+      "estimate": 104.7414,
+      "low": 13.7565,
+      "high": 177.3514
+     },
+     "slowdownMean": {
+      "estimate": -0.8089217,
+      "low": -1.014886,
+      "high": -0.642978
+     },
+     "maxWait": {
+      "estimate": 187.2685,
+      "low": -42.83421,
+      "high": 415.6423
+     },
+     "starved": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "jain": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "donePct": {
+      "estimate": -0.006944444,
+      "low": -0.02083333,
+      "high": 0
+     },
+     "recomputedTokensPerRequest": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "throughputRps": {
+      "estimate": -0.0172883,
+      "low": -0.05169599,
+      "high": 0.007702773
+     },
+     "interruptions": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     }
+    }
+   },
+   "aging": {
+    "policy": "aging",
+    "params": {},
+    "mean": {
+     "onTimePct": {
+      "estimate": 88.22222,
+      "low": 86.36806,
+      "high": 89.91667
+     },
+     "ttftMean": {
+      "estimate": 566.2846,
+      "low": 504.3572,
+      "high": 634.491
+     },
+     "ttftP95": {
+      "estimate": 2025.781,
+      "low": 1713.823,
+      "high": 2376.83
+     },
+     "longTtftP95": {
+      "estimate": 3575.94,
+      "low": 2999.029,
+      "high": 4159.15
+     },
+     "totalMean": {
+      "estimate": 790.0033,
+      "low": 726.5771,
+      "high": 858.8006
+     },
+     "totalP95": {
+      "estimate": 2536.45,
+      "low": 2223.252,
+      "high": 2903.236
+     },
+     "slowdownMean": {
+      "estimate": 1.781188,
+      "low": 1.681569,
+      "high": 1.892163
+     },
+     "maxWait": {
+      "estimate": 10566.2,
+      "low": 8363.94,
+      "high": 12868.08
+     },
+     "starved": {
+      "estimate": 1.333333,
+      "low": 0.7083333,
+      "high": 2.083333
+     },
+     "jain": {
+      "estimate": 1,
+      "low": 1,
+      "high": 1
+     },
+     "donePct": {
+      "estimate": 100,
+      "low": 100,
+      "high": 100
+     },
+     "recomputedTokensPerRequest": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "throughputRps": {
+      "estimate": 7.297599,
+      "low": 7.152889,
+      "high": 7.443985
+     },
+     "interruptions": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     }
+    },
+    "vsBaseline": {
+     "onTimePct": {
+      "estimate": 21.85417,
+      "low": 16.20833,
+      "high": 27.95139
+     },
+     "ttftMean": {
+      "estimate": -357.7962,
+      "low": -476.7969,
+      "high": -259.8327
+     },
+     "ttftP95": {
+      "estimate": -436.9339,
+      "low": -647.8729,
+      "high": -244.8778
+     },
+     "longTtftP95": {
+      "estimate": 765.909,
+      "low": 390.2968,
+      "high": 1137.416
+     },
+     "totalMean": {
+      "estimate": -357.7962,
+      "low": -476.7969,
+      "high": -259.8327
+     },
+     "totalP95": {
+      "estimate": -212.5221,
+      "low": -421.965,
+      "high": -13.63877
+     },
+     "slowdownMean": {
+      "estimate": -2.413744,
+      "low": -3.102387,
+      "high": -1.823989
+     },
+     "maxWait": {
+      "estimate": 7520.388,
+      "low": 5542.685,
+      "high": 9650.063
+     },
+     "starved": {
+      "estimate": 1.333333,
+      "low": 0.7083333,
+      "high": 2.083333
+     },
+     "jain": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "donePct": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "recomputedTokensPerRequest": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "throughputRps": {
+      "estimate": -0.01720877,
+      "low": -0.04561,
+      "high": 0.00699132
+     },
+     "interruptions": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     }
+    }
+   }
+  },
+  "cancellation storm": {
+   "fifo": {
+    "policy": "fifo",
+    "params": {},
+    "mean": {
+     "onTimePct": {
+      "estimate": 67.51389,
+      "low": 63.38194,
+      "high": 71.59028
+     },
+     "ttftMean": {
+      "estimate": 768.5331,
+      "low": 706.8329,
+      "high": 831.4413
+     },
+     "ttftP95": {
+      "estimate": 1984.925,
+      "low": 1777.278,
+      "high": 2231.444
+     },
+     "longTtftP95": {
+      "estimate": 2290.695,
+      "low": 2058.446,
+      "high": 2575.488
+     },
+     "totalMean": {
+      "estimate": 985.1453,
+      "low": 924.8959,
+      "high": 1048.021
+     },
+     "totalP95": {
+      "estimate": 2278.095,
+      "low": 2079.3,
+      "high": 2510.141
+     },
+     "slowdownMean": {
+      "estimate": 3.503697,
+      "low": 3.242548,
+      "high": 3.766687
+     },
+     "maxWait": {
+      "estimate": 2335.747,
+      "low": 2106.65,
+      "high": 2570.894
+     },
+     "starved": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "jain": {
+      "estimate": 1,
+      "low": 1,
+      "high": 1
+     },
+     "donePct": {
+      "estimate": 93.64583,
+      "low": 92.97222,
+      "high": 94.28472
+     },
+     "recomputedTokensPerRequest": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "throughputRps": {
+      "estimate": 8.543832,
+      "low": 8.400462,
+      "high": 8.685008
+     },
+     "interruptions": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     }
+    },
+    "vsBaseline": {}
+   },
+   "short": {
+    "policy": "short",
+    "params": {},
+    "mean": {
+     "onTimePct": {
+      "estimate": 85.18056,
+      "low": 84.21528,
+      "high": 86.15972
+     },
+     "ttftMean": {
+      "estimate": 559.2503,
+      "low": 523.4445,
+      "high": 595.0243
+     },
+     "ttftP95": {
+      "estimate": 2095.133,
+      "low": 1898.743,
+      "high": 2314.446
+     },
+     "longTtftP95": {
+      "estimate": 6105.74,
+      "low": 5268.227,
+      "high": 6959.063
+     },
+     "totalMean": {
+      "estimate": 777.41,
+      "low": 740.6982,
+      "high": 813.0371
+     },
+     "totalP95": {
+      "estimate": 2498.104,
+      "low": 2315.124,
+      "high": 2696.71
+     },
+     "slowdownMean": {
+      "estimate": 1.91235,
+      "low": 1.841403,
+      "high": 1.98037
+     },
+     "maxWait": {
+      "estimate": 8509.96,
+      "low": 7287.066,
+      "high": 9761.172
+     },
+     "starved": {
+      "estimate": 0.9166667,
+      "low": 0.2916667,
+      "high": 1.666667
+     },
+     "jain": {
+      "estimate": 1,
+      "low": 1,
+      "high": 1
+     },
+     "donePct": {
+      "estimate": 94.96528,
+      "low": 94.5,
+      "high": 95.45833
+     },
+     "recomputedTokensPerRequest": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "throughputRps": {
+      "estimate": 8.654261,
+      "low": 8.495892,
+      "high": 8.81287
+     },
+     "interruptions": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     }
+    },
+    "vsBaseline": {
+     "onTimePct": {
+      "estimate": 17.66667,
+      "low": 14.27083,
+      "high": 20.94444
+     },
+     "ttftMean": {
+      "estimate": -209.2828,
+      "low": -243.1522,
+      "high": -177.643
+     },
+     "ttftP95": {
+      "estimate": 110.2081,
+      "low": -110.0014,
+      "high": 348.639
+     },
+     "longTtftP95": {
+      "estimate": 3815.045,
+      "low": 3106.597,
+      "high": 4562.567
+     },
+     "totalMean": {
+      "estimate": -207.7353,
+      "low": -242.3964,
+      "high": -175.824
+     },
+     "totalP95": {
+      "estimate": 220.0085,
+      "low": 15.30911,
+      "high": 441.3715
+     },
+     "slowdownMean": {
+      "estimate": -1.591347,
+      "low": -1.791074,
+      "high": -1.3886
+     },
+     "maxWait": {
+      "estimate": 6174.212,
+      "low": 5053.126,
+      "high": 7358.053
+     },
+     "starved": {
+      "estimate": 0.9166667,
+      "low": 0.2916667,
+      "high": 1.666667
+     },
+     "jain": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "donePct": {
+      "estimate": 1.319444,
+      "low": 0.9930556,
+      "high": 1.652778
+     },
+     "recomputedTokensPerRequest": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "throughputRps": {
+      "estimate": 0.1104292,
+      "low": 0.07441938,
+      "high": 0.1476648
+     },
+     "interruptions": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     }
+    }
+   },
+   "simple": {
+    "policy": "simple",
+    "params": {},
+    "mean": {
+     "onTimePct": {
+      "estimate": 68.49306,
+      "low": 65.26389,
+      "high": 71.84722
+     },
+     "ttftMean": {
+      "estimate": 711.9557,
+      "low": 655.2757,
+      "high": 768.9289
+     },
+     "ttftP95": {
+      "estimate": 2140.891,
+      "low": 1950.527,
+      "high": 2357.165
+     },
+     "longTtftP95": {
+      "estimate": 2503.523,
+      "low": 2285.817,
+      "high": 2763.136
+     },
+     "totalMean": {
+      "estimate": 927.9069,
+      "low": 872.7122,
+      "high": 984.7956
+     },
+     "totalP95": {
+      "estimate": 2416.436,
+      "low": 2226.886,
+      "high": 2635.787
+     },
+     "slowdownMean": {
+      "estimate": 2.877461,
+      "low": 2.661578,
+      "high": 3.089095
+     },
+     "maxWait": {
+      "estimate": 2511.035,
+      "low": 2284.748,
+      "high": 2746.226
+     },
+     "starved": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "jain": {
+      "estimate": 1,
+      "low": 1,
+      "high": 1
+     },
+     "donePct": {
+      "estimate": 94.07639,
+      "low": 93.45833,
+      "high": 94.68056
+     },
+     "recomputedTokensPerRequest": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "throughputRps": {
+      "estimate": 8.58253,
+      "low": 8.433424,
+      "high": 8.729788
+     },
+     "interruptions": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     }
+    },
+    "vsBaseline": {
+     "onTimePct": {
+      "estimate": 0.9791667,
+      "low": -0.125,
+      "high": 2.194444
+     },
+     "ttftMean": {
+      "estimate": -56.57741,
+      "low": -64.81098,
+      "high": -47.91078
+     },
+     "ttftP95": {
+      "estimate": 155.966,
+      "low": 95.88595,
+      "high": 210.2459
+     },
+     "longTtftP95": {
+      "estimate": 212.8276,
+      "low": 160.8565,
+      "high": 263.921
+     },
+     "totalMean": {
+      "estimate": -57.23847,
+      "low": -66.02645,
+      "high": -48.02373
+     },
+     "totalP95": {
+      "estimate": 138.3409,
+      "low": 99.48697,
+      "high": 175.8462
+     },
+     "slowdownMean": {
+      "estimate": -0.6262363,
+      "low": -0.6836023,
+      "high": -0.5686081
+     },
+     "maxWait": {
+      "estimate": 175.2881,
+      "low": 115.9029,
+      "high": 233.715
+     },
+     "starved": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "jain": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "donePct": {
+      "estimate": 0.4305556,
+      "low": 0.2847222,
+      "high": 0.5833333
+     },
+     "recomputedTokensPerRequest": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "throughputRps": {
+      "estimate": 0.03869817,
+      "low": 0.02057493,
+      "high": 0.05748037
+     },
+     "interruptions": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     }
+    }
+   },
+   "aging": {
+    "policy": "aging",
+    "params": {},
+    "mean": {
+     "onTimePct": {
+      "estimate": 86.07639,
+      "low": 85.01389,
+      "high": 87.13889
+     },
+     "ttftMean": {
+      "estimate": 514.8803,
+      "low": 486.2704,
+      "high": 547.1933
+     },
+     "ttftP95": {
+      "estimate": 1769.417,
+      "low": 1622.021,
+      "high": 1936.508
+     },
+     "longTtftP95": {
+      "estimate": 3086.735,
+      "low": 2767.743,
+      "high": 3443.089
+     },
+     "totalMean": {
+      "estimate": 723.5701,
+      "low": 696.0766,
+      "high": 754.2302
+     },
+     "totalP95": {
+      "estimate": 2203.539,
+      "low": 2055.999,
+      "high": 2368.211
+     },
+     "slowdownMean": {
+      "estimate": 1.736829,
+      "low": 1.687429,
+      "high": 1.790654
+     },
+     "maxWait": {
+      "estimate": 8743.705,
+      "low": 7696.347,
+      "high": 9777.626
+     },
+     "starved": {
+      "estimate": 0.2916667,
+      "low": 0.08333333,
+      "high": 0.5416667
+     },
+     "jain": {
+      "estimate": 1,
+      "low": 1,
+      "high": 1
+     },
+     "donePct": {
+      "estimate": 95.54167,
+      "low": 95.16667,
+      "high": 95.93056
+     },
+     "recomputedTokensPerRequest": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "throughputRps": {
+      "estimate": 8.68904,
+      "low": 8.531802,
+      "high": 8.846316
+     },
+     "interruptions": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     }
+    },
+    "vsBaseline": {
+     "onTimePct": {
+      "estimate": 18.5625,
+      "low": 15.38889,
+      "high": 21.72222
+     },
+     "ttftMean": {
+      "estimate": -253.6527,
+      "low": -290.9664,
+      "high": -215.2236
+     },
+     "ttftP95": {
+      "estimate": -215.5073,
+      "low": -452.3719,
+      "high": -22.34547
+     },
+     "longTtftP95": {
+      "estimate": 796.0393,
+      "low": 401.4646,
+      "high": 1180.996
+     },
+     "totalMean": {
+      "estimate": -261.5753,
+      "low": -300.4549,
+      "high": -221.2369
+     },
+     "totalP95": {
+      "estimate": -74.55598,
+      "low": -317.4574,
+      "high": 110.8756
+     },
+     "slowdownMean": {
+      "estimate": -1.766868,
+      "low": -1.989496,
+      "high": -1.544705
+     },
+     "maxWait": {
+      "estimate": 6407.958,
+      "low": 5484.468,
+      "high": 7361.708
+     },
+     "starved": {
+      "estimate": 0.2916667,
+      "low": 0.08333333,
+      "high": 0.5416667
+     },
+     "jain": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "donePct": {
+      "estimate": 1.895833,
+      "low": 1.458333,
+      "high": 2.347222
+     },
+     "recomputedTokensPerRequest": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     },
+     "throughputRps": {
+      "estimate": 0.1452079,
+      "low": 0.1057234,
+      "high": 0.1888966
+     },
+     "interruptions": {
+      "estimate": 0,
+      "low": 0,
+      "high": 0
+     }
+    }
+   }
+  }
+ },
+ "run": {
+  "node": "v22.18.0",
+  "at": "2026-12-30T01:57:21.314Z",
+  "elapsedMs": 1835
+ }
+}

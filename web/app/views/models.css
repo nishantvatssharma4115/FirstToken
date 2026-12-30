@@ -1,0 +1,9 @@
+/* models view. Charts and .lab-block come from lab.css */
+.mod-sk { min-height: 140px; } .mod-champ { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: var(--s5); border-top: 2px solid var(--rule-strong); padding: var(--s4) 0 var(--s5); } .mod-champ .big { margin: var(--s1) 0 var(--s2); overflow-wrap: anywhere; } .mod-story { font-weight: 700; max-width: 40ch; }
+.mod-row { display: grid; grid-template-columns: 180px 220px minmax(0, 1fr); gap: var(--s3) var(--s6); padding: var(--s4) 0; border-top: 1px solid var(--rule); } .mod-row h4 { font-size: var(--t-l); margin: 0; } .mod-status { font-size: var(--t-s); font-weight: 700; margin-top: var(--s2); } .mod-status.on::before { content: ""; display: inline-block; width: 10px; height: 10px; background: var(--good); margin-right: 6px; }
+.mod-nums { display: grid; gap: var(--s2); align-content: start; } .mod-nums dd { font-weight: 700; } .mod-why { padding-left: 1.1em; display: grid; gap: 6px; }
+.mod-events { list-style: none; padding: 0; } .mod-events li { display: grid; grid-template-columns: 120px 220px minmax(0, 1fr); gap: var(--s3); padding: 9px 0; border-top: 1px solid var(--rule); }
+.mod-rep { border-top: 2px solid var(--rule-strong); } .mod-rep + .mod-rep { border-top: 1px solid var(--rule); } .mod-rep > summary { display: flex; flex-wrap: wrap; gap: 2px var(--s4); align-items: baseline; min-height: 52px; padding: 12px 0; cursor: pointer; } .mod-rep > summary b { font-size: var(--t-l); } .mod-report { padding-bottom: var(--s5); max-width: 860px; }
+@media (max-width: 900px) { .mod-row { grid-template-columns: 1fr 1fr; } .mod-row > :last-child { grid-column: 1 / -1; } .mod-events li { grid-template-columns: 1fr; gap: 2px; } }
+.mod-q { font-size: var(--t-l); font-weight: 700; } .mod-report h4 { font-size: var(--t-m); }
+.mod-report tbody th { min-width: 9.5rem; }

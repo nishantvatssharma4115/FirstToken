@@ -1,0 +1,679 @@
+{
+ "format": 1,
+ "at": "2026-12-30T01:55:40.859Z",
+ "candidate": "tree-v2",
+ "champion": "constant-v1",
+ "verdict": "inconclusive",
+ "reasons": [
+  "On-time requests changed by -0.02 points on average (95% interval -0.16 points to +0.11 points): a gain is not shown.",
+  "No check showed harm beyond its limit. The champion stays because a replacement has to be shown to be better and safe."
+ ],
+ "checks": [
+  {
+   "id": "mae",
+   "label": "Prediction error (mean absolute error)",
+   "unit": "ratio",
+   "change": 0.0026407394070340207,
+   "low": -0.0038208636929092377,
+   "high": 0.01094273408837143,
+   "limit": 0.02,
+   "result": "pass",
+   "sentence": "Prediction error changed by +0.26% (95% interval -0.38% to +1.09%); the limit is +2.00%: within the limit."
+  },
+  {
+   "id": "onTime",
+   "label": "Requests with first token on time",
+   "unit": "points",
+   "change": -0.018896447467876044,
+   "low": -0.16061980347694632,
+   "high": 0.11337868480725623,
+   "limit": 0,
+   "result": "inconclusive",
+   "sentence": "On-time requests changed by -0.02 points on average (95% interval -0.16 points to +0.11 points): a gain is not shown."
+  },
+  {
+   "id": "longP95",
+   "label": "Long prompts, first token p95",
+   "unit": "ratio",
+   "change": -0.004308838387177028,
+   "low": -0.024462588364360053,
+   "high": 0.006665463184042591,
+   "limit": 0.05,
+   "result": "pass",
+   "sentence": "Long prompts, first token p95 changed by -0.4% on average (95% interval -2.4% to +0.7%); the limit is +5.0%: within the limit."
+  },
+  {
+   "id": "ttftP99",
+   "label": "All prompts, first token p99",
+   "unit": "ratio",
+   "change": -0.011464177499351464,
+   "low": -0.017832968134496016,
+   "high": 0.0034822981860239874,
+   "limit": 0.05,
+   "result": "pass",
+   "sentence": "All prompts, first token p99 changed by -1.1% on average (95% interval -1.8% to +0.3%); the limit is +5.0%: within the limit."
+  },
+  {
+   "id": "totalP95",
+   "label": "All prompts, completion p95",
+   "unit": "ratio",
+   "change": -0.0034800493398017295,
+   "low": -0.01941015082184049,
+   "high": 0.002728648241309317,
+   "limit": 0.05,
+   "result": "pass",
+   "sentence": "All prompts, completion p95 changed by -0.3% on average (95% interval -1.9% to +0.3%); the limit is +5.0%: within the limit."
+  },
+  {
+   "id": "singleCondition",
+   "label": "Shown harm in any single condition",
+   "unit": "conditions",
+   "change": 0,
+   "low": 0,
+   "high": 0,
+   "limit": 0,
+   "result": "pass",
+   "sentence": "No single condition out of 12 shows harm beyond the limits."
+  }
+ ],
+ "mae": {
+  "champion": 18.891156462585034,
+  "candidate": 18.941043083900226
+ },
+ "claimedMae": {
+  "champion": 18.891156462585034,
+  "candidate": 18.952380952380953
+ },
+ "rows": {
+  "name": "val",
+  "n": 1764,
+  "long": 248,
+  "range": [
+   5291,
+   7055
+  ]
+ },
+ "evaluationsBefore": 3,
+ "conditions": [
+  {
+   "workers": 2,
+   "speed": 0.5,
+   "metrics": {
+    "onTime": {
+     "change": 0.17006802721088435,
+     "low": -0.17006802721088435,
+     "high": 0.5102040816326531
+    },
+    "longP95": {
+     "change": -0.007854124021814513,
+     "low": -0.0128903591930849,
+     "high": 0.006049548424472473
+    },
+    "ttftP99": {
+     "change": 0.0006991642865479264,
+     "low": -0.015762170649297635,
+     "high": 0.004725336198576846
+    },
+    "totalP95": {
+     "change": -0.0025129190935017087,
+     "low": -0.02250938864223251,
+     "high": 0.004017426129795609
+    }
+   },
+   "harm": [],
+   "champion": {
+    "onTime": 882,
+    "onTimeRate": 50,
+    "longP95": 11867.395999999833,
+    "ttftP99": 15368.824666666682,
+    "totalP95": 11908.85933333356,
+    "maxPassed": 3
+   },
+   "candidate": {
+    "onTime": 885,
+    "onTimeRate": 50.17006802721088,
+    "longP95": 11774.18799999985,
+    "ttftP99": 15379.569999999832,
+    "totalP95": 11878.933333333,
+    "maxPassed": 3
+   }
+  },
+  {
+   "workers": 2,
+   "speed": 1,
+   "metrics": {
+    "onTime": {
+     "change": -0.22675736961451248,
+     "low": -0.7936507936507936,
+     "high": 0.3401360544217687
+    },
+    "longP95": {
+     "change": -0.02177865012867186,
+     "low": -0.1854809661194624,
+     "high": 0.0020041358573670287
+    },
+    "ttftP99": {
+     "change": -0.009789220228665796,
+     "low": -0.11585392291995888,
+     "high": 0.0014495101687397316
+    },
+    "totalP95": {
+     "change": -0.026515555582421357,
+     "low": -0.13920346193588595,
+     "high": 0.003266226224864388
+    }
+   },
+   "harm": [],
+   "champion": {
+    "onTime": 216,
+    "onTimeRate": 12.244897959183673,
+    "longP95": 29200.447666666296,
+    "ttftP99": 35881.30533333344,
+    "totalP95": 28788.71100000036,
+    "maxPassed": 3
+   },
+   "candidate": {
+    "onTime": 212,
+    "onTimeRate": 12.01814058956916,
+    "longP95": 28564.501333333377,
+    "ttftP99": 35530.05533333344,
+    "totalP95": 28025.362333333585,
+    "maxPassed": 3
+   }
+  },
+  {
+   "workers": 2,
+   "speed": 2,
+   "metrics": {
+    "onTime": {
+     "change": 0.05668934240362812,
+     "low": -0.17006802721088435,
+     "high": 0.3401360544217687
+    },
+    "longP95": {
+     "change": -0.0025583783383659187,
+     "low": -0.0061157713949892,
+     "high": 0.0004540360931393206
+    },
+    "ttftP99": {
+     "change": 0.0018112106125278693,
+     "low": -0.004713644236493009,
+     "high": 0.003364508728454174
+    },
+    "totalP95": {
+     "change": -0.0009787338017297476,
+     "low": -0.005652928945994118,
+     "high": 0.011873265301602709
+    }
+   },
+   "harm": [],
+   "champion": {
+    "onTime": 17,
+    "onTimeRate": 0.963718820861678,
+    "longP95": 100657.5126666663,
+    "ttftP99": 113484.86949999991,
+    "totalP95": 101151.09933333291,
+    "maxPassed": 3
+   },
+   "candidate": {
+    "onTime": 18,
+    "onTimeRate": 1.0204081632653061,
+    "longP95": 100399.9926666661,
+    "ttftP99": 113690.41449999966,
+    "totalP95": 101052.09933333326,
+    "maxPassed": 3
+   }
+  },
+  {
+   "workers": 4,
+   "speed": 0.5,
+   "metrics": {
+    "onTime": {
+     "change": 0,
+     "low": -0.2834467120181406,
+     "high": 0.2834467120181406
+    },
+    "longP95": {
+     "change": 0.005321271112052273,
+     "low": -0.01743356765720072,
+     "high": 0.05191231088180137
+    },
+    "ttftP99": {
+     "change": -0.001747151290889648,
+     "low": -0.01743356765720072,
+     "high": 0.03222350524438489
+    },
+    "totalP95": {
+     "change": 0.01129010498170202,
+     "low": -0.010850626532736052,
+     "high": 0.03573517477618249
+    }
+   },
+   "harm": [],
+   "champion": {
+    "onTime": 1558,
+    "onTimeRate": 88.3219954648526,
+    "longP95": 2376.124000000069,
+    "ttftP99": 2572.5686666668917,
+    "totalP95": 2278.042000000365,
+    "maxPassed": 3
+   },
+   "candidate": {
+    "onTime": 1558,
+    "onTimeRate": 88.3219954648526,
+    "longP95": 2388.7679999999236,
+    "ttftP99": 2568.0740000000224,
+    "totalP95": 2303.7613333330955,
+    "maxPassed": 3
+   }
+  },
+  {
+   "workers": 4,
+   "speed": 1,
+   "metrics": {
+    "onTime": {
+     "change": -0.2834467120181406,
+     "low": -0.6235827664399093,
+     "high": 0
+    },
+    "longP95": {
+     "change": -0.0014333193959764623,
+     "low": -0.00924365439249486,
+     "high": 0.015802804533019632
+    },
+    "ttftP99": {
+     "change": -0.011057785887990446,
+     "low": -0.03205615460201616,
+     "high": 0.008532902848839674
+    },
+    "totalP95": {
+     "change": -0.010275409334596697,
+     "low": -0.025108329644906835,
+     "high": 0.009083059252040782
+    }
+   },
+   "harm": [],
+   "champion": {
+    "onTime": 1112,
+    "onTimeRate": 63.038548752834465,
+    "longP95": 6079.593999999866,
+    "ttftP99": 7682.279333333077,
+    "totalP95": 6228.462333333271,
+    "maxPassed": 3
+   },
+   "candidate": {
+    "onTime": 1107,
+    "onTimeRate": 62.755102040816325,
+    "longP95": 6070.880000000005,
+    "ttftP99": 7597.330333333346,
+    "totalP95": 6164.462333333155,
+    "maxPassed": 3
+   }
+  },
+  {
+   "workers": 4,
+   "speed": 2,
+   "metrics": {
+    "onTime": {
+     "change": 0,
+     "low": -0.7369614512471655,
+     "high": 0.6802721088435374
+    },
+    "longP95": {
+     "change": -0.01508513725875471,
+     "low": -0.0754650216424283,
+     "high": 0.009548381332917133
+    },
+    "ttftP99": {
+     "change": -0.05670219962538503,
+     "low": -0.0619410833985794,
+     "high": 0.0011207780521025335
+    },
+    "totalP95": {
+     "change": -0.007271267211828358,
+     "low": -0.05817647920652069,
+     "high": 0.0047175790971374365
+    }
+   },
+   "harm": [],
+   "champion": {
+    "onTime": 335,
+    "onTimeRate": 18.990929705215418,
+    "longP95": 14666.179666666605,
+    "ttftP99": 17102.040833333333,
+    "totalP95": 14363.452333333349,
+    "maxPassed": 3
+   },
+   "candidate": {
+    "onTime": 335,
+    "onTimeRate": 18.990929705215418,
+    "longP95": 14444.938333333383,
+    "ttftP99": 16132.31750000018,
+    "totalP95": 14259.011833333323,
+    "maxPassed": 3
+   }
+  },
+  {
+   "workers": 6,
+   "speed": 0.5,
+   "metrics": {
+    "onTime": {
+     "change": 0.11337868480725624,
+     "low": -0.11337868480725624,
+     "high": 0.3968253968253968
+    },
+    "longP95": {
+     "change": -0.0014850274539927044,
+     "low": -0.08092110847405387,
+     "high": 0.0712229303974743
+    },
+    "ttftP99": {
+     "change": -0.04404381427392956,
+     "low": -0.08252774898228465,
+     "high": 0.07089660855647639
+    },
+    "totalP95": {
+     "change": 0,
+     "low": -0.03264652652093547,
+     "high": 0.013361964836815066
+    }
+   },
+   "harm": [],
+   "champion": {
+    "onTime": 1745,
+    "onTimeRate": 98.92290249433107,
+    "longP95": 975.9640000001527,
+    "ttftP99": 1025.236666666984,
+    "totalP95": 1278.75,
+    "maxPassed": 3
+   },
+   "candidate": {
+    "onTime": 1747,
+    "onTimeRate": 99.03628117913833,
+    "longP95": 974.5146666660439,
+    "ttftP99": 980.0813333334809,
+    "totalP95": 1278.75,
+    "maxPassed": 3
+   }
+  },
+  {
+   "workers": 6,
+   "speed": 1,
+   "metrics": {
+    "onTime": {
+     "change": -0.17006802721088435,
+     "low": -0.5668934240362812,
+     "high": 0.17006802721088435
+    },
+    "longP95": {
+     "change": 0.009040101792487265,
+     "low": -0.01529133632027413,
+     "high": 0.01783135477574227
+    },
+    "ttftP99": {
+     "change": -0.0055682593405851355,
+     "low": -0.01588513236999778,
+     "high": 0.014786321469265173
+    },
+    "totalP95": {
+     "change": 0.004039918938921305,
+     "low": -0.01435577029659596,
+     "high": 0.02295218588340675
+    }
+   },
+   "harm": [],
+   "champion": {
+    "onTime": 1461,
+    "onTimeRate": 82.82312925170068,
+    "longP95": 2528.8063333333703,
+    "ttftP99": 2740.652999999933,
+    "totalP95": 2511.188999999664,
+    "maxPassed": 3
+   },
+   "candidate": {
+    "onTime": 1458,
+    "onTimeRate": 82.65306122448979,
+    "longP95": 2551.6670000001905,
+    "ttftP99": 2725.3923333333805,
+    "totalP95": 2521.3339999999735,
+    "maxPassed": 3
+   }
+  },
+  {
+   "workers": 6,
+   "speed": 2,
+   "metrics": {
+    "onTime": {
+     "change": 0.3401360544217687,
+     "low": -0.17006802721088435,
+     "high": 0.7936507936507936
+    },
+    "longP95": {
+     "change": -0.008654914483552711,
+     "low": -0.036784686802775024,
+     "high": 0.008716635382711502
+    },
+    "ttftP99": {
+     "change": -0.00030289074743727884,
+     "low": -0.0354889597440502,
+     "high": 0.0044782968059542405
+    },
+    "totalP95": {
+     "change": -0.009544546087599914,
+     "low": -0.033655332316932074,
+     "high": 0.014404321330805159
+    }
+   },
+   "harm": [],
+   "champion": {
+    "onTime": 918,
+    "onTimeRate": 52.04081632653061,
+    "longP95": 6290.972999999998,
+    "ttftP99": 6924.939166666649,
+    "totalP95": 6122.763666666811,
+    "maxPassed": 3
+   },
+   "candidate": {
+    "onTime": 924,
+    "onTimeRate": 52.38095238095238,
+    "longP95": 6236.525166666659,
+    "ttftP99": 6922.8416666665,
+    "totalP95": 6064.324666666827,
+    "maxPassed": 3
+   }
+  },
+  {
+   "workers": 8,
+   "speed": 0.5,
+   "metrics": {
+    "onTime": {
+     "change": 0,
+     "low": 0,
+     "high": 0
+    },
+    "longP95": {
+     "change": 0,
+     "low": 0,
+     "high": 0
+    },
+    "ttftP99": {
+     "change": 0,
+     "low": 0,
+     "high": 0
+    },
+    "totalP95": {
+     "change": 0,
+     "low": 0,
+     "high": 0.008221448908245055
+    }
+   },
+   "harm": [],
+   "champion": {
+    "onTime": 1764,
+    "onTimeRate": 100,
+    "longP95": 629.6666666667443,
+    "ttftP99": 629.6666666666861,
+    "totalP95": 1157.5,
+    "maxPassed": 3
+   },
+   "candidate": {
+    "onTime": 1764,
+    "onTimeRate": 100,
+    "longP95": 629.6666666667443,
+    "ttftP99": 629.6666666666861,
+    "totalP95": 1157.5,
+    "maxPassed": 3
+   }
+  },
+  {
+   "workers": 8,
+   "speed": 1,
+   "metrics": {
+    "onTime": {
+     "change": 0.22675736961451248,
+     "low": -0.17006802721088435,
+     "high": 0.7369614512471655
+    },
+    "longP95": {
+     "change": -0.015444645584368533,
+     "low": -0.03031121068047604,
+     "high": 0.038084911142904465
+    },
+    "ttftP99": {
+     "change": 0.012149106565963352,
+     "low": -0.03031121068047604,
+     "high": 0.036972192391072634
+    },
+    "totalP95": {
+     "change": 0.006904054010378635,
+     "low": -0.015376097665446342,
+     "high": 0.0133613182583745
+    }
+   },
+   "harm": [],
+   "champion": {
+    "onTime": 1678,
+    "onTimeRate": 95.12471655328798,
+    "longP95": 1401.0896666666376,
+    "ttftP99": 1315.1309999995865,
+    "totalP95": 1414.4346666668425,
+    "maxPassed": 3
+   },
+   "candidate": {
+    "onTime": 1682,
+    "onTimeRate": 95.3514739229025,
+    "longP95": 1379.4503333330504,
+    "ttftP99": 1331.1086666667834,
+    "totalP95": 1424.1999999996624,
+    "maxPassed": 3
+   }
+  },
+  {
+   "workers": 8,
+   "speed": 2,
+   "metrics": {
+    "onTime": {
+     "change": -0.45351473922902497,
+     "low": -0.8503401360544217,
+     "high": -0.11337868480725624
+    },
+    "longP95": {
+     "change": 0.008758092132090223,
+     "low": -0.02550882542860522,
+     "high": 0.023254727104674577
+    },
+    "ttftP99": {
+     "change": -0.020722729040462684,
+     "low": -0.026360068981837403,
+     "high": 0.014370272983375898
+    },
+    "totalP95": {
+     "change": -0.006366517931198468,
+     "low": -0.024510404013494136,
+     "high": 0.010966132604226742
+    }
+   },
+   "harm": [],
+   "champion": {
+    "onTime": 1291,
+    "onTimeRate": 73.1859410430839,
+    "longP95": 3284.10566666667,
+    "ttftP99": 3822.6866666666465,
+    "totalP95": 3435.6299999999464,
+    "maxPassed": 3
+   },
+   "candidate": {
+    "onTime": 1283,
+    "onTimeRate": 72.73242630385488,
+    "longP95": 3312.8681666668563,
+    "ttftP99": 3743.4701666667243,
+    "totalP95": 3413.7569999999832,
+    "maxPassed": 3
+   }
+  }
+ ],
+ "sensitivity": [
+  {
+   "blockRows": 25,
+   "verdict": "inconclusive",
+   "notPassed": [
+    "onTime: inconclusive"
+   ]
+  },
+  {
+   "blockRows": 50,
+   "verdict": "inconclusive",
+   "notPassed": [
+    "onTime: inconclusive"
+   ]
+  },
+  {
+   "blockRows": 200,
+   "verdict": "inconclusive",
+   "notPassed": [
+    "onTime: inconclusive"
+   ]
+  }
+ ],
+ "method": {
+  "scheduler": {
+   "policy": "guarded",
+   "cap": 3,
+   "reason": "The capped predicted-time rule is the one that uses an estimator. A cap of 3 is the project default and the one behind results/benchmark.json."
+  },
+  "grid": {
+   "workers": [
+    2,
+    4,
+    6,
+    8
+   ],
+   "speeds": [
+    0.5,
+    1,
+    2
+   ],
+   "reason": "The same twelve conditions as bench.js, from heavily overloaded (2 workers, 2x) to nearly idle (8 workers, 0.5x). A model that only helps in one of them is not a safe replacement."
+  },
+  "uncertainty": {
+   "iterations": 2000,
+   "blockRows": 100,
+   "sensitivityBlockRows": [
+    25,
+    50,
+    200
+   ],
+   "seed": 20231116,
+   "confidence": 0.95,
+   "reason": "Requests that arrive together wait together, so rows are not independent. Whole blocks of 100 consecutive rows are resampled, the same blocks for both models and for all twelve conditions. 100 rows keep a burst in one piece and still leave about 17 independent pieces. The verdict is recomputed with other block lengths to show whether it depends on this choice."
+  },
+  "node": "v22.18.0",
+  "seconds": 2.045
+ },
+ "inputs": {
+  "policySha256": "3f3c49ca9a847d78a8c49d1f98f1edb31c4d5466cb57780380148b38eec7a828",
+  "datasetSha256": "54e9a6d2a4bd06ba1e060304b900abbc74cbea53de96506e60fe5bb4f2277fb6",
+  "championManifestSha256": "2886c5feb2595b21bb3bd9de6191b03daf7829d86e243232914f9178b495a0f3",
+  "candidateManifestSha256": "7c5e24cc83da9bdb8fd9b774d113d98c6f34022b90b337fdc28369adbb102311"
+ }
+}

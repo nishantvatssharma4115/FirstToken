@@ -1,0 +1,49 @@
+{
+  "id": "tree-v2",
+  "kind": "tree",
+  "task": "output_tokens",
+  "featureVersion": "f2",
+  "dataset": {
+    "name": "azure-code-2023",
+    "sha256": "54e9a6d2a4bd06ba1e060304b900abbc74cbea53de96506e60fe5bb4f2277fb6",
+    "rows": 8819,
+    "split": {
+      "train": [
+        0,
+        5291
+      ],
+      "val": [
+        5291,
+        7055
+      ],
+      "test": [
+        7055,
+        8819
+      ]
+    }
+  },
+  "training": {
+    "seed": 71,
+    "params": {
+      "depth": 4,
+      "leaf": 60
+    },
+    "library": "scikit-learn 1.7.0",
+    "command": "python3 ml/train.py tree",
+    "note": "Interval calibrated on the last fifth of the training rows, then refitted on all of them."
+  },
+  "metrics": {
+    "val": {
+      "mae": 18.952380952380953,
+      "log_mae": 0.6026400633222367,
+      "spearman": 0.09175243702558165,
+      "pinball": 0.19251591576724458,
+      "coverage80": 0.7919501133786848,
+      "mean_width": 49.67930029154517
+    },
+    "test": {}
+  },
+  "sha256": {
+    "model.json": "bca94dbb4eac13be2a89ceed120c0a1bb1404ee191d53a50ecfd53e95ebcd92d"
+  }
+}

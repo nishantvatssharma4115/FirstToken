@@ -1,0 +1,13 @@
+{
+ "format": 1,
+ "id": "constant-v1",
+ "kind": "constant",
+ "featureVersion": "f1",
+ "space": "tokens",
+ "params": {
+  "p50": 13.0,
+  "low": 7.0,
+  "high": 54.0
+ },
+ "interval": null
+}

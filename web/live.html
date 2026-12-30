@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>FirstToken • Live queue (mock)</title>
+<title>FirstToken • Live queue</title>
 <link rel="stylesheet" href="/live.css">
 </head>
 <body>
@@ -14,9 +14,9 @@
 </nav></header>
 <main>
   <section class="intro">
-    <div class="eyebrow">LIVE QUEUE · LOCAL · SIMULATED OUTPUT</div>
+    <div class="eyebrow" id="modeEyebrow">LIVE QUEUE · LOCAL</div>
     <h1>Watch ten print jobs share one printer.</h1>
-    <p>Each job is a print order; the worker is the single printer. Pick a rule, press Run, and watch who waits and who gets passed. All text is a labelled mock; no model is running.</p>
+    <p>Each job is a print order; the worker is the single printer. Pick a rule, press Run, and watch who waits and who gets passed. <span id="modeNote"></span></p>
   </section>
 
   <section class="panel controls" aria-label="Run a burst">

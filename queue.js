@@ -1,120 +1,278 @@
 'use strict';
-// Local job queue + dispatcher. Scheduling uses engine.take only; it sees input size and
-// bypass counters, never the worker's planned output. All times are monotonic ms.
+// Local job queue and dispatcher. The scheduler (scheduler/index.mjs, the same file the simulator and the browser use)
+// decides who is next; worker slots (runtime/slots.js) decide when somebody can start. The scheduler sees only what is
+// known on arrival, never the worker's planned output. All times are monotonic milliseconds.
 const E = require('./engine');
+const {POLICIES: DEFS, createScheduler} = require('./scheduler/index.mjs');
+const {HttpError, int} = require('./runtime/errors');
+const {isFinal, transition} = require('./runtime/lifecycle');
+const {createBreaker} = require('./runtime/breaker');
+const {createSlots} = require('./runtime/slots');
 
-const POLICIES = {fifo: 'Arrival order', short: 'Shortest prompt', simple: 'Capped shortest prompt'};
-const LIMITS = {maxInputTokens: 1e6, maxQueue: 1000, maxWorkers: 8, maxCap: 1000, maxTimeoutMs: 600000};
+const LIMITS = {maxInputTokens: 1e6, maxQueue: 1000, maxWorkers: 8, maxCap: 1000, maxTimeoutMs: 600000, maxPriority: 9,
+  maxOutputTokens: 4096, maxRetries: 5};
+const DEFAULT_OUTPUT = 13; // median output length of the training split; used when there is no prediction
+const OLD_LABELS = {fifo: 'Arrival order', short: 'Shortest prompt', simple: 'Capped shortest prompt'};
 
-class HttpError extends Error {
-  constructor(status, code, message) { super(message || code); this.status = status; this.code = code; }
+// Why a policy cannot run live, or null when it can.
+const liveReason = id => DEFS[id]?.requires.preemption ? `${DEFS[id].label} needs to pause a running request and resume it later. ` +
+  'Neither the mock worker nor Ollama can do that, so it runs in the simulator only.' : null;
+const POLICIES = Object.fromEntries(Object.values(DEFS).filter(d => !liveReason(d.id)).map(d => [d.id, OLD_LABELS[d.id] ?? d.label]));
+
+function checkPolicy(id) {
+  if (typeof id !== 'string' || !Object.hasOwn(DEFS, id)) throw new HttpError(400, 'invalid_policy', 'policy must be one of ' + Object.keys(POLICIES).join(', '));
+  if (liveReason(id)) throw new HttpError(400, 'policy_not_live', liveReason(id));
+  return id;
+}
+const plain = v => v !== null && typeof v === 'object' && !Array.isArray(v);
+const hasCap = policy => Object.hasOwn(DEFS[policy].params, 'cap');
+function buildScheduler({policy, params, workers}) {
+  try { return createScheduler(policy, params, {inputRate: E.defaults.inputRate, outputRate: E.defaults.outputRate, workers, defaultOutput: DEFAULT_OUTPUT}); }
+  catch (e) { throw new HttpError(400, 'invalid_params', e.message); }
 }
 
-function int(v, name, lo, hi) {
-  if (!Number.isInteger(v) || v < lo || v > hi) throw new HttpError(400, 'invalid_' + name, `${name} must be an integer ${lo}..${hi}`);
-  return v;
-}
-
+// `cap` is the older name for params.cap. It is kept in step so that both APIs describe the same setting.
 function validateConfig(c) {
-  const out = {policy: 'fifo', cap: 3, maxQueue: 64, workers: 1, timeoutMs: 30000, maxEvents: 500, maxDone: 200, ...c};
-  if (!Object.hasOwn(POLICIES, out.policy)) throw new HttpError(400, 'invalid_policy', 'policy must be fifo, short or simple');
+  const out = {policy: 'fifo', cap: 3, maxQueue: 64, workers: 1, timeoutMs: 30000, maxEvents: 500, maxDone: 200, maxRetries: 0,
+    retryBaseMs: 200, stopGraceMs: 5000, breakerThreshold: 3, breakerCooldownMs: 5000, ...c};
+  checkPolicy(out.policy);
+  if (out.params !== undefined && !plain(out.params)) throw new HttpError(400, 'invalid_params', 'params must be an object');
+  out.params = {...out.params};
+  if (hasCap(out.policy)) out.cap = out.params.cap = out.params.cap ?? out.cap;
   int(out.cap, 'cap', 0, LIMITS.maxCap);
   int(out.maxQueue, 'maxQueue', 0, LIMITS.maxQueue);
   int(out.workers, 'workers', 1, LIMITS.maxWorkers);
   int(out.timeoutMs, 'timeoutMs', 1, LIMITS.maxTimeoutMs);
   int(out.maxEvents, 'maxEvents', 1, 100000);
   int(out.maxDone, 'maxDone', 1, 100000);
+  int(out.maxRetries, 'maxRetries', 0, LIMITS.maxRetries);
+  int(out.retryBaseMs, 'retryBaseMs', 1, 60000);
+  int(out.stopGraceMs, 'stopGraceMs', 1, LIMITS.maxTimeoutMs);
+  int(out.breakerThreshold, 'breakerThreshold', 0, 1000); // 0 turns the breaker off
+  int(out.breakerCooldownMs, 'breakerCooldownMs', 1, LIMITS.maxTimeoutMs);
+  out.params = buildScheduler(out).params ?? out.params; // defaults filled in, bad values refused
   return out;
+}
+// Settings that are not mentioned stay as they are, except that parameters belong to one policy.
+function mergeConfig(current, patch) {
+  if (patch.params !== undefined && !plain(patch.params)) throw new HttpError(400, 'invalid_params', 'params must be an object');
+  const policy = checkPolicy(patch.policy !== undefined ? patch.policy : current.policy);
+  const params = {...(policy === current.policy ? current.params : {}), ...patch.params};
+  if (patch.cap !== undefined && patch.params?.cap === undefined && hasCap(policy)) params.cap = patch.cap;
+  return validateConfig({...current, ...patch, policy, params});
 }
 
 const median = a => a.length ? a.slice().sort((x, y) => x - y)[Math.floor((a.length - 1) / 2)] : null;
+const SAFE_CODE = /^[\w.-]{1,40}$/;
 
-// worker: {run(job, ctx) -> Promise}. job = {id, inputTokens}; ctx = {signal, text(chunk)}.
+// worker, job and ctx: docs/INTERFACES.md section 4. Extra options: slots (share a pool with another queue),
+// predict(ticket) -> {p50, low, high} | null, observe(event), and output(type, id, data), which receives generated text.
+// The queue itself never keeps any text.
 function createQueue(opts = {}) {
-  const {worker, now = () => performance.now(), ...rest} = opts;
+  const {worker, now = () => performance.now(), slots: shared = null, predict = null, output = null, observe = null, ...rest} = opts;
   if (!worker || typeof worker.run !== 'function') throw new Error('worker.run required');
   let cfg = validateConfig(rest);
   const isMock = worker.mock !== false; // only an explicit mock:false worker is treated as non-mock
   const origin = now();
   const clock = () => Math.round((now() - origin) * 1000) / 1000;
-  let jobs = new Map(), waiting = [], running = new Set(), events = [], seq = 0, nextId = 0, epoch = 0, startCount = 0;
-  const listeners = new Set();
+  const slots = shared ?? createSlots({size: cfg.workers, clock, stopGraceMs: cfg.stopGraceMs});
+  const breakers = new Map(), listeners = new Set();
+  let sched = buildScheduler(cfg), jobs = new Map(), running = new Set(), events = [];
+  let seq = 0, nextId = 0, startCount = 0, planCount = 0;
+  let chosen = [];          // already picked by the scheduler, waiting for a slot that is still stopping
+  let backoff = new Map();  // job -> timer, waiting to be retried
+  let held = null, draining = false, closed = false, wake = null;
+  const totals = {submitted: 0, dispatched: 0, retried: 0, done: 0, failed: 0, cancelled: 0, stuck: 0, breakerTrips: 0};
 
   function emit(type, data = {}) {
     const ev = {seq: ++seq, type, t: clock(), ...data};
     events.push(ev);
     if (events.length > cfg.maxEvents) events.splice(0, events.length - cfg.maxEvents);
+    try { observe?.(ev); } catch { /* measuring must not stop the queue */ }
     for (const fn of [...listeners]) { try { fn(ev); } catch { listeners.delete(fn); } }
     return ev;
   }
-  const view = j => ({id: j.id, state: j.state, mock: isMock, inputTokens: j.inputTokens, sizeSource: j.sizeSource,
-    bypassed: j.bypassed, startOrder: j.startOrder ?? null, arrivedAt: j.arrivedAt, dispatchedAt: j.dispatchedAt, waitMs: j.waitMs,
-    firstTextMs: j.firstTextMs, firstPacketMs: j.firstPacketMs, totalMs: j.totalMs, visibleChunks: j.visibleChunks, error: j.error,
-    metFirstTokenGoal: j.state === 'done' && j.firstTextMs !== null && j.firstTextMs <= E.defaults.target});
+  const send = (type, id, data) => { try { output?.(type, id, data); } catch { /* neither must streaming */ } };
 
+  /* ---------- what callers see ---------- */
+
+  const metGoal = j => j.state === 'done' && j.firstTextMs !== null && j.firstTextMs <= E.defaults.target;
+  const inTime = j => j.firstTextMs !== null && j.firstTextMs <= j.deadlineMs;
+  function inspectJob(j) {
+    const gaps = (j.outputTokens ?? 0) - 1;
+    return {id: j.id, state: j.state, mock: isMock, inputTokens: j.inputTokens, sizeSource: j.sizeSource, tenant: j.tenant,
+      priority: j.priority, deadlineMs: j.deadlineMs, model: j.model, maxTokens: j.maxTokens, bypassed: j.ticket.passed,
+      startOrder: j.startOrder, worker: j.worker, arrivedAt: j.arrivedAt, dispatchedAt: j.dispatchedAt, waitMs: j.waitMs,
+      firstPacketMs: j.firstPacketMs, firstTextMs: j.firstTextMs, totalMs: j.totalMs,
+      tpotMs: gaps > 0 && j.lastTextMs !== null ? (j.lastTextMs - j.firstTextMs) / gaps : null, outputTokens: j.outputTokens,
+      visibleChunks: j.visibleChunks, attempts: j.attempts, metFirstTokenGoal: metGoal(j),
+      metDeadline: j.deadlineMs === null || !isFinal(j.state) ? null : inTime(j), fault: j.fault, error: j.error, lifecycle: j.lifecycle.map(l => ({...l}))};
+  }
+  // The unversioned API has no `streaming` state, and says `running` as soon as a job has been picked for a slot,
+  // including the moment in which that slot is still stopping its previous call. v1 says `queued` until the call starts.
+  const view = j => ({...inspectJob(j), state: j.state === 'streaming' || chosen.includes(j) ? 'running' : j.state});
+  const waitingJobs = () => [...jobs.values()].filter(j => j.state === 'queued').sort((a, b) => a.arrivedAt - b.arrivedAt || a.n - b.n);
+  const waitingCount = () => sched.size + backoff.size;
+
+  /* ---------- slots and breakers ---------- */
+
+  function breaker(slot) {
+    if (!cfg.breakerThreshold) return null;
+    if (!breakers.has(slot.id)) breakers.set(slot.id, createBreaker({threshold: cfg.breakerThreshold, cooldownMs: cfg.breakerCooldownMs}));
+    return breakers.get(slot.id);
+  }
+  const accepts = slot => breaker(slot)?.allows(clock()) ?? true;
+  const freeSlot = () => slots.active < cfg.workers ? slots.idle(accepts) : null;
+  function slotFailed(slot) {
+    if (!shared) slot.failed++;
+    const b = breaker(slot);
+    if (!b?.failure(clock())) return;
+    totals.breakerTrips++;
+    emit('worker', {worker: slot.id, state: 'open', jobId: null, reason: 'breaker_open', retryAt: b.openUntil});
+  }
+  function armWake() { // nothing else would call pump() when a breaker is ready to try again
+    clearTimeout(wake); wake = null;
+    if (closed || !(sched.size || chosen.length)) return;
+    const t = clock(), next = Math.min(...[...breakers.values()].map(b => b.openUntil).filter(u => u !== null && u > t));
+    if (next !== Infinity) { wake = setTimeout(pump, next - t + 1); wake.unref?.(); }
+  }
+  const unwatch = slots.watch((what, slot) => {
+    if (what === 'stuck') {
+      totals.stuck++;
+      emit('worker', {worker: slot.id, state: 'stopping', stuck: true, jobId: slot.jobId, reason: 'worker_stuck'});
+      while (chosen.length > slots.vacating) requeue(chosen.pop()); // that slot is not coming back soon
+    }
+    pump();
+  });
+
+  /* ---------- moving jobs along ---------- */
+
+  const requeue = j => sched.push(j.ticket, clock());
   function prune() {
     const fin = [...jobs.values()].filter(j => j.finished);
-    for (const j of fin.slice(0, Math.max(0, fin.length - cfg.maxDone))) jobs.delete(j.id);
+    for (const j of fin.slice(0, Math.max(0, fin.length - cfg.maxDone))) { jobs.delete(j.id); send('forget', j.id); }
   }
-
   function finish(j, state, error) {
     if (j.finished) return;
-    j.finished = true; j.state = state; j.error = error ?? null;
+    j.finished = true; j.error = error ?? null; j.prompt = null;
+    transition(j, state, clock());
     j.totalMs = clock() - j.arrivedAt;
     clearTimeout(j.timer);
-    if (running.delete(j)) { /* slot released here, never later */ }
-    prune();
-    const base = {id: j.id, totalMs: j.totalMs, bypassed: j.bypassed};
-    if (state === 'done') emit('completion', {...base, firstTextMs: j.firstTextMs, visibleChunks: j.visibleChunks});
+    running.delete(j); totals[state]++;
+    if (state === 'done') sched.onComplete(j.ticket, clock(), {outputTokens: j.outputTokens ?? j.visibleChunks});
+    const base = {id: j.id, totalMs: j.totalMs, bypassed: j.ticket.passed};
+    if (state === 'done') emit('completion', {...base, firstTextMs: j.firstTextMs, visibleChunks: j.visibleChunks, outputTokens: j.outputTokens});
     else if (state === 'cancelled') emit('cancellation', {...base, wasRunning: j.dispatchedAt !== null});
     else emit('job_error', {...base, error}); // not 'error': EventSource reserves that name
+    send('end', j.id, {state, error: j.error});
+    prune();
+  }
+  // Ask the worker to stop. The job is over for its caller at once; the slot is not free until run() has settled.
+  function abandon(j, state, error) {
+    const slot = j.slot;
+    slots.stopping(slot);
+    emit('worker', {worker: slot.id, state: 'stopping', jobId: j.id, reason: error ?? state});
+    j.ac.abort();
+    finish(j, state, error);
     pump();
   }
+  function retryOrFail(j, error, code) {
+    // Only when the worker says a repeat could help, and never once text is out: it would be shown twice.
+    if (draining || j.attempts > cfg.maxRetries || j.chunks > 0 || error?.retryable !== true) return finish(j, 'failed', code);
+    clearTimeout(j.timer); running.delete(j);
+    transition(j, 'queued', clock());
+    j.worker = j.slot = j.firstPacketMs = j.dispatchedAt = j.waitMs = null;
+    const delayMs = Math.min(cfg.retryBaseMs * 2 ** (j.attempts - 1), 10000);
+    totals.retried++;
+    const timer = setTimeout(() => { backoff.delete(j); requeue(j); pump(); }, delayMs);
+    timer.unref?.();
+    backoff.set(j, timer);
+    emit('retry', {id: j.id, attempt: j.attempts, delayMs, error: code});
+  }
 
-  function start(j) {
-    j.state = 'running'; j.dispatchedAt = clock(); j.waitMs = j.dispatchedAt - j.arrivedAt;
-    running.add(j); j.startOrder = ++startCount;
+  function start(j, slot) {
+    const attempt = ++j.attempts;
+    j.dispatchedAt = clock(); j.waitMs = j.dispatchedAt - j.arrivedAt;
+    transition(j, 'running', j.dispatchedAt);
+    j.worker = slot.id; j.slot = slot; j.startOrder ??= ++startCount;
+    running.add(j); totals.dispatched++;
+    breaker(slot)?.begin(clock());
     j.ac = new AbortController();
-    emit('dispatch', {id: j.id, waitMs: j.waitMs, bypassed: j.bypassed});
-    j.timer = setTimeout(() => { j.ac.abort(); finish(j, 'failed', 'timeout'); }, cfg.timeoutMs);
+    emit('dispatch', {id: j.id, waitMs: j.waitMs, bypassed: j.ticket.passed, worker: slot.id, attempt});
+    j.timer = setTimeout(() => { slotFailed(slot); abandon(j, 'failed', 'timeout'); }, cfg.timeoutMs);
     j.timer.unref?.(); // a pending timeout must not keep an otherwise idle process alive
+    const current = () => !j.finished && j.attempts === attempt && running.has(j); // ignore late calls from an old attempt
+    const since = () => clock() - j.arrivedAt;
     const ctx = {signal: j.ac.signal,
-      upstream() { if (!j.finished && j.firstPacketMs === null) j.firstPacketMs = clock() - j.arrivedAt; }, // first upstream packet, not visible text
+      upstream() { if (current()) j.firstPacketMs ??= since(); }, // first upstream packet, not visible text
       text(chunk) {
-      if (j.finished || typeof chunk !== 'string' || !chunk.trim()) return; // blank text is not visible
-      j.visibleChunks++;
-      if (j.firstTextMs === null) {
-        j.firstTextMs = clock() - j.arrivedAt;
+        if (!current() || typeof chunk !== 'string' || !chunk) return;
+        send('text', j.id, {i: j.chunks++, text: chunk});
+        if (!chunk.trim()) return; // blank text is passed on but is not visible
+        j.visibleChunks++; j.lastTextMs = since();
+        if (j.firstTextMs !== null) return;
+        j.firstTextMs = j.lastTextMs;
+        transition(j, 'streaming', clock());
         emit('first_text', {id: j.id, firstTextMs: j.firstTextMs});
+      },
+      usage(u) {
+        if (!current() || !plain(u)) return;
+        const clean = {};
+        for (const k of ['promptTokens', 'outputTokens', 'loadMs', 'promptEvalMs', 'evalMs']) if (Number.isFinite(u[k]) && u[k] >= 0) clean[k] = u[k];
+        if (Number.isInteger(clean.outputTokens)) j.outputTokens = clean.outputTokens;
+        send('usage', j.id, clean);
+      }};
+    const payload = {id: j.id, inputTokens: j.inputTokens, planKey: j.planKey, model: j.model ?? undefined, maxTokens: j.maxTokens ?? undefined,
+      ...(isMock ? {} : {prompt: j.prompt ?? undefined})};
+    const before = worker.faultState?.().applied;
+    slots.run(slot, j.id, () => worker.run(payload, ctx), error => {
+      if (!current()) { // finished earlier: cancelled, timed out or reset. Only now is the slot free.
+        breaker(slot)?.abandon(clock());
+        if (!slot.quiet) emit('worker', {worker: slot.id, state: accepts(slot) ? 'idle' : 'open', jobId: null, reason: 'stopped'});
+        return;
       }
-    }};
-    let p;
-    try { p = Promise.resolve(worker.run({id: j.id, inputTokens: j.inputTokens}, ctx)); }
-    catch (e) { p = Promise.reject(e); }
-    p.then(() => finish(j, 'done'),
-      e => finish(j, 'failed', (e && typeof e.code === 'string' && /^[\w.-]{1,40}$/.test(e.code)) ? e.code : 'worker_error'));
+      if (!error) { if (!shared) slot.completed++; breaker(slot)?.success(); return finish(j, 'done'); }
+      slotFailed(slot);
+      retryOrFail(j, error, typeof error.code === 'string' && SAFE_CODE.test(error.code) ? error.code : 'worker_error');
+    });
+    const after = worker.faultState?.().applied; // the mock takes an injected fault as soon as run() is called
+    if (before && after) for (const kind of Object.keys(after)) if (after[kind] > before[kind]) { j.fault = kind; emit('fault', {id: j.id, worker: slot.id, kind, applied: true}); }
   }
 
   function pump() {
-    while (running.size < cfg.workers && waiting.length) {
-      const entry = E.take(waiting, cfg.policy, {...E.defaults, cap: cfg.cap}); // scheduler inputs only: {id,x,passed,pred}
-      for (const w of waiting) jobs.get(w.id).bypassed = w.passed;
-      const j = jobs.get(entry.id);
-      j.bypassed = entry.passed;
-      start(j);
-    }
+    if (held || closed) return;
+    const take = () => jobs.get(sched.pop(clock()).id);
+    for (let slot; (chosen.length || sched.size) && (slot = freeSlot());) start(chosen.shift() ?? take(), slot);
+    // The rule decides at the moment a slot is given up, as it always has. Only the worker call waits for the old one.
+    while (sched.size && chosen.length < slots.vacating) chosen.push(take());
+    armWake();
   }
 
-  function submit({inputTokens, sizeSource}) {
+  function submit({inputTokens, sizeSource = 'declared', tenant, priority, weight = 1, deadlineMs, maxTokens, model, prompt = null}) {
+    tenant ??= 'default'; priority ??= 1; deadlineMs ??= null; maxTokens ??= null; model ??= null;
     int(inputTokens, 'inputTokens', 1, LIMITS.maxInputTokens);
-    if (waiting.length >= cfg.maxQueue && running.size >= cfg.workers)
-      throw new HttpError(429, 'queue_full', 'waiting queue is full');
-    const id = 'job-' + String(++nextId).padStart(6, '0');
-    const j = {id, state: 'queued', inputTokens, sizeSource, bypassed: 0, arrivedAt: clock(), dispatchedAt: null,
-      waitMs: null, firstTextMs: null, firstPacketMs: null, totalMs: null, visibleChunks: 0, error: null, finished: false};
+    int(priority, 'priority', 0, LIMITS.maxPriority);
+    if (typeof tenant !== 'string' || !/^[\w.-]{1,40}$/.test(tenant)) throw new HttpError(400, 'invalid_tenant', 'tenant must be 1..40 letters, digits, dots, dashes or underscores');
+    if (deadlineMs !== null) int(deadlineMs, 'deadlineMs', 1, LIMITS.maxTimeoutMs);
+    if (maxTokens !== null) int(maxTokens, 'maxTokens', 1, LIMITS.maxOutputTokens);
+    if (model !== null && (typeof model !== 'string' || !/^[\w.:\/-]{1,100}$/.test(model))) throw new HttpError(400, 'invalid_model', 'model must be a model name');
+    if (draining) throw new HttpError(503, 'shutting_down', 'the gateway is shutting down', {'retry-after': '5'});
+    const room = held ? 0 : slots.list.filter(s => s.state === 'idle' && accepts(s)).length + slots.vacating - chosen.length;
+    if (waitingCount() >= cfg.maxQueue && room <= 0) throw new HttpError(429, 'queue_full', 'waiting queue is full', {'retry-after': '1'});
+    const n = ++nextId, id = 'job-' + String(n).padStart(6, '0'), arrivedAt = clock();
+    const ticket = {id, arrival: arrivedAt, inputTokens, priority, tenant, weight, passed: 0};
+    if (deadlineMs !== null) ticket.deadline = arrivedAt + deadlineMs;
+    let p = null;
+    try { p = predict?.({...ticket}); } catch { /* a prediction is only advice */ }
+    if (p && Number.isFinite(p.p50)) Object.assign(ticket, {predictedOutput: p.p50, predictedLow: p.low, predictedHigh: p.high});
+    const j = {id, n, state: 'queued', inputTokens, sizeSource, tenant, priority, deadlineMs, model, maxTokens, ticket, prompt: isMock ? null : prompt,
+      planKey: 'p' + ++planCount, // place in the workload since reset, so that a repeated workload is the same work
+      startOrder: null, worker: null, slot: null, arrivedAt, dispatchedAt: null, waitMs: null, firstTextMs: null, firstPacketMs: null, lastTextMs: null,
+      totalMs: null, outputTokens: null, visibleChunks: 0, chunks: 0, attempts: 0, fault: null, error: null, finished: false, lifecycle: [{state: 'queued', t: arrivedAt}]};
     jobs.set(id, j);
-    waiting.push({id, x: inputTokens, passed: 0, pred: 0, arrival: j.arrivedAt});
-    emit('arrival', {id, inputTokens, sizeSource, queued: waiting.length});
+    sched.push(ticket, arrivedAt);
+    totals.submitted++;
+    emit('arrival', {id, inputTokens, sizeSource, queued: waitingCount(), tenant, priority});
     pump();
     return view(j);
   }
@@ -123,65 +281,105 @@ function createQueue(opts = {}) {
     const j = jobs.get(id);
     if (!j) throw new HttpError(404, 'not_found', 'unknown job');
     if (j.finished) throw new HttpError(409, 'already_finished', 'job is ' + j.state);
-    if (j.state === 'queued') { const i = waiting.findIndex(w => w.id === id); if (i >= 0) waiting.splice(i, 1); }
-    else j.ac.abort();
-    finish(j, 'cancelled');
+    if (running.has(j)) abandon(j, 'cancelled');
+    else {
+      sched.remove(id);
+      chosen = chosen.filter(c => c !== j);
+      clearTimeout(backoff.get(j)); backoff.delete(j);
+      finish(j, 'cancelled');
+      pump();
+    }
     return view(j);
   }
 
-  const idle = () => !waiting.length && !running.size;
+  /* ---------- settings and control ---------- */
 
+  const idle = () => !waitingCount() && !chosen.length && !running.size;
+  const publicConfig = () => ({policy: cfg.policy, policyLabel: POLICIES[cfg.policy], params: {...cfg.params}, cap: cfg.cap,
+    maxQueue: cfg.maxQueue, workers: cfg.workers, timeoutMs: cfg.timeoutMs});
+  // What the settings would become. Changes nothing, so a caller can check before wiping a run.
+  function checkConfigure(patch) {
+    if (held) throw new HttpError(409, 'compare_running', 'a comparison is running; try again when it has finished');
+    for (const k of Object.keys(patch)) if (!['policy', 'params', 'cap', 'maxQueue', 'workers', 'timeoutMs'].includes(k)) throw new HttpError(400, 'invalid_setting', 'unknown setting ' + k.slice(0, 40));
+    const next = mergeConfig(cfg, patch);
+    if (slots.active > next.workers) throw new HttpError(409, 'busy', 'a stopped call is still finishing; try again in a moment');
+    return next;
+  }
   function configure(patch) {
     if (!idle()) throw new HttpError(409, 'busy', 'change settings only when idle');
-    const allowed = ['policy', 'cap', 'maxQueue', 'workers', 'timeoutMs'];
-    for (const k of Object.keys(patch)) if (!allowed.includes(k)) throw new HttpError(400, 'invalid_setting', 'unknown setting ' + k);
-    cfg = validateConfig({...cfg, ...patch});
+    const next = checkConfigure(patch);
+    if (next.workers !== slots.size) slots.resize(next.workers);
+    cfg = next; sched = buildScheduler(cfg);
     emit('config', publicConfig());
     return publicConfig();
   }
-  const publicConfig = () => ({policy: cfg.policy, policyLabel: POLICIES[cfg.policy], cap: cfg.cap,
-    maxQueue: cfg.maxQueue, workers: cfg.workers, timeoutMs: cfg.timeoutMs});
-
   function reset() {
-    epoch++;
-    for (const j of running) { j.finished = true; j.state = 'cancelled'; clearTimeout(j.timer); j.ac.abort(); }
-    running.clear(); waiting = []; startCount = 0; jobs = new Map(); // ids keep counting so stale tabs cannot hit new jobs
+    for (const t of backoff.values()) clearTimeout(t);
+    const open = [...jobs.values()].filter(j => !j.finished), old = [...jobs.keys()];
+    for (const j of open) { j.finished = true; j.prompt = null; transition(j, 'cancelled', clock()); clearTimeout(j.timer); }
+    for (const j of running) { slots.stopping(j.slot, {quiet: true}); j.ac.abort(); }
+    running = new Set(); chosen = []; backoff = new Map(); jobs = new Map(); sched = buildScheduler(cfg);
+    startCount = planCount = 0; // ids keep counting so stale tabs cannot hit new jobs
     emit('reset', {config: publicConfig()});
+    for (const j of open) send('end', j.id, {state: 'cancelled', error: null});
+    for (const id of old) send('forget', id);
   }
+  // Give the worker to somebody else (a policy comparison). Live jobs are still admitted, and wait until release().
+  function lease(owner) {
+    if (held) throw new HttpError(409, 'compare_running', 'a comparison is already running');
+    if (!idle()) throw new HttpError(409, 'busy', 'live jobs are running or waiting; a comparison needs the worker to itself');
+    if (slots.active) throw new HttpError(409, 'worker_stopping', 'a live call was asked to stop and is still finishing; try again in a moment');
+    if (worker.faultState?.().pending.length) throw new HttpError(409, 'faults_armed', 'injected faults are still waiting and would distort the comparison; reset first');
+    held = {owner, since: clock()};
+    emit('worker', {worker: null, state: 'held', reason: owner});
+    let open = true;
+    return {slots, release() { if (!open) return; open = false; held = null; emit('worker', {worker: null, state: 'released', reason: owner}); pump(); }};
+  }
+  function readiness() {
+    const stuck = slots.list.filter(s => s.stuck).length, open = slots.list.filter(s => !s.stuck && !accepts(s)).length;
+    const usable = slots.size - stuck - open, full = cfg.maxQueue > 0 && waitingCount() >= cfg.maxQueue;
+    return {ready: !draining && !closed && usable > 0 && !full,
+      reasons: [draining && 'shutting_down', stuck && 'worker_stuck', open && 'breaker_open', !usable && 'no_worker', full && 'queue_full'].filter(Boolean)};
+  }
+  // Stop admitting and let what was admitted finish. Resolves true if everything did within timeoutMs.
+  async function drain(timeoutMs) {
+    draining = true;
+    for (const end = Date.now() + timeoutMs; !(idle() && !slots.active) && Date.now() < end;) await new Promise(r => setTimeout(r, 20));
+    return idle() && !slots.active;
+  }
+
+  /* ---------- snapshots ---------- */
 
   function summary() {
-    const all = [...jobs.values()], done = all.filter(j => j.state === 'done');
-    const withText = done.filter(j => j.firstTextMs !== null);
+    const all = [...jobs.values()], done = all.filter(j => j.state === 'done'), withText = done.filter(j => j.firstTextMs !== null);
+    const due = all.filter(j => j.deadlineMs !== null && j.finished);
     return {jobs: all.length, done: done.length, failed: all.filter(j => j.state === 'failed').length,
-      cancelled: all.filter(j => j.state === 'cancelled').length,
-      doneWithoutVisibleText: done.length - withText.length,
-      metFirstTokenGoal: all.filter(j => view(j).metFirstTokenGoal).length, goalMs: E.defaults.target,
-      medianWaitMs: median(all.filter(j => j.waitMs !== null).map(j => j.waitMs)),
-      medianFirstTextMs: median(withText.map(j => j.firstTextMs)),
-      maxBypassed: all.reduce((m, j) => Math.max(m, j.bypassed), 0),
-      note: 'small sample; no percentile claims'};
+      cancelled: all.filter(j => j.state === 'cancelled').length, doneWithoutVisibleText: done.length - withText.length,
+      metFirstTokenGoal: all.filter(metGoal).length, goalMs: E.defaults.target,
+      medianWaitMs: median(all.filter(j => j.waitMs !== null).map(j => j.waitMs)), medianFirstTextMs: median(withText.map(j => j.firstTextMs)),
+      maxBypassed: all.reduce((m, j) => Math.max(m, j.ticket.passed), 0), retries: all.reduce((n, j) => n + Math.max(0, j.attempts - 1), 0),
+      deadlines: due.length, deadlinesMet: due.filter(inTime).length, note: 'small sample; no percentile claims'};
   }
-
-  // Which waiting job the policy would start next (dry run on copies; no state changes).
-  function nextUp() {
-    if (!waiting.length) return null;
-    const copy = waiting.map(w => ({...w}));
-    return E.take(copy, cfg.policy, {...E.defaults, cap: cfg.cap}).id;
+  const base = render => ({mock: isMock, nextId: chosen[0]?.id ?? sched.peek(clock()), config: publicConfig(), lastSeq: seq, now: clock(),
+    jobs: [...jobs.values()].map(render), summary: summary()});
+  const snapshot = () => ({...base(view), queued: waitingJobs().filter(j => !chosen.includes(j)).map(view), running: [...running, ...chosen].map(view)});
+  function workers() {
+    const t = clock();
+    return slots.list.map(s => ({id: s.id, state: s.state === 'idle' && !accepts(s) ? 'open' : s.state, jobId: s.jobId,
+      busyMs: s.busyTotal + (s.state === 'idle' ? 0 : t - s.busySince), sinceMs: t - s.since, completed: s.completed, failed: s.failed,
+      stuck: s.stuck, breaker: breaker(s)?.state(t) ?? 'off'}));
   }
+  const state = () => ({mode: isMock ? 'mock' : 'ollama', modelId: worker.modelId ?? (isMock ? 'mock-worker' : null), ...base(inspectJob),
+    queued: waitingJobs().map(inspectJob), running: [...running].map(inspectJob), workers: workers(), held: held && {...held}, draining});
 
-  function snapshot() {
-    return {mock: isMock, nextId: nextUp(), config: publicConfig(), lastSeq: seq, now: clock(),
-      queued: waiting.map(w => view(jobs.get(w.id))), running: [...running].map(view),
-      jobs: [...jobs.values()].map(view), summary: summary()};
-  }
-
-  return {submit, cancel, configure, reset, snapshot, summary, emit, idle,
+  return {submit, cancel, configure, checkConfigure, reset, snapshot, state, summary, emit, idle, lease, readiness, drain, slots,
+    totals: () => ({...totals}), explain: () => sched.explain(clock()),
     get: id => { const j = jobs.get(id); return j ? view(j) : null; },
+    inspect: id => { const j = jobs.get(id); return j ? inspectJob(j) : null; },
     config: publicConfig, eventsSince: n => events.filter(e => e.seq > n),
     subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
-    get counts() { return {queued: waiting.length, running: running.size, events: events.length, jobs: jobs.size, listeners: listeners.size}; },
-    // Stop everything and release timers/listeners.
-    close() { reset(); listeners.clear(); }};
+    get counts() { return {queued: waitingCount(), running: running.size + chosen.length, events: events.length, jobs: jobs.size, listeners: listeners.size}; },
+    close() { reset(); closed = true; clearTimeout(wake); unwatch(); listeners.clear(); }}; // stop everything, release timers and listeners
 }
 
-module.exports = {createQueue, validateConfig, HttpError, POLICIES, LIMITS};
+module.exports = {createQueue, validateConfig, mergeConfig, HttpError, POLICIES, POLICY_DEFS: DEFS, liveReason, LIMITS};

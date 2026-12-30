@@ -1,0 +1,778 @@
+{
+  "version": 1,
+  "champion": "constant-v1",
+  "previous": null,
+  "models": [
+    {
+      "id": "constant-v1",
+      "kind": "constant",
+      "status": "champion",
+      "manifest": "ml/artifacts/constant-v1/manifest.json",
+      "manifestSha256": "2886c5feb2595b21bb3bd9de6191b03daf7829d86e243232914f9178b495a0f3",
+      "featureVersion": "f1",
+      "metrics": {
+        "valMae": 18.891156462585034,
+        "valSpearman": null,
+        "valCoverage80": 0.8061224489795918
+      },
+      "evaluation": null,
+      "decision": {
+        "at": "2026-12-30T01:50:26.588Z",
+        "verdict": "promoted",
+        "reasons": [
+          "First champion. There was no earlier model to compare it with."
+        ],
+        "scheduling": {}
+      }
+    },
+    {
+      "id": "tree-v1",
+      "kind": "tree",
+      "status": "rejected",
+      "manifest": "ml/artifacts/tree-v1/manifest.json",
+      "manifestSha256": "53cd8e5b3f2eb4b97aac59f2e10013edc515ce292a9d1038116e0752fa7dde33",
+      "featureVersion": "f1",
+      "metrics": {
+        "valMae": 18.96655328798186,
+        "valSpearman": -0.015897876349772095,
+        "valCoverage80": 0.7891156462585034
+      },
+      "evaluation": {
+        "at": "2026-12-30T01:50:27.590Z",
+        "champion": "constant-v1",
+        "verdict": "inconclusive",
+        "reasons": [
+          "On-time requests changed by +0.06 points on average (95% interval -0.11 points to +0.24 points): a gain is not shown.",
+          "No check found harm. The champion stays because a replacement has to be shown to be better and safe."
+        ],
+        "scheduling": {
+          "mae": {
+            "change": 0.003991117512903708,
+            "low": -0.00001347672569473879,
+            "high": 0.008489622002001429,
+            "limit": 0.02,
+            "unit": "ratio",
+            "result": "pass"
+          },
+          "onTimePoints": {
+            "change": 0.061413454270597134,
+            "low": -0.11337868480725624,
+            "high": 0.23620559334845048,
+            "limit": 0,
+            "unit": "points",
+            "result": "inconclusive"
+          },
+          "longP95": {
+            "change": 0.005433418239019477,
+            "low": -0.0039821893678215,
+            "high": 0.013378949732011907,
+            "limit": 0.05,
+            "unit": "ratio",
+            "result": "pass"
+          },
+          "ttftP99": {
+            "change": 0.0026245606036657794,
+            "low": -0.0028717235426728577,
+            "high": 0.012818111930365646,
+            "limit": 0.05,
+            "unit": "ratio",
+            "result": "pass"
+          },
+          "totalP95": {
+            "change": 0.005256164782550094,
+            "low": -0.002501768756761493,
+            "high": 0.014381539443978734,
+            "limit": 0.05,
+            "unit": "ratio",
+            "result": "pass"
+          }
+        },
+        "file": "mlops/evaluations/tree-v1-vs-constant-v1-20261230T015027Z.json",
+        "sha256": "28a0e315b441a4cd57b7f935ffe6b87fe44f29648d86388bd76c425db803685f",
+        "policySha256": "3f3c49ca9a847d78a8c49d1f98f1edb31c4d5466cb57780380148b38eec7a828",
+        "manifestSha256": "53cd8e5b3f2eb4b97aac59f2e10013edc515ce292a9d1038116e0752fa7dde33"
+      },
+      "decision": {
+        "at": "2026-12-30T01:50:28.722Z",
+        "verdict": "rejected",
+        "reasons": [
+          "On-time requests changed by +0.06 points on average (95% interval -0.11 points to +0.24 points): a gain is not shown.",
+          "No check found harm. The champion stays because a replacement has to be shown to be better and safe."
+        ],
+        "scheduling": {
+          "mae": {
+            "change": 0.003991117512903708,
+            "low": -0.00001347672569473879,
+            "high": 0.008489622002001429,
+            "limit": 0.02,
+            "unit": "ratio",
+            "result": "pass"
+          },
+          "onTimePoints": {
+            "change": 0.061413454270597134,
+            "low": -0.11337868480725624,
+            "high": 0.23620559334845048,
+            "limit": 0,
+            "unit": "points",
+            "result": "inconclusive"
+          },
+          "longP95": {
+            "change": 0.005433418239019477,
+            "low": -0.0039821893678215,
+            "high": 0.013378949732011907,
+            "limit": 0.05,
+            "unit": "ratio",
+            "result": "pass"
+          },
+          "ttftP99": {
+            "change": 0.0026245606036657794,
+            "low": -0.0028717235426728577,
+            "high": 0.012818111930365646,
+            "limit": 0.05,
+            "unit": "ratio",
+            "result": "pass"
+          },
+          "totalP95": {
+            "change": 0.005256164782550094,
+            "low": -0.002501768756761493,
+            "high": 0.014381539443978734,
+            "limit": 0.05,
+            "unit": "ratio",
+            "result": "pass"
+          }
+        }
+      }
+    },
+    {
+      "id": "mlp-v1",
+      "kind": "mlp",
+      "status": "rejected",
+      "manifest": "ml/artifacts/mlp-v1/manifest.json",
+      "manifestSha256": "ae7b472c6094ee2600a3319b81bc4dd83e1269ced8a1a285f0052cd025d2d1b7",
+      "featureVersion": "f1",
+      "metrics": {
+        "valMae": 19.11280079731385,
+        "valSpearman": 0.0555323256469744,
+        "valCoverage80": 0.7755102040816326
+      },
+      "evaluation": {
+        "at": "2026-12-30T01:50:28.527Z",
+        "champion": "constant-v1",
+        "verdict": "inconclusive",
+        "reasons": [
+          "Prediction error changed by +1.17% (95% interval +0.44% to +2.01%); the limit is +2.00%: cannot be ruled safe.",
+          "On-time requests changed by +0.05 points on average (95% interval -0.12 points to +0.22 points): a gain is not shown.",
+          "No check found harm. The champion stays because a replacement has to be shown to be better and safe."
+        ],
+        "scheduling": {
+          "mae": {
+            "change": 0.011732703350786577,
+            "low": 0.004406559925927089,
+            "high": 0.02011006698191653,
+            "limit": 0.02,
+            "unit": "ratio",
+            "result": "inconclusive"
+          },
+          "onTimePoints": {
+            "change": 0.05196523053665911,
+            "low": -0.11810279667422524,
+            "high": 0.22203325774754346,
+            "limit": 0,
+            "unit": "points",
+            "result": "inconclusive"
+          },
+          "longP95": {
+            "change": 0.009312378396030548,
+            "low": -0.008821047041333843,
+            "high": 0.01583726964029775,
+            "limit": 0.05,
+            "unit": "ratio",
+            "result": "pass"
+          },
+          "ttftP99": {
+            "change": -0.004648341214336569,
+            "low": -0.009751876248043485,
+            "high": 0.014025099502679095,
+            "limit": 0.05,
+            "unit": "ratio",
+            "result": "pass"
+          },
+          "totalP95": {
+            "change": 0.008218459441233625,
+            "low": -0.006283148631276337,
+            "high": 0.016075928206080697,
+            "limit": 0.05,
+            "unit": "ratio",
+            "result": "pass"
+          }
+        },
+        "file": "mlops/evaluations/mlp-v1-vs-constant-v1-20261230T015028Z.json",
+        "sha256": "c3f9c615d030a6fe9b63b5f38a59d87a771ff6458889400e3eab72909ed736d5",
+        "policySha256": "3f3c49ca9a847d78a8c49d1f98f1edb31c4d5466cb57780380148b38eec7a828",
+        "manifestSha256": "ae7b472c6094ee2600a3319b81bc4dd83e1269ced8a1a285f0052cd025d2d1b7"
+      },
+      "decision": {
+        "at": "2026-12-30T01:50:28.776Z",
+        "verdict": "rejected",
+        "reasons": [
+          "Prediction error changed by +1.17% (95% interval +0.44% to +2.01%); the limit is +2.00%: cannot be ruled safe.",
+          "On-time requests changed by +0.05 points on average (95% interval -0.12 points to +0.22 points): a gain is not shown.",
+          "No check found harm. The champion stays because a replacement has to be shown to be better and safe."
+        ],
+        "scheduling": {
+          "mae": {
+            "change": 0.011732703350786577,
+            "low": 0.004406559925927089,
+            "high": 0.02011006698191653,
+            "limit": 0.02,
+            "unit": "ratio",
+            "result": "inconclusive"
+          },
+          "onTimePoints": {
+            "change": 0.05196523053665911,
+            "low": -0.11810279667422524,
+            "high": 0.22203325774754346,
+            "limit": 0,
+            "unit": "points",
+            "result": "inconclusive"
+          },
+          "longP95": {
+            "change": 0.009312378396030548,
+            "low": -0.008821047041333843,
+            "high": 0.01583726964029775,
+            "limit": 0.05,
+            "unit": "ratio",
+            "result": "pass"
+          },
+          "ttftP99": {
+            "change": -0.004648341214336569,
+            "low": -0.009751876248043485,
+            "high": 0.014025099502679095,
+            "limit": 0.05,
+            "unit": "ratio",
+            "result": "pass"
+          },
+          "totalP95": {
+            "change": 0.008218459441233625,
+            "low": -0.006283148631276337,
+            "high": 0.016075928206080697,
+            "limit": 0.05,
+            "unit": "ratio",
+            "result": "pass"
+          }
+        }
+      }
+    },
+    {
+      "id": "gbdt-v2",
+      "kind": "gbdt",
+      "status": "rejected",
+      "manifest": "ml/artifacts/gbdt-v2/manifest.json",
+      "manifestSha256": "9d6bcebc109aa1461dd501544f4274dc66bad33426aa76254454d5176d78f0da",
+      "featureVersion": "f2",
+      "metrics": {
+        "valMae": 18.857639133178324,
+        "valSpearman": 0.07956597915455284,
+        "valCoverage80": 0.7936507936507936
+      },
+      "evaluation": {
+        "at": "2026-12-30T01:55:38.730Z",
+        "champion": "constant-v1",
+        "verdict": "inconclusive",
+        "reasons": [
+          "On-time requests changed by +0.08 points on average (95% interval -0.03 points to +0.18 points): a gain is not shown.",
+          "No check showed harm beyond its limit. The champion stays because a replacement has to be shown to be better and safe."
+        ],
+        "scheduling": {
+          "mae": {
+            "change": -0.0032168740347142677,
+            "low": -0.006533505990892752,
+            "high": 0.0001141147479717386,
+            "limit": 0.02,
+            "unit": "ratio",
+            "result": "pass"
+          },
+          "onTimePoints": {
+            "change": 0.07558578987150416,
+            "low": -0.03306878306878307,
+            "high": 0.1842403628117914,
+            "limit": 0,
+            "unit": "points",
+            "result": "inconclusive"
+          },
+          "longP95": {
+            "change": -0.004679685701245215,
+            "low": -0.007714156121348976,
+            "high": 0.0036287395438819943,
+            "limit": 0.05,
+            "unit": "ratio",
+            "result": "pass"
+          },
+          "ttftP99": {
+            "change": -0.0008159209114505142,
+            "low": -0.008099821405983107,
+            "high": 0.0022911415213664886,
+            "limit": 0.05,
+            "unit": "ratio",
+            "result": "pass"
+          },
+          "totalP95": {
+            "change": -0.001400297245726518,
+            "low": -0.005207975881353703,
+            "high": 0.00253927383891343,
+            "limit": 0.05,
+            "unit": "ratio",
+            "result": "pass"
+          }
+        },
+        "file": "mlops/evaluations/gbdt-v2-vs-constant-v1-20261230T015538Z.json",
+        "sha256": "fd1d03102b3dc0d11d2f497d9bb575c62c1a0270361a35e8673c6a4f75415b54",
+        "policySha256": "3f3c49ca9a847d78a8c49d1f98f1edb31c4d5466cb57780380148b38eec7a828",
+        "manifestSha256": "9d6bcebc109aa1461dd501544f4274dc66bad33426aa76254454d5176d78f0da"
+      },
+      "decision": {
+        "at": "2026-12-30T01:55:43.898Z",
+        "verdict": "rejected",
+        "reasons": [
+          "On-time requests changed by +0.08 points on average (95% interval -0.03 points to +0.18 points): a gain is not shown.",
+          "No check showed harm beyond its limit. The champion stays because a replacement has to be shown to be better and safe."
+        ],
+        "scheduling": {
+          "mae": {
+            "change": -0.0032168740347142677,
+            "low": -0.006533505990892752,
+            "high": 0.0001141147479717386,
+            "limit": 0.02,
+            "unit": "ratio",
+            "result": "pass"
+          },
+          "onTimePoints": {
+            "change": 0.07558578987150416,
+            "low": -0.03306878306878307,
+            "high": 0.1842403628117914,
+            "limit": 0,
+            "unit": "points",
+            "result": "inconclusive"
+          },
+          "longP95": {
+            "change": -0.004679685701245215,
+            "low": -0.007714156121348976,
+            "high": 0.0036287395438819943,
+            "limit": 0.05,
+            "unit": "ratio",
+            "result": "pass"
+          },
+          "ttftP99": {
+            "change": -0.0008159209114505142,
+            "low": -0.008099821405983107,
+            "high": 0.0022911415213664886,
+            "limit": 0.05,
+            "unit": "ratio",
+            "result": "pass"
+          },
+          "totalP95": {
+            "change": -0.001400297245726518,
+            "low": -0.005207975881353703,
+            "high": 0.00253927383891343,
+            "limit": 0.05,
+            "unit": "ratio",
+            "result": "pass"
+          }
+        }
+      }
+    },
+    {
+      "id": "tree-v2",
+      "kind": "tree",
+      "status": "rejected",
+      "manifest": "ml/artifacts/tree-v2/manifest.json",
+      "manifestSha256": "7c5e24cc83da9bdb8fd9b774d113d98c6f34022b90b337fdc28369adbb102311",
+      "featureVersion": "f2",
+      "metrics": {
+        "valMae": 18.952380952380953,
+        "valSpearman": 0.09175243702558165,
+        "valCoverage80": 0.7919501133786848
+      },
+      "evaluation": {
+        "at": "2026-12-30T01:55:40.859Z",
+        "champion": "constant-v1",
+        "verdict": "inconclusive",
+        "reasons": [
+          "On-time requests changed by -0.02 points on average (95% interval -0.16 points to +0.11 points): a gain is not shown.",
+          "No check showed harm beyond its limit. The champion stays because a replacement has to be shown to be better and safe."
+        ],
+        "scheduling": {
+          "mae": {
+            "change": 0.0026407394070340207,
+            "low": -0.0038208636929092377,
+            "high": 0.01094273408837143,
+            "limit": 0.02,
+            "unit": "ratio",
+            "result": "pass"
+          },
+          "onTimePoints": {
+            "change": -0.018896447467876044,
+            "low": -0.16061980347694632,
+            "high": 0.11337868480725623,
+            "limit": 0,
+            "unit": "points",
+            "result": "inconclusive"
+          },
+          "longP95": {
+            "change": -0.004308838387177028,
+            "low": -0.024462588364360053,
+            "high": 0.006665463184042591,
+            "limit": 0.05,
+            "unit": "ratio",
+            "result": "pass"
+          },
+          "ttftP99": {
+            "change": -0.011464177499351464,
+            "low": -0.017832968134496016,
+            "high": 0.0034822981860239874,
+            "limit": 0.05,
+            "unit": "ratio",
+            "result": "pass"
+          },
+          "totalP95": {
+            "change": -0.0034800493398017295,
+            "low": -0.01941015082184049,
+            "high": 0.002728648241309317,
+            "limit": 0.05,
+            "unit": "ratio",
+            "result": "pass"
+          }
+        },
+        "file": "mlops/evaluations/tree-v2-vs-constant-v1-20261230T015540Z.json",
+        "sha256": "8814091a0f9dadd4a29ce250da2a12d8a19184f5333655c4a22128e84c592053",
+        "policySha256": "3f3c49ca9a847d78a8c49d1f98f1edb31c4d5466cb57780380148b38eec7a828",
+        "manifestSha256": "7c5e24cc83da9bdb8fd9b774d113d98c6f34022b90b337fdc28369adbb102311"
+      },
+      "decision": {
+        "at": "2026-12-30T01:55:43.988Z",
+        "verdict": "rejected",
+        "reasons": [
+          "On-time requests changed by -0.02 points on average (95% interval -0.16 points to +0.11 points): a gain is not shown.",
+          "No check showed harm beyond its limit. The champion stays because a replacement has to be shown to be better and safe."
+        ],
+        "scheduling": {
+          "mae": {
+            "change": 0.0026407394070340207,
+            "low": -0.0038208636929092377,
+            "high": 0.01094273408837143,
+            "limit": 0.02,
+            "unit": "ratio",
+            "result": "pass"
+          },
+          "onTimePoints": {
+            "change": -0.018896447467876044,
+            "low": -0.16061980347694632,
+            "high": 0.11337868480725623,
+            "limit": 0,
+            "unit": "points",
+            "result": "inconclusive"
+          },
+          "longP95": {
+            "change": -0.004308838387177028,
+            "low": -0.024462588364360053,
+            "high": 0.006665463184042591,
+            "limit": 0.05,
+            "unit": "ratio",
+            "result": "pass"
+          },
+          "ttftP99": {
+            "change": -0.011464177499351464,
+            "low": -0.017832968134496016,
+            "high": 0.0034822981860239874,
+            "limit": 0.05,
+            "unit": "ratio",
+            "result": "pass"
+          },
+          "totalP95": {
+            "change": -0.0034800493398017295,
+            "low": -0.01941015082184049,
+            "high": 0.002728648241309317,
+            "limit": 0.05,
+            "unit": "ratio",
+            "result": "pass"
+          }
+        }
+      }
+    },
+    {
+      "id": "mlp-v2",
+      "kind": "mlp",
+      "status": "rejected",
+      "manifest": "ml/artifacts/mlp-v2/manifest.json",
+      "manifestSha256": "5ae7b5206fc7146ec3dfbd49e530dc6707ae4e5a1fced7de69d0b06b711db891",
+      "featureVersion": "f2",
+      "metrics": {
+        "valMae": 19.56242016527591,
+        "valSpearman": 0.03807433014920574,
+        "valCoverage80": 0.7721088435374149
+      },
+      "evaluation": {
+        "at": "2026-12-30T01:55:43.676Z",
+        "champion": "constant-v1",
+        "verdict": "inconclusive",
+        "reasons": [
+          "Prediction error changed by +3.63% (95% interval +1.73% to +5.95%); the limit is +2.00%: cannot be ruled safe.",
+          "On-time requests changed by -0.04 points on average (95% interval -0.24 points to +0.17 points): a gain is not shown.",
+          "No check showed harm beyond its limit. The champion stays because a replacement has to be shown to be better and safe."
+        ],
+        "scheduling": {
+          "mae": {
+            "change": 0.03628237864287365,
+            "low": 0.017339216469107077,
+            "high": 0.059476009849889655,
+            "limit": 0.02,
+            "unit": "ratio",
+            "result": "inconclusive"
+          },
+          "onTimePoints": {
+            "change": -0.03779289493575208,
+            "low": -0.2409297052154195,
+            "high": 0.17006802721088435,
+            "limit": 0,
+            "unit": "points",
+            "result": "inconclusive"
+          },
+          "longP95": {
+            "change": 0.006424659406117761,
+            "low": -0.009167272610826395,
+            "high": 0.012215153016116233,
+            "limit": 0.05,
+            "unit": "ratio",
+            "result": "pass"
+          },
+          "ttftP99": {
+            "change": 0.0019767926562573863,
+            "low": -0.007519968053027699,
+            "high": 0.010301913023572995,
+            "limit": 0.05,
+            "unit": "ratio",
+            "result": "pass"
+          },
+          "totalP95": {
+            "change": 0.0032148217774334393,
+            "low": -0.007590752431810774,
+            "high": 0.008794191604441403,
+            "limit": 0.05,
+            "unit": "ratio",
+            "result": "pass"
+          }
+        },
+        "file": "mlops/evaluations/mlp-v2-vs-constant-v1-20261230T015543Z.json",
+        "sha256": "76003a3fe94276209f905c7beb4ae1d70bde6bf3a18ee56985758c7aa88c2adc",
+        "policySha256": "3f3c49ca9a847d78a8c49d1f98f1edb31c4d5466cb57780380148b38eec7a828",
+        "manifestSha256": "5ae7b5206fc7146ec3dfbd49e530dc6707ae4e5a1fced7de69d0b06b711db891"
+      },
+      "decision": {
+        "at": "2026-12-30T01:55:44.076Z",
+        "verdict": "rejected",
+        "reasons": [
+          "Prediction error changed by +3.63% (95% interval +1.73% to +5.95%); the limit is +2.00%: cannot be ruled safe.",
+          "On-time requests changed by -0.04 points on average (95% interval -0.24 points to +0.17 points): a gain is not shown.",
+          "No check showed harm beyond its limit. The champion stays because a replacement has to be shown to be better and safe."
+        ],
+        "scheduling": {
+          "mae": {
+            "change": 0.03628237864287365,
+            "low": 0.017339216469107077,
+            "high": 0.059476009849889655,
+            "limit": 0.02,
+            "unit": "ratio",
+            "result": "inconclusive"
+          },
+          "onTimePoints": {
+            "change": -0.03779289493575208,
+            "low": -0.2409297052154195,
+            "high": 0.17006802721088435,
+            "limit": 0,
+            "unit": "points",
+            "result": "inconclusive"
+          },
+          "longP95": {
+            "change": 0.006424659406117761,
+            "low": -0.009167272610826395,
+            "high": 0.012215153016116233,
+            "limit": 0.05,
+            "unit": "ratio",
+            "result": "pass"
+          },
+          "ttftP99": {
+            "change": 0.0019767926562573863,
+            "low": -0.007519968053027699,
+            "high": 0.010301913023572995,
+            "limit": 0.05,
+            "unit": "ratio",
+            "result": "pass"
+          },
+          "totalP95": {
+            "change": 0.0032148217774334393,
+            "low": -0.007590752431810774,
+            "high": 0.008794191604441403,
+            "limit": 0.05,
+            "unit": "ratio",
+            "result": "pass"
+          }
+        }
+      }
+    }
+  ],
+  "events": [
+    {
+      "seq": 1,
+      "at": "2026-12-30T01:50:26.588Z",
+      "type": "registered",
+      "model": "constant-v1",
+      "note": "Hashes, dataset, split and feature version checked.",
+      "previousHash": null,
+      "hash": "d9076ac37ea5dc7102d205a8a759b0ebb0602e7adb43cde1cf6ef44e06a95e18"
+    },
+    {
+      "seq": 2,
+      "at": "2026-12-30T01:50:26.588Z",
+      "type": "promoted",
+      "model": "constant-v1",
+      "note": "First champion. There was no earlier model to compare it with.",
+      "previousHash": "d9076ac37ea5dc7102d205a8a759b0ebb0602e7adb43cde1cf6ef44e06a95e18",
+      "hash": "77f27ac93293e31995cbbcc09bc968d519e6f72085f134dab51d2994ca051d88"
+    },
+    {
+      "seq": 3,
+      "at": "2026-12-30T01:50:26.658Z",
+      "type": "registered",
+      "model": "tree-v1",
+      "note": "Hashes, dataset, split and feature version checked.",
+      "previousHash": "77f27ac93293e31995cbbcc09bc968d519e6f72085f134dab51d2994ca051d88",
+      "hash": "15a2d27b3874b32b9d2ad5b341c9d834ed8838a923c7b4783725866588599bfc"
+    },
+    {
+      "seq": 4,
+      "at": "2026-12-30T01:50:26.728Z",
+      "type": "registered",
+      "model": "mlp-v1",
+      "note": "Hashes, dataset, split and feature version checked.",
+      "previousHash": "15a2d27b3874b32b9d2ad5b341c9d834ed8838a923c7b4783725866588599bfc",
+      "hash": "96430ca921a5e0da0dbfee4cb01be592092f135577f493b73a8bc1e45fabad1a"
+    },
+    {
+      "seq": 5,
+      "at": "2026-12-30T01:50:27.590Z",
+      "type": "evaluated",
+      "model": "tree-v1",
+      "note": "inconclusive against constant-v1. On-time requests changed by +0.06 points on average (95% interval -0.11 points to +0.24 points): a gain is not shown. No check found harm. The champion stays because a replacement has to be shown to be better and safe.",
+      "previousHash": "96430ca921a5e0da0dbfee4cb01be592092f135577f493b73a8bc1e45fabad1a",
+      "hash": "536f136794876b2b36034ccf63c4ab45f35b485d385713c333872ddb4b801ed5"
+    },
+    {
+      "seq": 6,
+      "at": "2026-12-30T01:50:28.527Z",
+      "type": "evaluated",
+      "model": "mlp-v1",
+      "note": "inconclusive against constant-v1. Prediction error changed by +1.17% (95% interval +0.44% to +2.01%); the limit is +2.00%: cannot be ruled safe. On-time requests changed by +0.05 points on average (95% interval -0.12 points to +0.22 points): a gain is not shown. No check found harm. The champion stays because a replacement has to be shown to be better and safe.",
+      "previousHash": "536f136794876b2b36034ccf63c4ab45f35b485d385713c333872ddb4b801ed5",
+      "hash": "55d0e61f93bd9bb4b7498d656f6980f8cd74847ca0969fe054113c0ee88d1a99"
+    },
+    {
+      "seq": 7,
+      "at": "2026-12-30T01:50:28.722Z",
+      "type": "rejected",
+      "model": "tree-v1",
+      "note": "On-time requests changed by +0.06 points on average (95% interval -0.11 points to +0.24 points): a gain is not shown. No check found harm. The champion stays because a replacement has to be shown to be better and safe.",
+      "previousHash": "55d0e61f93bd9bb4b7498d656f6980f8cd74847ca0969fe054113c0ee88d1a99",
+      "hash": "8ecfe83660c0ff6c631d6e9736e300870f6e9582889b7049c4a8a0e659b36f18"
+    },
+    {
+      "seq": 8,
+      "at": "2026-12-30T01:50:28.776Z",
+      "type": "rejected",
+      "model": "mlp-v1",
+      "note": "Prediction error changed by +1.17% (95% interval +0.44% to +2.01%); the limit is +2.00%: cannot be ruled safe. On-time requests changed by +0.05 points on average (95% interval -0.12 points to +0.22 points): a gain is not shown. No check found harm. The champion stays because a replacement has to be shown to be better and safe.",
+      "previousHash": "8ecfe83660c0ff6c631d6e9736e300870f6e9582889b7049c4a8a0e659b36f18",
+      "hash": "72906e045ba52e51dce33daa0dbf72e71030125143d62b38404383db0dc88103"
+    },
+    {
+      "seq": 9,
+      "at": "2026-12-30T01:55:37.032Z",
+      "type": "registered",
+      "model": "gbdt-v2",
+      "note": "Hashes, dataset, split and feature version checked.",
+      "previousHash": "72906e045ba52e51dce33daa0dbf72e71030125143d62b38404383db0dc88103",
+      "hash": "1e18c020e688b06e428151d461e8c3ee5768350845e75ad4cf7ab640986bb9fb"
+    },
+    {
+      "seq": 10,
+      "at": "2026-12-30T01:55:37.107Z",
+      "type": "registered",
+      "model": "tree-v2",
+      "note": "Hashes, dataset, split and feature version checked.",
+      "previousHash": "1e18c020e688b06e428151d461e8c3ee5768350845e75ad4cf7ab640986bb9fb",
+      "hash": "d971cbfd1286ca08f6c02ad59a698e571bbd15f13bf797eaa8ee03a4cf31c53f"
+    },
+    {
+      "seq": 11,
+      "at": "2026-12-30T01:55:37.179Z",
+      "type": "registered",
+      "model": "mlp-v2",
+      "note": "Hashes, dataset, split and feature version checked.",
+      "previousHash": "d971cbfd1286ca08f6c02ad59a698e571bbd15f13bf797eaa8ee03a4cf31c53f",
+      "hash": "810c334350cc7dfba4b9eacca169a5e35380ee865a40450bc9f227ddb3647144"
+    },
+    {
+      "seq": 12,
+      "at": "2026-12-30T01:55:38.730Z",
+      "type": "evaluated",
+      "model": "gbdt-v2",
+      "note": "inconclusive against constant-v1. On-time requests changed by +0.08 points on average (95% interval -0.03 points to +0.18 points): a gain is not shown. No check showed harm beyond its limit. The champion stays because a replacement has to be shown to be better and safe.",
+      "previousHash": "810c334350cc7dfba4b9eacca169a5e35380ee865a40450bc9f227ddb3647144",
+      "hash": "9265b6df0f299f1f7a857fa2b70ced24e13b8dfcdab1e8fe12b7d32c4ad68f69"
+    },
+    {
+      "seq": 13,
+      "at": "2026-12-30T01:55:40.859Z",
+      "type": "evaluated",
+      "model": "tree-v2",
+      "note": "inconclusive against constant-v1. On-time requests changed by -0.02 points on average (95% interval -0.16 points to +0.11 points): a gain is not shown. No check showed harm beyond its limit. The champion stays because a replacement has to be shown to be better and safe.",
+      "previousHash": "9265b6df0f299f1f7a857fa2b70ced24e13b8dfcdab1e8fe12b7d32c4ad68f69",
+      "hash": "a24ee3c6cae16319aea62732d8b52931af411f013c9d51fd3eac64522754528d"
+    },
+    {
+      "seq": 14,
+      "at": "2026-12-30T01:55:43.676Z",
+      "type": "evaluated",
+      "model": "mlp-v2",
+      "note": "inconclusive against constant-v1. Prediction error changed by +3.63% (95% interval +1.73% to +5.95%); the limit is +2.00%: cannot be ruled safe. On-time requests changed by -0.04 points on average (95% interval -0.24 points to +0.17 points): a gain is not shown. No check showed harm beyond its limit. The champion stays because a replacement has to be shown to be better and safe.",
+      "previousHash": "a24ee3c6cae16319aea62732d8b52931af411f013c9d51fd3eac64522754528d",
+      "hash": "217318fba1e0c0bef716e6bd5e5953f627b78c0fd18a96754c392bbf3bfe9568"
+    },
+    {
+      "seq": 15,
+      "at": "2026-12-30T01:55:43.898Z",
+      "type": "rejected",
+      "model": "gbdt-v2",
+      "note": "On-time requests changed by +0.08 points on average (95% interval -0.03 points to +0.18 points): a gain is not shown. No check showed harm beyond its limit. The champion stays because a replacement has to be shown to be better and safe.",
+      "previousHash": "217318fba1e0c0bef716e6bd5e5953f627b78c0fd18a96754c392bbf3bfe9568",
+      "hash": "64370ab5a1679e79854d5cf022366d6a254e2d64a6175997f7ed3d2367fb0ac2"
+    },
+    {
+      "seq": 16,
+      "at": "2026-12-30T01:55:43.988Z",
+      "type": "rejected",
+      "model": "tree-v2",
+      "note": "On-time requests changed by -0.02 points on average (95% interval -0.16 points to +0.11 points): a gain is not shown. No check showed harm beyond its limit. The champion stays because a replacement has to be shown to be better and safe.",
+      "previousHash": "64370ab5a1679e79854d5cf022366d6a254e2d64a6175997f7ed3d2367fb0ac2",
+      "hash": "7ee9ce2533125639525153810ddfc96bc5ae2518488c26ce4fafb463345296f4"
+    },
+    {
+      "seq": 17,
+      "at": "2026-12-30T01:55:44.076Z",
+      "type": "rejected",
+      "model": "mlp-v2",
+      "note": "Prediction error changed by +3.63% (95% interval +1.73% to +5.95%); the limit is +2.00%: cannot be ruled safe. On-time requests changed by -0.04 points on average (95% interval -0.24 points to +0.17 points): a gain is not shown. No check showed harm beyond its limit. The champion stays because a replacement has to be shown to be better and safe.",
+      "previousHash": "7ee9ce2533125639525153810ddfc96bc5ae2518488c26ce4fafb463345296f4",
+      "hash": "961c3ec09083f563ba2373b69914383d838dd71b24feac5ba024390529d4a024"
+    }
+  ]
+}

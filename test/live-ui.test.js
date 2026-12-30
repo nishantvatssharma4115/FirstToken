@@ -26,6 +26,8 @@ class El {
   set textContent(v) { this._text = String(v); this.children = []; }
   append(...n) { for (const c of n) this.children.push(c); }
   replaceChildren(...n) { this._text = ''; this.children = n; }
+  insertBefore(n, ref) { this.children = this.children.filter(c => c !== n); const i = ref ? this.children.indexOf(ref) : -1; if (i < 0) this.children.push(n); else this.children.splice(i, 0, n); this.inserts = (this.inserts || 0) + 1; return n; }
+  removeChild(n) { this.children = this.children.filter(c => c !== n); return n; }
   setAttribute(k, v) { this.attrs[k] = String(v); }
   addEventListener(t, f) { (this.listeners[t] ||= []).push(f); }
   click() { if (!this.disabled) for (const f of this.listeners.click || []) f({}); }
@@ -270,4 +272,34 @@ test('page unload releases the server listener', async () => {
     ui.sources[0].close();
     await waitFor(() => gw.queue.counts.listeners === 0);
   });
+});
+
+test('regression: rows and Cancel buttons are kept across updates, never rebuilt', async () => {
+  await withApp({}, async ({ui, gw}) => {
+    await waitFor(() => ui.byId.conn.textContent === 'connected');
+    gw.queue.submit({inputTokens: 9000, sizeSource: 'declared'}); // keeps the worker busy
+    const waitingId = gw.queue.submit({inputTokens: 50, sizeSource: 'declared'}).id;
+    const find = () => ui.rows().find(r => r.cells[1] === waitingId);
+    const first = await waitFor(find), button = first.tr.all('button')[0];
+    assert.ok(button, 'a waiting job can be cancelled');
+    const inserts = ui.byId.rows.inserts;
+    for (let i = 0; i < 3; i++) gw.queue.submit({inputTokens: 100 + i, sizeSource: 'declared'}); // three more events
+    await waitFor(() => ui.rows().length === 5);
+    assert.equal(find().tr, first.tr, 'the same row element is still on the page');
+    assert.equal(find().tr.all('button')[0], button, 'the same button element is still on the page');
+    assert.equal(ui.byId.rows.inserts - inserts, 3, 'only the three new rows were inserted');
+    button.click(); // a press that started before those events still works
+    await waitFor(() => find().cells[3] === 'cancelled');
+    assert.equal(find().tr.all('button').length, 0);
+  });
+});
+
+test('regression: the page describes the inference mode that is really running', async () => {
+  const real = {mock: false, modelId: 'test-model', async run(job, ctx) { ctx.text('hello'); }};
+  for (const [opts, eyebrow, note] of [[{}, /SIMULATED OUTPUT/, /no model is running/], [{worker: real}, /REAL MODEL OUTPUT/, /language model running on this computer/]])
+    await withApp(opts, async ({ui}) => {
+      await waitFor(() => ui.byId.conn.textContent === 'connected');
+      assert.match(ui.text('modeEyebrow'), eyebrow);
+      assert.match(ui.text('modeNote'), note);
+    });
 });

@@ -1,0 +1,47 @@
+{
+  "id": "tree-v1",
+  "kind": "tree",
+  "task": "output_tokens",
+  "featureVersion": "f1",
+  "dataset": {
+    "name": "azure-code-2023",
+    "sha256": "54e9a6d2a4bd06ba1e060304b900abbc74cbea53de96506e60fe5bb4f2277fb6",
+    "rows": 8819,
+    "split": {
+      "train": [
+        0,
+        5291
+      ],
+      "val": [
+        5291,
+        7055
+      ],
+      "test": [
+        7055,
+        8819
+      ]
+    }
+  },
+  "training": {
+    "seed": 71,
+    "params": {},
+    "library": "scikit-learn 1.7.0",
+    "command": "python3 train.py; python3 ml/convert_v1.py",
+    "note": "Point model converted unchanged from models.json. The interval was added at conversion."
+  },
+  "metrics": {
+    "val": {
+      "mae": 18.96655328798186,
+      "spearman": -0.015897876349772095,
+      "coverage80": 0.7891156462585034
+    },
+    "test": {
+      "mae": 20.16298185941043,
+      "spearman": 0.024952465590709415,
+      "coverage80": 0.7908163265306123
+    }
+  },
+  "sha256": {
+    "model.json": "6a3ec3f88cedf7b0e6dd14c662e498c7c1765c1937d599c98861f0f1a702d858"
+  }
+}

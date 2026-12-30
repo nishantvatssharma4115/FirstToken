@@ -1,0 +1,17 @@
+{
+  "name": "firsttoken",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Decides which waiting LLM request a limited pool of workers should serve next",
+  "engines": {"node": ">=22.13"},
+  "scripts": {
+    "start": "node serve.js",
+    "build": "node build.js",
+    "test": "node --test",
+    "check": "node bench.js --check && node mlops/cli.mjs verify",
+    "bench": "node bench.js",
+    "research": "node research/run.mjs",
+    "mlops": "node mlops/cli.mjs",
+    "verify": "node ops/verify.mjs"
+  }
+}

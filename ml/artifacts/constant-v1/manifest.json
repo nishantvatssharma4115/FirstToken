@@ -1,0 +1,47 @@
+{
+  "id": "constant-v1",
+  "kind": "constant",
+  "task": "output_tokens",
+  "featureVersion": "f1",
+  "dataset": {
+    "name": "azure-code-2023",
+    "sha256": "54e9a6d2a4bd06ba1e060304b900abbc74cbea53de96506e60fe5bb4f2277fb6",
+    "rows": 8819,
+    "split": {
+      "train": [
+        0,
+        5291
+      ],
+      "val": [
+        5291,
+        7055
+      ],
+      "test": [
+        7055,
+        8819
+      ]
+    }
+  },
+  "training": {
+    "seed": 71,
+    "params": {},
+    "library": "scikit-learn 1.7.0",
+    "command": "python3 train.py; python3 ml/convert_v1.py",
+    "note": "Point model converted unchanged from models.json. The interval was added at conversion."
+  },
+  "metrics": {
+    "val": {
+      "mae": 18.891156462585034,
+      "spearman": null,
+      "coverage80": 0.8061224489795918
+    },
+    "test": {
+      "mae": 20.08730158730159,
+      "spearman": null,
+      "coverage80": 0.8112244897959183
+    }
+  },
+  "sha256": {
+    "model.json": "67db6953596fb7c1b74782ccef004c073bf54fff4c92762fdc6c57371c176906"
+  }
+}

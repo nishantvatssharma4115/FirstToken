@@ -1,0 +1,19 @@
+groups:
+  - name: firsttoken
+    rules:
+      - alert: QueueBacklog
+        expr: firsttoken_queue_depth > 32
+        for: 1m
+        annotations: {summary: "More than half of the default queue (64) has been full for a minute. New requests will soon be refused."}
+      - alert: FailureRatio
+        expr: sum(rate(firsttoken_jobs_total{state="failed"}[5m])) / sum(rate(firsttoken_jobs_total[5m])) > 0.05
+        for: 2m
+        annotations: {summary: "More than 5% of requests failed in the last 5 minutes."}
+      - alert: SlowFirstToken
+        expr: histogram_quantile(0.95, sum by (le) (rate(firsttoken_first_token_seconds_bucket[5m]))) > 5
+        for: 2m
+        annotations: {summary: "The slowest 5% of requests wait more than 5 s for a first token."}
+      - alert: CircuitOpen
+        expr: max(firsttoken_circuit_open) > 0
+        for: 30s
+        annotations: {summary: "At least one worker is refused work after repeated failures."}

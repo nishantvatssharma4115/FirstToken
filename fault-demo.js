@@ -15,10 +15,6 @@ function scriptedWorker(script, stats) {
       const kind = script[Number(job.id.replace(/\D/g, ''))] || 'ok';
       stats.active++; stats.maxActive = Math.max(stats.maxActive, stats.active);
       stats.started++;
-      // A slot is released when the queue aborts the job, which is before this async function unwinds.
-      let released = false;
-      const release = () => { if (!released) { released = true; stats.active--; } };
-      ctx.signal.addEventListener('abort', release, {once: true});
       try {
         if (kind === 'fail') { await wait(2); throw Object.assign(new Error('boom'), {code: 'mock_crash'}); }
         if (kind === 'hang' || kind === 'slow') {
@@ -30,7 +26,7 @@ function scriptedWorker(script, stats) {
         ctx.text('[mock] hello ');
         await wait(1);
         ctx.text('[mock] done');
-      } finally { release(); }
+      } finally { stats.active--; } // counts until the call has really ended, not until it was asked to stop
     },
   };
 }

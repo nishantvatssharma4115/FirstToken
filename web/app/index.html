@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="FirstToken decides which waiting language-model request should run next, and measures what that choice costs everyone else.">
+<title>FirstToken</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="views/overview.css">
+<link rel="stylesheet" href="views/live.css">
+<link rel="stylesheet" href="views/lab.css">
+<link rel="stylesheet" href="views/experiments.css">
+<link rel="stylesheet" href="views/models.css">
+<link rel="stylesheet" href="views/failures.css">
+</head>
+<body>
+<a class="skip" href="#view">Skip to content</a>
+<header class="top">
+  <a class="mark" href="#/overview" aria-label="FirstToken, overview"><svg viewBox="0 0 28 20" aria-hidden="true"><path d="M0 2h28M0 10h17M0 18h9" /></svg><b>FirstToken</b></a>
+  <nav id="nav" aria-label="Sections"></nav>
+  <div class="top-end">
+    <span id="mode" class="mode" role="status"></span>
+    <button id="theme" class="icon-btn" type="button" aria-label="Switch between light and dark"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M10 3a7 7 0 0 1 0 14z"/></svg></button>
+  </div>
+</header>
+<main id="view" tabindex="-1"></main>
+<div id="announce" class="sr" role="status" aria-live="polite"></div>
+<noscript><p class="wrap">This page runs the scheduler in your browser and needs JavaScript.</p></noscript>
+<script type="module" src="main.mjs"></script>
+</body>
+</html>
