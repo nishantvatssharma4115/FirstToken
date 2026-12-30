@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {createRequire} from 'node:module';
-import {simulate, summarize, faultPlan} from '../sim/index.mjs';
+import {simulate, summarize, faultPlan, schedulerContext} from '../sim/index.mjs';
 import {generate, fromTrace, WORKLOADS, predictions} from '../sim/workloads.mjs';
 import {pairedBootstrap, bootstrap, jain, pct, spearman, mean} from '../sim/stats.mjs';
 import {rng, exponential, normal} from '../sim/random.mjs';
@@ -126,6 +126,17 @@ test('shortest-prompt order agrees with the non-preemptive priority formula (Cob
   within(run(true), 40 / 0.6, 0.05); within(run(false), 40 / (0.6 * 0.2), 0.05);
 });
 const rngClass = id => rng(id, 'class')() < 0.5;
+
+test('under batching, policies are told what a token costs the machine, not how slowly one request moves', () => {
+  // A full step takes 9 + 16 x 1 = 25 ms and yields 16 tokens: 1.5625 ms of machine time each, 640 tokens/s. It used to say 40.
+  assert.equal(schedulerContext({model: 'batch', maxBatch: 16, stepBaseMs: 9, stepPerSeqMs: 1}).outputRate, 640);
+  // Independent check: added up over a saturated run, the costs policies are told must equal the time the machine was really busy.
+  for (const profile of ['code', 'chat', 'inverse']) {
+    const server = {model: 'batch', kvTokens: 1e6}, ctx = schedulerContext(server);
+    const requests = generate({kind: 'poisson', profile, seed: 3, count: 1500, rate: 1e6}).map(r => ({...r, arrival: 0})), {metrics: m} = simulate({requests, server, record: false});
+    within(requests.reduce((ms, r) => ms + 1000 * r.input / ctx.inputRate + 1000 * r.output / ctx.outputRate, 0), m.utilization * m.makespan, 0.05);
+  }
+});
 
 test('statistics: percentile, Jain, rank correlation, and bootstrap coverage near its nominal 95%', () => {
   assert.equal(pct([]), null); assert.equal(pct([5, 1, 3], 0.5), 3); assert.equal(pct([1, 2], 0.95), 2);

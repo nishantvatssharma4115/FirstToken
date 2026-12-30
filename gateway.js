@@ -42,7 +42,7 @@ function createGateway(opts = {}) {
   const {port = 8787, worker = createMockWorker(), now, historyFile = null, dbFile = null, bind = HOST, allowedHosts = [], ...qopts} = opts;
   const history = createHistory({file: historyFile}); // opt-in: disabled without a file
   const streams = createStreams(), metrics = createMetrics({version: VERSION}), store = openStore(dbFile);
-  const queue = createQueue({maxRetries: 2, ...qopts, worker, now, output: streams.output, observe: metrics.observe});
+  const queue = createQueue({maxRetries: 2, breakerThreshold: 3, ...qopts, worker, now, output: streams.output, observe: metrics.observe});
   const checkHost = hostGuard({bind, allowedHosts}), files = createStatic(__dirname);
   const sockets = new Set();
   let server, lastCompare = null;

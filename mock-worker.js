@@ -90,6 +90,8 @@ function createMockWorker({msPerInputToken = 0.25, chunkMs = 30, sleepFn = sleep
 
   return {
     mock: true,
+    // What a scheduler may know about this worker's speed. Without it, estimates such as "about 15 ms to read" are wrong.
+    rates: msPerInputToken > 0 && chunkMs > 0 ? {inputRate: 1000 / msPerInputToken, outputRate: 1000 / chunkMs} : undefined,
     modelId: 'mock-worker',
 
     // Faults are used in the order they were injected, one per job, when the job starts running.

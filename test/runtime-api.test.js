@@ -9,7 +9,7 @@ const path = require('node:path');
 const {createGateway, configFromEnv} = require('../gateway');
 const {createQueue} = require('../queue');
 const {createMockWorker} = require('../mock-worker');
-const {openStore, sqliteStore, MIGRATIONS} = require('../runtime/store');
+const {openStore, MIGRATIONS} = require('../runtime/store');
 const {transition} = require('../runtime/lifecycle');
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -129,7 +129,6 @@ test('experiments: stored in SQLite, survive a restart, replay deterministically
 });
 
 test('storage: old schema is migrated with its data; unusable or newer files are left alone', () => {
-  const file = tmp(); const old = sqliteStore(file, MIGRATIONS.slice(0, 1).concat('ALTER TABLE experiments ADD COLUMN parent_id TEXT').slice(0, 2)); old.close();
   const v1 = tmp(); fs.mkdirSync(path.dirname(v1), {recursive: true});
   const {DatabaseSync} = require('node:sqlite'); let db = new DatabaseSync(v1);
   db.exec(MIGRATIONS[0]); db.exec("PRAGMA user_version = 1; INSERT INTO experiments (created_at, label, body) VALUES ('2026-12-30T00:00:00Z', 'kept', '{\"seed\":7}')"); db.close();
@@ -191,5 +190,33 @@ test('bind address: loopback by default, extra host names only when listed, wild
     for (const [host, status] of [['127.0.0.1:' + port, 200], ['gw.test:' + port, 200], ['OTHER.test', 200], ['evil.example', 403], ['gw.test.evil.example', 403], ['0.0.0.0:' + port, 403]])
       assert.equal((await api('GET', '/v1/health', undefined, {host})).status, status, host);
     assert.equal((await api('POST', '/v1/reset', {}, {host: 'gw.test', origin: 'http://evil.example'})).status, 403);
+  });
+});
+
+test('a real prompt reaches a non-mock worker, is dropped when the job ends, and is never shown', async () => {
+  const seen = [];
+  const worker = {mock: false, modelId: 'stub-model', health: async () => ({ok: false, reason: 'model_not_installed'}), listModels: async () => ({available: [{name: 'stub-model', sizeBytes: 5}], reason: null}),
+    async run(job, ctx) { seen.push(job); ctx.text('answer'); ctx.usage({promptTokens: 4, outputTokens: 1}); }};
+  await withGw({worker}, async ({gw, api}) => {
+    const {json} = await api('POST', '/v1/jobs', {prompt: 'PRIVATE question', maxTokens: 9, model: 'stub-model'});
+    await waitFor(() => gw.queue.inspect(json.id).state === 'done');
+    assert.equal(seen[0].prompt, 'PRIVATE question'); assert.equal(seen[0].maxTokens, 9); assert.equal(seen[0].model, 'stub-model');
+    assert.ok(!JSON.stringify([gw.queue.state(), gw.queue.eventsSince(0), (await api('GET', '/v1/jobs/' + json.id)).json]).includes('PRIVATE'));
+    const ready = await api('GET', '/v1/ready'); assert.equal(ready.status, 503); assert.deepEqual(ready.json.reasons, ['model_not_installed']);
+    assert.deepEqual((await api('GET', '/v1/models')).json, {mode: 'ollama', selected: 'stub-model', available: [{name: 'stub-model', sizeBytes: 5}], reason: null});
+    assert.equal((await api('POST', '/v1/faults', {kind: 'crash'})).json.error, 'not_mock');
+  });
+});
+
+test('an experiment whose caller disconnects is stopped, not stored, and live jobs run again', async () => {
+  await withGw({worker: createMockWorker({msPerInputToken: 0.05, chunkMs: 20})}, async ({gw, port, api}) => {
+    const req = http.request({host: '127.0.0.1', port, method: 'POST', path: '/v1/experiments'}); req.on('error', () => {});
+    req.end(JSON.stringify({seed: 1, count: 20, policies: ['fifo', 'short', 'simple']})); // would take well over ten seconds
+    await waitFor(() => gw.queue.state().held);
+    const {json} = await api('POST', '/v1/jobs', {inputTokens: 5});
+    assert.equal(json.state, 'queued'); assert.equal((await api('POST', '/v1/config', {policy: 'short'})).json.error, 'busy');
+    req.destroy();
+    await waitFor(() => gw.queue.inspect(json.id).state === 'done', 4000);
+    assert.equal(gw.queue.state().held, null); assert.equal((await api('GET', '/v1/experiments')).json.experiments.length, 0);
   });
 });

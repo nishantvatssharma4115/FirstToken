@@ -62,7 +62,7 @@
    "sim/stats.mjs",
    "sim/workloads.mjs"
   ],
-  "sha256": "11b5447c70fd0cf09de05c398a731dab233bca80d86e397f54df869774c6a95f"
+  "sha256": "f98ae5f7a025e7872ad90dfffb0faa4d5263fa6873c6b3559c801b479adabbd4"
  },
  "results": {
   "poisson@0.5": {
@@ -13172,7 +13172,7 @@
  },
  "run": {
   "node": "v22.18.0",
-  "at": "2026-12-30T01:57:18.185Z",
-  "elapsedMs": 7142
+  "at": "2026-12-30T02:00:41.391Z",
+  "elapsedMs": 7960
  }
 }

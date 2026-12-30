@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // Simulation experiments. Usage: node research/run.mjs [name ...] [--seeds 24]
+//                               node research/run.mjs --check-fresh   exits 1 when saved results no longer match the code
 // Each one writes research/results/<name>.json. Everything here is SIMULATED with assumed speeds, not measured hardware.
 // Comparisons are paired: every policy sees identical workloads per seed (or per trace window). The last 1,764 rows of the
 // Azure trace (the test split) are never read into an experiment.
@@ -112,13 +113,13 @@ const EXPERIMENTS = {
       capacity[`${profile}|${name}`] = +rps.toFixed(3);
       cases.push({id: `${profile}|${name}`, make: synthetic('poisson', {profile, rate: load * rps}, server)});
     }
-    // The simulator tells a policy how fast ONE sequence moves in a full batch (25 ms per token). The machine cost of that token is shared
-    // by the whole batch (about 1.6 ms). This variant of sjf ranks by machine cost, to check that the conclusion is not an artifact of that choice.
-    const shared = server => { const s = normalizeServer(server); return s.model === 'batch' ? {outputRate: 1000 * s.maxBatch / (s.stepBaseMs + s.stepPerSeqMs * s.maxBatch)} : {}; };
-    const policies = [...['fifo', 'short', 'simple', 'sjf', 'guarded', 'aging', 'srpt'].map(id => P(id)), {key: 'sjf by machine cost', id: 'sjf', context: shared}, {key: 'srpt by machine cost', id: 'srpt', context: shared}], {table, cells, runs} = grid({cases, policies, seeds});
+    // Policies are told the machine cost of a token (1.6 ms in a full batch of 16). The `wrong token cost` variants are told the pace one request sees
+    // instead (25 ms), an easy mistake that an earlier version of this simulator made, to show what it costs.
+    const onePace = server => { const s = normalizeServer(server); return s.model === 'batch' ? {outputRate: 1000 / (s.stepBaseMs + s.stepPerSeqMs * s.maxBatch)} : {}; };
+    const policies = [...['fifo', 'short', 'simple', 'sjf', 'guarded', 'aging', 'srpt'].map(id => P(id)), ...['sjf', 'guarded', 'aging', 'srpt'].map(id => ({key: id + ', wrong token cost', id, context: onePace}))], {table, cells, runs} = grid({cases, policies, seeds});
     const sjfVsShort = Object.fromEntries(cases.map(c => [c.id, paired(cells, c.id + '|short', c.id + '|sjf')]));
-    const costSjfVsShort = Object.fromEntries(cases.map(c => [c.id, paired(cells, c.id + '|short', c.id + '|sjf by machine cost')]));
-    return {config: {servers: Object.fromEntries(Object.entries(servers).map(([k, s]) => [k, normalizeServer(s)])), count: COUNT, loadOfSaturationThroughput: load, saturationThroughputRps: capacity}, runs, sjfVsShort, costSjfVsShort, results: table};
+    const wrongCostSjfVsShort = Object.fromEntries(cases.map(c => [c.id, paired(cells, c.id + '|short', c.id + '|sjf, wrong token cost')]));
+    return {config: {servers: Object.fromEntries(Object.entries(servers).map(([k, s]) => [k, normalizeServer(s)])), count: COUNT, loadOfSaturationThroughput: load, saturationThroughputRps: capacity}, runs, sjfVsShort, wrongCostSjfVsShort, results: table};
   }},
   'overload-and-faults': {question: 'What do admission control, retries and cancellations do to each policy?', run(seeds) {
     const policies = ['fifo', 'short', 'simple', 'aging'].map(id => P(id)), gates = {unbounded: {}, 'queue 16': {maxQueue: 16}, 'queue 64': {maxQueue: 64}, 'wait 1 s': {maxWaitMs: 1000}, 'shed late': {shedLate: true}};
@@ -142,6 +143,12 @@ const EXPERIMENTS = {
 };
 export const EXPERIMENT_NAMES = Object.keys(EXPERIMENTS);
 
+// Names of experiments whose saved results are missing or were written by different code (scheduler/, sim/ or this file).
+export function staleResults() {
+  const now = fingerprint().sha256;
+  return EXPERIMENT_NAMES.filter(name => { try { return JSON.parse(fs.readFileSync(new URL(`results/${name}.json`, import.meta.url), 'utf8')).fingerprint.sha256 !== now; } catch { return true; } });
+}
+
 export function runExperiment(name, {seeds = 24} = {}) {
   if (!Object.hasOwn(EXPERIMENTS, name)) throw new RangeError(`Unknown experiment: ${name}. Known: ${EXPERIMENT_NAMES.join(', ')}`);
   if (!Number.isInteger(seeds) || seeds < 2) throw new RangeError('--seeds must be a whole number of 2 or more');
@@ -152,6 +159,11 @@ export function runExperiment(name, {seeds = 24} = {}) {
 
 if (process.argv[1] && fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2), at = args.indexOf('--seeds'), seeds = at < 0 ? 24 : Number(args.splice(at, 2)[1]);
+  if (args.includes('--check-fresh')) {
+    const stale = staleResults();
+    console.log(stale.length ? `Stale: ${stale.join(', ')}. The code changed after these were written. Run: node research/run.mjs && node research/report.mjs` : `Fresh: all ${EXPERIMENT_NAMES.length} results match the current code.`);
+    process.exit(stale.length ? 1 : 0);
+  }
   for (const name of args.length ? args : EXPERIMENT_NAMES) {
     const t = performance.now(), out = runExperiment(name, {seeds}), file = new URL(`results/${name}.json`, import.meta.url);
     out.run = {node: process.version, at: new Date().toISOString(), elapsedMs: Math.round(performance.now() - t)};

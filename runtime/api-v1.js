@@ -25,7 +25,7 @@ function createApi({queue, worker, streams, metrics, experiments, burst, liveRea
       const r = queue.readiness();
       if (worker.health) { // a real model server can be down while the queue is fine
         const h = await worker.health().catch(() => null);
-        if (!(h === true || h?.ok === true || h?.ready === true || h?.available === true)) { r.ready = false; r.reasons.push('model_unavailable'); }
+        if (!h?.ok) { r.ready = false; r.reasons.push(h?.reason ?? 'model_unavailable'); }
       }
       send(res, r.ready ? 200 : 503, r);
     }],
@@ -78,9 +78,8 @@ function createApi({queue, worker, streams, metrics, experiments, burst, liveRea
     }],
     ['GET', '/v1/models', async ({res}) => {
       if (queue.state().mock) return send(res, 200, {mode: 'mock', selected: 'mock-worker', available: [], reason: 'Mock worker. Start with FIRSTTOKEN_WORKER=ollama to use an installed local model.'});
-      let list = null;
-      try { const r = await worker.listModels(); list = Array.isArray(r) ? r : r.models ?? r.available; } catch { /* reported below */ }
-      send(res, 200, {mode: 'ollama', selected: worker.modelId ?? null, available: (list ?? []).map(m => ({name: m.name, sizeBytes: m.sizeBytes ?? m.size ?? null})), reason: Array.isArray(list) ? null : 'Ollama did not answer'});
+      const {available = [], reason = 'unreachable'} = await worker.listModels?.().catch(() => ({})) ?? {};
+      send(res, 200, {mode: 'ollama', selected: worker.modelId ?? null, available, reason});
     }],
     ['GET', '/v1/registry', ({res}) => { const s = readReport(path.join(root, 'mlops', 'registry.json')); send(res, 200, s ?? {available: false}); }],
     ['GET', '/v1/research', ({res}) => {

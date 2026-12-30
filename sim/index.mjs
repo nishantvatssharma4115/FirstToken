@@ -47,12 +47,15 @@ export function normalizeServer(server = {}) {
   return s;
 }
 
-// What the scheduler is told about speed. For batching: how fast one sequence moves when the batch is full.
+// What the scheduler is told about speed, so that input / inputRate + output / outputRate is the time a request takes from the
+// WORKER. Under batching a prompt stalls the whole worker, but a full step of stepFull ms yields maxBatch tokens, so one token
+// costs stepFull / maxBatch. (One request alone sees a token every stepFull ms. Using that instead makes answers look maxBatch
+// times too expensive and misleads every policy that uses predictions.) Assumes a full batch, which is when order matters.
 export function schedulerContext(server) {
   const s = normalizeServer(server);
   return s.model === 'slot'
     ? {inputRate: s.inputRate, outputRate: s.outputRate, workers: s.workers, defaultOutput: s.defaultOutput}
-    : {inputRate: s.prefillRate, outputRate: 1000 / (s.stepBaseMs + s.stepPerSeqMs * s.maxBatch), workers: s.workers, defaultOutput: s.defaultOutput};
+    : {inputRate: s.prefillRate, outputRate: 1000 * s.maxBatch / (s.stepBaseMs + s.stepPerSeqMs * s.maxBatch), workers: s.workers, defaultOutput: s.defaultOutput};
 }
 
 // Time the request would take alone on an idle worker: the denominator of slowdown.

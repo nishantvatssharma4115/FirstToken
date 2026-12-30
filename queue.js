@@ -34,7 +34,7 @@ function buildScheduler({policy, params, workers}) {
 // `cap` is the older name for params.cap. It is kept in step so that both APIs describe the same setting.
 function validateConfig(c) {
   const out = {policy: 'fifo', cap: 3, maxQueue: 64, workers: 1, timeoutMs: 30000, maxEvents: 500, maxDone: 200, maxRetries: 0,
-    retryBaseMs: 200, stopGraceMs: 5000, breakerThreshold: 3, breakerCooldownMs: 5000, ...c};
+    retryBaseMs: 200, stopGraceMs: 5000, breakerThreshold: 0, breakerCooldownMs: 5000, ...c};
   checkPolicy(out.policy);
   if (out.params !== undefined && !plain(out.params)) throw new HttpError(400, 'invalid_params', 'params must be an object');
   out.params = {...out.params};
@@ -48,7 +48,7 @@ function validateConfig(c) {
   int(out.maxRetries, 'maxRetries', 0, LIMITS.maxRetries);
   int(out.retryBaseMs, 'retryBaseMs', 1, 60000);
   int(out.stopGraceMs, 'stopGraceMs', 1, LIMITS.maxTimeoutMs);
-  int(out.breakerThreshold, 'breakerThreshold', 0, 1000); // 0 turns the breaker off
+  int(out.breakerThreshold, 'breakerThreshold', 0, 1000); // 0: no breaker. The gateway turns it on
   int(out.breakerCooldownMs, 'breakerCooldownMs', 1, LIMITS.maxTimeoutMs);
   out.params = buildScheduler(out).params ?? out.params; // defaults filled in, bad values refused
   return out;
@@ -365,7 +365,8 @@ function createQueue(opts = {}) {
   const snapshot = () => ({...base(view), queued: waitingJobs().filter(j => !chosen.includes(j)).map(view), running: [...running, ...chosen].map(view)});
   function workers() {
     const t = clock();
-    return slots.list.map(s => ({id: s.id, state: s.state === 'idle' && !accepts(s) ? 'open' : s.state, jobId: s.jobId,
+    return slots.list.map(s => ({id: s.id, state: s.state === 'idle' && !accepts(s) ? 'open' : s.state, jobId: held ? null : s.jobId, // a comparison has its own job ids
+     
       busyMs: s.busyTotal + (s.state === 'idle' ? 0 : t - s.busySince), sinceMs: t - s.since, completed: s.completed, failed: s.failed,
       stuck: s.stuck, breaker: breaker(s)?.state(t) ?? 'off'}));
   }

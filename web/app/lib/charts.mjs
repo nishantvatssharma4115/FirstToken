@@ -147,9 +147,9 @@ export function trips({rows, to, target = null, label, rowHeight = 18}) {
 }
 
 // How many were waiting at each moment: the overview above the timeline.
-export function depthStrip({points, to, window: win, now, height = 54, label}) {
+export function depthStrip({points, to, window: win, now, height = 62, label}) {
   return (w, api) => {
-    const top = 14, max = Math.max(1, ...points.map(p => p.n)), X = t => t / to * w, Y = n => height - n / max * (height - top), d = [`M0 ${height}`];
+    const top = 20, max = Math.max(1, ...points.map(p => p.n)), X = t => t / to * w, Y = n => height - n / max * (height - top), d = [`M0 ${height}`];
     let last = 0; for (const p of points) { d.push(`L${R(X(p.t))} ${R(Y(last))}L${R(X(p.t))} ${R(Y(p.n))}`); last = p.n; }
     const peak = points.reduce((a, b) => b.n > a.n ? b : a, {t: 0, n: 0});
     const el = svg(w, height + 1, label || `Number of requests waiting over time, ${peak.n} at most`, win ? h('rect', {x: R(X(win[0])), y: 0, width: R(Math.max(2, X(win[1]) - X(win[0]))), height, class: 'win'}) : null,
