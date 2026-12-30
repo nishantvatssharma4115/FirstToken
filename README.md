@@ -2,6 +2,14 @@
 
 A server that runs a language model can work on only a few requests at once. When people arrive in a burst, the rest wait. FirstToken decides who goes next, and measures what that choice costs everyone else. Serving short requests first helps many people and makes the ones with big requests wait much longer. This project makes that trade visible, tests twelve scheduling rules on identical requests, and refuses changes that only look like improvements.
 
+![The overview page. Fourteen requests share one worker. In arrival order a long contract arrives second and blocks the worker, so only 1 of 14 people sees a first word within a second.](docs/images/overview.jpg)
+
+*Overview, simulated. One long contract blocks everybody behind it. Choose another rule on the left and the same requests are answered in a different order.*
+
+![The live queue page. It shows which request is next and why, what the worker is doing, and who is waiting.](docs/images/live-queue.jpg)
+
+*Live queue, real timing with a synthetic worker. The board says who is next and why.*
+
 ## Start in 30 seconds
 
 You need Node 22.13 or newer. There is nothing to install.
