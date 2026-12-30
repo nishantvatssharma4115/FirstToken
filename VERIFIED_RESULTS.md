@@ -66,7 +66,7 @@ Each has a regression test that was seen to fail on the code before the fix.
 
 ## Looked at in a browser
 
-All six pages against the real gateway at 1280 pixels, and at 375 pixels for overflow, small tap targets and missing labels. In the failure lab: crash, slow, hang, overload and cancel. A page that was open while the gateway restarted reconnected by itself.
+All six pages against the real gateway at 1280 pixels, and at 375 pixels for overflow, small tap targets and missing labels. In the failure lab: crash, slow, hang, overload and cancel. An experiment was run, repeated in the same order and exported. The skip link and the navigation work from the keyboard. A page that was open while the gateway restarted reconnected by itself.
 
 Not looked at: a screen reader, browsers other than Chromium, and every combination of settings.
 

@@ -34,7 +34,7 @@ p { max-width: 66ch; text-wrap: pretty; }
 a { color: var(--blue); text-underline-offset: .18em; }
 code, .mono { font-family: var(--mono); font-size: .92em; }
 button, input, select, textarea { font: inherit; color: inherit; }
-:focus-visible { outline: none; box-shadow: var(--focus); }
+:focus-visible { outline: 2px solid transparent; box-shadow: var(--focus); } /* high contrast mode drops shadows and shows the outline instead */
 [hidden] { display: none !important; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .skip { position: absolute; left: var(--s4); top: -60px; z-index: 50; background: var(--ink); color: var(--paper); padding: var(--s2) var(--s4); }
