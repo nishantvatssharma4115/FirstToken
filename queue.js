@@ -83,10 +83,12 @@ function createQueue(opts = {}) {
   const newScheduler = () => buildScheduler(cfg, worker.rates);
   let sched = newScheduler(), jobs = new Map(), running = new Set(), events = [];
   let seq = 0, nextId = 0, startCount = 0, planCount = 0;
+  let ended = new Set();    // finished jobs that are still listed, in the order they ended
   let chosen = [];          // already picked by the scheduler, waiting for a slot that is still stopping
   let backoff = new Map();  // job -> timer, waiting to be retried
   let held = null, draining = false, closed = false, wake = null;
   const totals = {submitted: 0, dispatched: 0, retried: 0, done: 0, failed: 0, cancelled: 0, stuck: 0, breakerTrips: 0};
+  let atReset = {...totals};
 
   function emit(type, data = {}) {
     const ev = {seq: ++seq, type, t: clock(), ...data};
@@ -156,12 +158,17 @@ function createQueue(opts = {}) {
 
   const requeue = j => sched.push(j.ticket, clock());
   function prune() {
-    const fin = [...jobs.values()].filter(j => j.finished);
-    for (const j of fin.slice(0, Math.max(0, fin.length - cfg.maxDone))) { jobs.delete(j.id); send('forget', j.id); }
+    for (const j of ended) { // in the order they ended: a long job that was submitted early must not vanish as it finishes
+      if (ended.size <= cfg.maxDone) break;
+      ended.delete(j); jobs.delete(j.id); send('forget', j.id);
+    }
   }
+  // What a request used that did not finish. A worker that states its speed can be charged for time. Otherwise count the text so
+  // far, in the same nominal units as a finished request.
+  const used = j => worker.rates ? {usedMs: clock() - j.dispatchedAt} : {outputTokens: j.visibleChunks ?? 0};
   function finish(j, state, error) {
     if (j.finished) return;
-    j.finished = true; j.error = error ?? null; j.prompt = null;
+    j.finished = true; j.error = error ?? null; j.prompt = null; ended.add(j);
     transition(j, state, clock());
     j.totalMs = clock() - j.arrivedAt;
     clearTimeout(j.timer);
@@ -170,6 +177,7 @@ function createQueue(opts = {}) {
     const natural = state === 'done' && Number.isInteger(j.outputTokens) && !(j.maxTokens !== null && j.outputTokens >= j.maxTokens);
     advise(e => natural ? e.finish(j.id, clock(), j.outputTokens) : e.drop(j.id));
     if (state === 'done') sched.onComplete(j.ticket, clock(), {outputTokens: j.outputTokens ?? j.visibleChunks});
+    else if (j.dispatchedAt !== null) sched.onComplete(j.ticket, clock(), used(j));
     const base = {id: j.id, totalMs: j.totalMs, bypassed: j.ticket.passed};
     if (state === 'done') emit('completion', {...base, firstTextMs: j.firstTextMs, visibleChunks: j.visibleChunks, outputTokens: j.outputTokens});
     else if (state === 'cancelled') emit('cancellation', {...base, wasRunning: j.dispatchedAt !== null});
@@ -190,6 +198,7 @@ function createQueue(opts = {}) {
     // Only when the worker says a repeat could help, and never once text is out: it would be shown twice.
     if (draining || j.attempts > cfg.maxRetries || j.chunks > 0 || error?.retryable !== true) return finish(j, 'failed', code);
     clearTimeout(j.timer); running.delete(j);
+    sched.onComplete(j.ticket, clock(), used(j)); // the next attempt is charged separately
     transition(j, 'queued', clock());
     j.worker = j.slot = j.firstPacketMs = j.dispatchedAt = j.waitMs = null;
     const delayMs = Math.min(cfg.retryBaseMs * 2 ** (j.attempts - 1), 10000);
@@ -325,9 +334,10 @@ function createQueue(opts = {}) {
   function reset() {
     for (const t of backoff.values()) clearTimeout(t);
     const open = [...jobs.values()].filter(j => !j.finished), old = [...jobs.keys()];
-    for (const j of open) { j.finished = true; j.prompt = null; transition(j, 'cancelled', clock()); clearTimeout(j.timer); }
+    for (const j of open) { j.finished = true; j.prompt = null; transition(j, 'cancelled', clock()); clearTimeout(j.timer); totals.cancelled++; }
     for (const j of running) { slots.stopping(j.slot, {quiet: true}); j.ac.abort(); }
-    running = new Set(); chosen = []; backoff = new Map(); jobs = new Map(); sched = newScheduler();
+    running = new Set(); chosen = []; backoff = new Map(); jobs = new Map(); ended = new Set(); sched = newScheduler();
+    atReset = {...totals};
     startCount = planCount = 0; // ids keep counting so stale tabs cannot hit new jobs
     advise(e => e.reset()); // a repeated workload gets the same predictions
     emit('reset', {config: publicConfig()});
@@ -381,7 +391,8 @@ function createQueue(opts = {}) {
       stuck: s.stuck, breaker: breaker(s)?.state(t) ?? 'off'}));
   }
   const state = () => ({mode: isMock ? 'mock' : 'ollama', modelId: worker.modelId ?? (isMock ? 'mock-worker' : null), ...base(inspectJob),
-    queued: waitingJobs().map(inspectJob), running: [...running].map(inspectJob), workers: workers(), held: held && {...held}, draining});
+    queued: waitingJobs().map(inspectJob), running: [...running].map(inspectJob), workers: workers(), held: held && {...held}, draining,
+    totals: Object.fromEntries(['submitted', 'done', 'failed', 'cancelled'].map(k => [k, totals[k] - atReset[k]]))}); // since the last reset; summary covers only the jobs still listed
 
   return {submit, cancel, configure, checkConfigure, reset, snapshot, state, summary, emit, idle, lease, readiness, drain, slots,
     totals: () => ({...totals}), explain: () => sched.explain(clock()),

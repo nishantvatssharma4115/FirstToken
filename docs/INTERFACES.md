@@ -38,7 +38,7 @@ PolicyDef = { id, label, family, summary, goodWhen, badWhen,
 Scheduler = {
   push(ticket, now), pop(now) -> ticket | null, remove(id) -> ticket | null,
   peek(now) -> id | null,                    // no state change
-  onComplete(ticket, now, {outputTokens}),   // feedback after a request finished
+  onComplete(ticket, now, {outputTokens} | {usedMs}), // after a request finished | worker time it held if it did not
   shouldPreempt(running, now) -> id | null,  // only when requires.preemption. running: [{ticket, remainingPredicted}], in output tokens
   explain(now) -> {policy, rule, chosen, order: [{id, score, passed, waited, reason}]}, // no state change
   size, tickets() }                          // tickets(): copies, arrival order
@@ -125,7 +125,8 @@ state: queued -> running -> streaming -> done | failed | cancelled   (queued -> 
 
 Snapshot = {mode, mock, modelId, config: {policy, policyLabel, params, cap, workers, maxQueue, timeoutMs}, now, lastSeq,
   nextId, queued: [Job], running: [Job], jobs: [Job], workers: [{id, state, jobId, busyMs, completed, failed, stuck, breaker}], summary,
-  held, draining, estimator: {id, source: 'registry'|'fallback', reason}}
+  held, draining, totals: {submitted, done, failed, cancelled}, estimator: {id, source: 'registry'|'fallback', reason}}
+totals counts every job since the last reset. summary covers the jobs still listed: all open ones and the last 200 that ended.
 worker.id is a name, 'w1', 'w2' and so on, never a number. worker.state: idle | busy | stopping | open        // open: circuit breaker is refusing work
 
 events are flat: {seq, type, t, ...fields}. `id` is the job, `worker` a worker id. web/app/lib/events.mjs puts each into words.

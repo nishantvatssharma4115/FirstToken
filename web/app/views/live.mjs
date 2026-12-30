@@ -94,7 +94,7 @@ export default {mount(root, {arg}) {
     const last = s.jobs.slice().sort((a, b) => a.arrivedAt - b.arrivedAt).slice(-14); recentBox.hidden = !last.length; reconcile(recent, last, j => j.id, makeRecent, (li, j) => { refs.get(li).job = j; });
     const real = s.mock === false; if (tag.dataset.k !== String(real)) { tag.dataset.k = String(real); clear(tag).append(source(real ? 'real' : 'synthetic')); paintHint(); }
     setText(truth, real ? `Answers on this page are written by ${s.modelId || 'a local model'} on this computer.` : 'The queue and its timing are real. The answers are not: a synthetic worker stands in for the model and writes filler text.');
-    const idle = !q.length && !s.running.length; if (idle && !wasIdle) announce(`The queue is empty. ${plural(s.summary?.done ?? 0, 'request')} finished.`); wasIdle = idle;
+    const idle = !q.length && !s.running.length; if (idle && !wasIdle) announce(`The queue is empty. ${plural((s.totals ?? s.summary)?.done ?? 0, 'request')} finished.`); wasIdle = idle;
     if (insp) insp.update(s.jobs.find(j => j.id === insp.id)); gate(); tick();
   }
   function tick() {

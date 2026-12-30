@@ -323,11 +323,13 @@ const DEFS = {
       },
       removed(s, e) { const {line} = s.state.accounts.get(e.tenant); line.splice(indexOf(line, e), 1); },
       // Charge what was really used, so a tenant whose answers are always longer than predicted gains nothing by it.
-      completed(s, id, {outputTokens} = {}) {
+      // A request that failed or was stopped reports the worker time it held instead of its length.
+      completed(s, id, {outputTokens, usedMs} = {}) {
         const c = s.state.charges.get(id);
         if (!c) return;
         s.state.charges.delete(id); c.account.running--;
-        if (usable(outputTokens)) c.account.used += (1000 * (c.inputTokens / s.ctx.inputRate + outputTokens / s.ctx.outputRate) - c.cost) / c.weight;
+        const real = usable(outputTokens) ? 1000 * (c.inputTokens / s.ctx.inputRate + outputTokens / s.ctx.outputRate) : usable(usedMs) ? usedMs : c.cost;
+        c.account.used += (real - c.cost) / c.weight;
       },
       order(s) {
         const rows = [];

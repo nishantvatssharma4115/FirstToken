@@ -145,6 +145,7 @@ export function loadModel(json) {
   const learner = kind === 'online' ? online(params, n) : null;
   const raw = learner ? learner.raw : builders[kind](params, n);
   const toTokens = v => clamp(space === 'log1p' ? Math.expm1(v) : v);
+  const tidy = v => Math.round(v * 1e9) / 1e9;   // going through log space turns 7 into 7.000000000000002, which excludes a true 7
 
   function predict(features) {
     if (!Array.isArray(features) || features.length !== n || !features.every(finite))
@@ -154,8 +155,8 @@ export function loadModel(json) {
     if (point && !c) return {p50, low: p50, high: p50};
     let low = point ? p50 : toTokens(r.low), high = point ? p50 : toTokens(r.high);
     if (c) {                                     // 'around': offsets from p50. 'widen': conformal shift of both ends
-      low = clamp(Math.expm1(Math.log1p(c.mode === 'around' ? p50 : low) + c.low));
-      high = clamp(Math.expm1(Math.log1p(c.mode === 'around' ? p50 : high) + c.high));
+      low = tidy(clamp(Math.expm1(Math.log1p(c.mode === 'around' ? p50 : low) + c.low)));
+      high = tidy(clamp(Math.expm1(Math.log1p(c.mode === 'around' ? p50 : high) + c.high)));
     }
     return {p50, low: Math.min(low, p50), high: Math.max(high, p50)};
   }

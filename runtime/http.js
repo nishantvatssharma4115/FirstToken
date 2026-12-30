@@ -46,15 +46,22 @@ function sizeFrom(body) {
 
 function openSse(res) {
   res.writeHead(200, {...common(res), 'content-type': 'text/event-stream; charset=utf-8', connection: 'keep-alive', 'x-accel-buffering': 'no'});
-  const cleanups = []; let open = true;
+  if (res.req?.method === 'HEAD') { res.end(); return {write() {}, onClose(fn) { fn(); }, end() {}}; } // headers only, and nothing to keep open
+  // What is sent at once on connecting (a snapshot, or the text so far) can be larger than the limit. It is not a sign of a slow
+  // reader, so it is allowed on top of the limit until it has been delivered.
+  const cleanups = []; let open = true, opening = true, allowed = SSE_BUFFER;
+  setImmediate(() => { opening = false; });
+  res.on('drain', () => { allowed = SSE_BUFFER; });
   const beat = setInterval(() => res.write(': keep-alive\n\n'), 15000); beat.unref?.();
   const stop = () => { if (!open) return; open = false; clearInterval(beat); for (const f of cleanups) f(); };
   res.on('close', stop); res.on('error', stop);
   return {
     write(type, data, id) {
       if (!open) return;
-      if (res.writableLength > SSE_BUFFER) { stop(); res.destroy(); return; } // slow listener: drop it
-      res.write(`${id !== undefined ? 'id: ' + id + '\n' : ''}event: ${type}\ndata: ${JSON.stringify(data)}\n\n`);
+      const text = `${id !== undefined ? 'id: ' + id + '\n' : ''}event: ${type}\ndata: ${JSON.stringify(data)}\n\n`;
+      if (opening) allowed += Buffer.byteLength(text) + 16; // 16: chunk framing
+      else if (res.writableLength > allowed) { stop(); res.destroy(); return; } // slow listener: drop it
+      res.write(text);
     },
     onClose(fn) { cleanups.push(fn); }, end() { stop(); res.end(); },
   };
