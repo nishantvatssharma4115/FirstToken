@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FirstToken • Scheduling lab</title>
+<style>
+:root{--bg:#f4f5f8;--ink:#131f33;--muted:#58677e;--line:#dfe4ec;--blue:#4645d9;--mint:#14755e;--warn:#a54319}
+*{box-sizing:border-box}body{background:var(--bg);margin:0;color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,Inter,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+main,nav{width:min(1200px,94%);margin:auto}header{background:#142039;color:white}nav,.row,.tabs,.legend{display:flex;align-items:center;gap:12px;flex-wrap:wrap}nav{height:68px}.logo{display:flex;align-items:flex-end;gap:3px;height:23px}.logo i{display:block;background:#76ebc6;height:22px;width:5px;transform:skew(-14deg)}.logo i:first-child{height:12px}.logo i:last-child{height:17px}nav strong{font-size:21px;letter-spacing:-.7px}nav span{color:#b8c7df;font-size:13px}nav .tag{margin-left:auto;font:11px ui-monospace,monospace;color:#85edc8;border:1px solid #385861;padding:6px 11px;border-radius:6px;letter-spacing:1px}
+.row{justify-content:space-between}h1,h2,h3,p{margin:0}h1{font-size:clamp(28px,3.5vw,44px);line-height:1.12;letter-spacing:-1.65px;margin:10px 0 12px}h2{font-size:18px;letter-spacing:-.45px}h3{font-size:14px}p,small,footer{color:var(--muted)}.intro{margin:34px 0 24px}.eyebrow{color:var(--blue);font:bold 11px ui-monospace,monospace;letter-spacing:1.5px}
+button,select,input,.upload{font:inherit;border:1px solid #ced6e1;background:white;color:var(--ink);padding:9px 13px;border-radius:7px;min-width:0}button,.upload,select{cursor:pointer}button,.upload{font-size:13px;font-weight:600}button:hover,.upload:hover{border-color:var(--blue);color:var(--blue)}button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #9385ff}button.primary{background:var(--blue);border-color:transparent;color:white}button.primary:hover{background:#3431b5}.panel{padding:22px;background:white;border:1px solid var(--line);border-radius:13px;min-width:0}
+.controls{display:grid;grid-template-columns:1.35fr repeat(4,1fr);gap:16px}label{color:var(--muted);font-weight:600;font-size:12px}select,input{display:block;width:100%;margin-top:6px;color:var(--ink);font-size:14px;font-weight:500}input:disabled{background:#edf0f4;color:#80899b}.tabs{gap:6px;margin:16px 0 8px}.tabs button{border-color:transparent;background:transparent;color:var(--muted)}.tabs button[aria-pressed=true]{background:#e8e8ff;color:#3531b4}.tabs button:hover{border-color:#b7bada}
+details{margin-top:13px}summary{color:var(--blue);cursor:pointer;font-size:13px;font-weight:600}details p{font-size:14px;margin-top:12px}details .row{justify-content:start;margin-top:10px}
+#decision{display:flex;align-items:center;gap:15px;padding:16px 19px;margin:17px 0;background:#fff0e2;border:1px solid #f2d8bf;border-radius:10px;color:#843907;font-size:14px}#decision.ok{background:#dcf7ef;border-color:#bae8d9;color:#0b654c}#decision strong{font:700 12px ui-monospace,monospace;letter-spacing:1px;white-space:nowrap;border-right:1px solid currentColor;padding-right:16px}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:13px}.metrics .panel{padding:17px 19px}.metrics div b{font-size:clamp(24px,2.6vw,33px);letter-spacing:-1px;display:block;margin:5px 0}.metrics span,.legend{color:var(--muted);font-weight:500;font-size:13px}.grid{display:grid;grid-template-columns:1.9fr 1fr;gap:15px;margin:15px 0}svg{width:100%;display:block}svg text{font:12px ui-monospace,monospace;fill:#667588}.legend i{width:10px;height:10px;border-radius:3px;display:inline-block;margin-right:5px}.legend{margin:12px 0}.sub{font-size:13px;margin:5px 0}.rail{height:8px;border-radius:3px;overflow:hidden;background:#eef1f6;margin:7px 0 15px}.rail div{height:100%;background:#707fd1}.rail div.focus{background:var(--blue)}.compare{border:0;background:none;padding:2px 0;text-align:left;color:#475369}.selected{color:var(--blue)}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;white-space:nowrap;text-align:right;font-size:13px}td,th{padding:12px 9px;border-bottom:1px solid #e7ebf1}th{font-size:12px;color:var(--muted)}td:first-child,th:first-child{text-align:left}.bad{color:var(--warn)}.good{color:var(--mint)}#inspect select{width:auto}footer{padding:18px 0 36px;font-size:12px}a{color:var(--blue)}.mini{font:12px ui-monospace,monospace}#error{color:var(--warn)}
+@media(max-width:870px){.grid{grid-template-columns:1fr}.controls{grid-template-columns:1fr 1fr}.metrics{grid-template-columns:1fr 1fr}.controls label:first-child{grid-column:1/-1}.panel{padding:15px}nav span:not(.tag){display:none}.metrics .panel{padding:12px}.intro{margin:20px 0}#decision{align-items:start;flex-direction:column;gap:5px}#decision strong{border:none}.grid{gap:10px}.metrics{gap:8px}nav .tag{font-size:10px}.legend{gap:8px}}
+</style>
+</head>
+<body>
+<header><nav><div class="logo"><i></i><i></i><i></i></div><strong>FirstToken</strong><span> / &nbsp; Inference scheduling lab</span><span class="tag">OFFLINE SIMULATION</span></nav></header>
+<main>
+<div class="row intro"><div><div class="eyebrow" id="source"></div><h1>Who waits for the first token?</h1><p>Replay the same requests in a different order. See who benefits and who pays for it.</p></div>
+<div class="row"><button id="upload">Import CSV</button><input type="file" id="csv" accept=".csv" style="display:none"><button class="primary" id="save">Export replay ↓</button></div></div>
+<div id="error" role="alert"></div>
+<section class="panel">
+<div class="row"><h2>Compare against arrival order</h2><button id="reset">Reset experiment</button></div>
+<div class="tabs" id="tabs"></div>
+<p id="hint" class="sub" style="margin-bottom:15px"></p>
+<div class="controls">
+<label>Length predictor<select id="model"><option value="mlp">Neural network</option><option value="tree">Decision tree</option><option value="constant">Median baseline</option></select></label>
+<label>Workers<select id="workers"><option>1</option><option>2</option><option>4</option><option>6</option><option>8</option><option>12</option><option>16</option></select></label>
+<label>Arrival speed<select id="speed"><option value="0.5">0.5×</option><option value="1">1× original</option><option value="2">2×</option><option value="4">4×</option></select></label>
+<label>First-token goal<select id="target"><option value="250">250 ms</option><option value="500">500 ms</option><option value="1000">1 second</option><option value="2000">2 seconds</option><option value="5000">5 seconds</option></select></label>
+<label>Bypass cap<select id="cap"><option>0</option><option>1</option><option>2</option><option>3</option><option>5</option><option>10</option><option>20</option></select></label>
+</div>
+<details><summary>Server speeds, CSV format and assumptions</summary>
+<div class="row"><label>Input tokens / second<input id="inputRate" type="number" min="1" max="10000000"></label><label>Output tokens / second<input id="outputRate" type="number" min="1" max="10000000"></label></div>
+<p>Each independent worker handles one request until completion. First-token time includes queueing, reading the prompt and producing one token. Only the simulator knows the actual answer length. These speeds are assumptions. There is no batching, cache reuse or network overhead.</p>
+<p>CSV header <code>TIMESTAMP,ContextTokens,GeneratedTokens</code>. Use ascending UTC timestamps like <code>2023-11-16 18:17:03.9799600</code> and positive integer token counts. Up to 25,000 requests, 3 MB. Imported data stays in this tab and uses the original models.</p></details>
+</section>
+<div id="decision" role="status"></div>
+<div id="metrics" class="metrics"></div>
+<div class="grid"><section class="panel"><h2>First-token delay by percentile</h2><p class="sub">At p95, 95% of requests received a first token within the time shown.</p><div class="legend"><span><i style="background:#8593a9"></i>Arrival order</span><span><i style="background:#4645d9"></i>Candidate</span><span><i style="background:#e78b46"></i>Time goal</span></div><div id="chart"></div></section>
+<section class="panel"><h2>Requests on time</h2><p class="sub" style="margin-bottom:18px">Select a row to inspect the trade-off.</p><div id="bars"></div><p id="impact" class="sub"></p></section></div>
+<section class="panel" id="inspect"><div class="row"><h2>Request inspection</h2><select id="sort" aria-label="Sort requests"><option value="loss">Most delayed</option><option value="gain">Most improved</option><option value="passed">Most bypassed</option></select></div><p class="sub">First-token times are measured from each request’s arrival. The export includes every row.</p><div class="scroll"><table><thead><tr><th>Request</th><th>Input</th><th>Output</th><th>Bypasses</th><th>Arrival order</th><th>Candidate</th><th>Change</th></tr></thead><tbody id="inspectRows"></tbody></table></div></section>
+<section class="panel" style="margin-top:15px"><h2>Would you ship this change?</h2><p class="sub">A pass requires more requests on time. Long-prompt p95, overall p99 and completion p95 can each rise by at most 5% versus arrival order. These are project thresholds. A pass covers only this run.</p><div class="scroll"><table id="checks"></table></div><details><summary>Model evaluation and source</summary><div id="modelInfo"></div><p>Source data from Microsoft Azure, Patel et al., <a href="https://github.com/Azure/AzurePublicDataset/blob/master/AzureLLMInferenceDataset2023.md">Splitwise, ISCA 2024</a>. <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. The embedded test partition uses relative timestamps. Provided as is. No endorsement implied.</p></details></section>
+<footer>FirstToken &nbsp; / &nbsp; Simulated latency · Real Azure request sizes and arrival times by default · No inference API calls</footer>
+</main>
+<script>
+/*ENGINE*/
+const MODEL=/*MODELS*/, SAMPLE=/*SAMPLE*/;
+/*APP*/
+</script>
+</body></html>

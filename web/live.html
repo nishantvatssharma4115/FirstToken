@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FirstToken • Live queue (mock)</title>
+<link rel="stylesheet" href="/live.css">
+</head>
+<body>
+<a class="skip" href="#rows-h">Skip to jobs</a>
+<header><nav>
+  <div class="logo"><i></i><i></i><i></i></div><strong>FirstToken</strong><span>Live queue</span>
+  <a class="back" href="/">Offline replay</a>
+  <span class="tag" id="tag">MOCK WORKER</span>
+</nav></header>
+<main>
+  <section class="intro">
+    <div class="eyebrow">LIVE QUEUE · LOCAL · SIMULATED OUTPUT</div>
+    <h1>Watch ten print jobs share one printer.</h1>
+    <p>Each job is a print order; the worker is the single printer. Pick a rule, press Run, and watch who waits and who gets passed. All text is a labelled mock; no model is running.</p>
+  </section>
+
+  <section class="panel controls" aria-label="Run a burst">
+    <div class="modes" id="rules" role="group" aria-label="Scheduling rule">
+      <button type="button" class="mode" data-policy="fifo">Arrival order<small>FIFO</small></button>
+      <button type="button" class="mode" data-policy="short">Shortest prompt<small>can starve big jobs</small></button>
+      <button type="button" class="mode" data-policy="simple">Capped shortest<small>a job is passed at most <b id="capShow">3</b> times</small></button>
+    </div>
+    <div class="row">
+      <label>Pass cap <input id="cap" type="number" min="0" max="1000" value="3" inputmode="numeric"></label>
+      <button type="button" id="run" class="primary">Run 10-job burst</button>
+      <button type="button" id="reset">Reset</button>
+      <span id="conn" class="conn" role="status" aria-live="polite">connecting…</span>
+    </div>
+    <p id="msg" class="msg" role="alert"></p>
+    <p id="announce" class="sr" role="status" aria-live="polite"></p>
+    <p class="note">Keyboard: Tab moves between controls, Enter or Space activates, arrow keys switch rule while a rule button has focus.</p>
+  </section>
+
+  <section class="cards" aria-label="Queue status">
+    <div class="card"><small>Mode in use</small><b id="modeLabel">–</b></div>
+    <div class="card"><small>Waiting</small><b id="nWait">0</b></div>
+    <div class="card"><small>Busy workers</small><b id="nBusy">0 / 1</b></div>
+    <div class="card"><small>Next to start</small><b id="nextUp">–</b></div>
+  </section>
+
+  <section class="panel">
+    <div class="row"><h2 id="rows-h" tabindex="-1">Jobs</h2><small id="runLabel"></small></div>
+    <div class="tablewrap">
+    <table>
+      <thead><tr><th>Start #</th><th>Job</th><th>Prompt size</th><th>State</th><th>Passed</th><th>Waited</th><th>First text</th><th>Total</th><th>Goal</th><th></th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    </div>
+    <p id="empty" class="empty">No jobs yet. Pick a rule and press Run.</p>
+  </section>
+
+  <section class="panel" id="summary" aria-label="Final summary" aria-live="polite">
+    <h2>Summary</h2>
+    <div id="sumBody" class="sum"></div>
+    <p class="note">Ten requests is a small sample: medians only, no percentile claims. A job that finishes without visible text does not count as meeting the first-token goal. Failed and cancelled jobs are counted separately.</p>
+  </section>
+</main>
+<footer><main>Mock data · input sizes are declared · times are monotonic milliseconds from the local gateway.</main></footer>
+<script src="/live.js"></script>
+</body>
+</html>
