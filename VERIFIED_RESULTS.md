@@ -1,0 +1,62 @@
+# Verified results
+
+Only results that were produced by running something, with the command that repeats them. Last full run: 30 December 2026, 07:48 IST, Apple M3, 8 GB, Node 22.18.0. `ops/last-verify.json` holds the machine-readable version.
+
+## One command: `node ops/verify.mjs`
+
+| Check | Result |
+|---|---|
+| Offline page matches its sources | passed |
+| Tests | 276 of 276 passed, none skipped |
+| Original benchmark, recalculated | 60 results in 12 conditions match `results/benchmark.json` |
+| Stored research was made by the current code | passed, 6 experiments |
+| Model files, evaluations and registry | 13 of 13 checks passed |
+| Real server start, ten requests, clean stop | 10 of 10 requests finished |
+
+`node bench.js --gate simple` exits with 1. That is the expected result: the rule passes 9 of its 12 conditions.
+
+The frozen files `engine.js`, `models.json`, `data/code.csv`, `results/benchmark.json` and `FirstToken.html` are byte for byte the same as before this work.
+
+## On another machine
+
+[GitHub](https://github.com/nishantvatssharma4115/FirstToken/actions) runs the tests, the benchmark, the research and model checks, and the smoke test on Linux for every change. It also builds the container, starts it with a read-only disk and no privileges, waits for an answer, and checks that it does not run as root.
+
+Its first run failed, and rightly so: the container's own settings stopped the server from starting. That is fixed.
+
+## Measured with real clocks and a synthetic worker
+
+`node validation/sim-vs-measured.mjs --save`, three workloads of 40 requests, two workers:
+
+| Rule | Measured mean first token | Simulated, calibrated on arrival order | Mean error per request | Same start position |
+|---|---:|---:|---:|---:|
+| Arrival order | 1,149 ms | 1,151 ms | 6 ms | 100% |
+| Shortest prompt | 919 ms | 925 ms | 6 ms | 100% |
+| Shortest prompt, limit 3 | 1,028 ms | 1,024 ms | 25 ms | 97% |
+
+An earlier run on the old queue gave errors of 12, 134 and 10 ms, so expect this to vary between runs.
+
+`node scheduler/bench.mjs`: at 100 waiting requests every rule decides in under 1 microsecond (median). At 10,000 waiting requests it is between 2 and 84 microseconds, depending on the rule.
+
+## Repeated and identical
+
+All six research experiments were run again after the last change to the scheduler. Every number came out the same. Only the time stamps, durations and code fingerprint differ.
+
+## Defects that were demonstrated and fixed
+
+Each has a regression test that was seen to fail on the code before the fix.
+
+| Found by | Defects |
+|---|---|
+| First audit | 10 in the runtime, for example a timed-out request freed its worker while the work was still running, so a limit of 1 allowed 4 |
+| First audit | 2 in the old live page: rows rebuilt on every event, and text that named the wrong inference mode |
+| Integration | The scheduler read remaining tokens as milliseconds. Batching costs were given per request instead of per machine. Worker names were misread by the failure lab |
+| Independent review | 8, for example a large first snapshot disconnected normal listeners, and fair sharing did not charge for work that timed out |
+| First run on GitHub | The container's host setting stopped the server from starting |
+
+## Looked at in a browser
+
+All six pages against the real gateway at 1280 pixels, and at 375 pixels for overflow, small tap targets and missing labels. In the failure lab: crash, slow, hang, overload and cancel. A page that was open while the gateway restarted reconnected by itself.
+
+Not looked at: a screen reader, browsers other than Chromium, and every combination of settings.
+
+What was never verified at all is in [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md).

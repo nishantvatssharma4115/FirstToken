@@ -1,25 +1,13 @@
 # Active backlog
 
-Ranked by engineering value. An item moves to `DEVELOPMENT_LOG.md` when it is integrated and tested.
-
-## In progress
+Open work, most valuable first. Finished work is in [DEVELOPMENT_LOG.md](DEVELOPMENT_LOG.md).
 
 | # | Item | Why it matters |
 |---|---|---|
-| 1 | Slot is freed while the worker is still running (timeout, cancel) | Real concurrency exceeds the configured limit. Reproduced: limit 1, observed 4 |
-| 2 | `/compare` runs beside the live queue on the same worker | Exceeds the limit and contaminates the measurement |
-| 3 | Mock output length depends on the global job id | The same demo gives different results each time |
-| 4 | Interchangeable scheduling policies behind one interface | The same code runs live, in the simulator and in the browser |
-| 5 | Simulator with continuous batching, faults, admission control | Tests whether conclusions survive a realistic server |
-| 6 | Ollama adapter sends the user's prompt, with timeouts and token accounting | Today it sends a fixed placeholder |
-| 7 | Estimator study with an oracle upper bound | Is output length predictable, and would it help? |
-| 8 | Model registry with evaluation, rejection and rollback | A harmful model must be refused with evidence |
-| 9 | New application: overview, live queue, lab, experiments, models, failures | Understand the problem in 60 seconds |
-| 10 | Legacy `/live` page rebuilds its rows on every event | A tap can be lost while rows are replaced |
-
-## Next
-
-- Validate the simulator against timings measured from the real gateway with a synthetic worker.
-- Independent review of the integrated system, then fix what it finds.
-- README, LEARN.md, architecture and interview material, written from verified results only.
-- Recommend a policy from observed workload characteristics, based on the research results.
+| 1 | Run with a real Ollama model | Everything so far uses a synthetic worker or a simulator. `node testing/ollama-validate.mjs --model NAME` is ready. Needs Ollama and a model on the machine |
+| 2 | Refuse requests that can no longer be on time, in the live gateway | The strongest result of the research, from 9% to 87% on time at 125% load, exists only in the simulator |
+| 3 | Choose a better default than a bypass limit of 3 | It protects big requests but gives back almost all of the gain. `aging` and a limit of 32 look better. It needs a stated limit on harm, decided before the comparison |
+| 4 | Measure the speed of a real worker while it serves | `edf`, `wfq` and `srpt` need token speeds. The synthetic worker states them. For Ollama the scheduler uses assumed ones |
+| 5 | Start the compose file with Prometheus and Grafana | Alerts and dashboard were written against the documented metric names and never seen working |
+| 6 | Independent review of what the first one did not reach | Ollama adapter, experiments under load, shutdown, advisor, drift report |
+| 7 | `edf` estimates first tokens about 23 ms too early under batching | Small, and only in the simulator |

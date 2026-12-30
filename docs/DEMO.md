@@ -63,7 +63,7 @@ One burst of the kind "Mixed sizes" holds ten requests. One of 4,000 tokens star
 3. Click **Reset the queue**.
 
 **4:30 to 5:00. What is real.**
-"The research is simulated with assumed speeds. The live queue is real, with a synthetic worker. No real model has been contacted and the container has never been built. One more thing. The simulator had an error that made two ideas look worse than they are. It was found by checking a surprising result. It was fixed, a test was added, everything ran again, and the report says what changed."
+"The research is simulated with assumed speeds. The live queue is real, with a synthetic worker. No real model has been contacted and the container has only run on GitHub's test machine. One more thing. The simulator had an error that made two ideas look worse than they are. It was found by checking a surprising result. It was fixed, a test was added, everything ran again, and the report says what changed."
 
 ## If something goes wrong
 

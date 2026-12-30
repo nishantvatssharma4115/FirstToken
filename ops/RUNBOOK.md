@@ -29,7 +29,7 @@ Stop the server, then copy the file named by `FIRSTTOKEN_HISTORY_FILE` together 
 
 ## Containers
 
-The Containerfile and `ops/compose.yaml` have never been built or run: Docker was not available. Publish ports on 127.0.0.1 only, because the gateway has no login.
+GitHub builds and starts the image for every change. `ops/compose.yaml`, with Prometheus and Grafana, has never been started. Publish ports on 127.0.0.1 only, because the gateway has no login.
 
 ## Metric names the alerts and the dashboard expect
 

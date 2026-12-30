@@ -50,7 +50,7 @@ Square brackets hold 95% intervals. Findings 1 to 8 are simulated with assumed s
 
 8. **When there is more work than capacity, refusing beats reordering.** Dropping requests that can no longer be on time lifts arrival order from 9.2% [7.3, 11.3] to 86.7% [86.0, 87.4] on time. The price is that 13.3% of the requests get no answer.
 
-9. **The simulator ranks the rules like the real server.** The live server ran three small workloads of 40 jobs. Both put the rules in the same order. After calibrating on arrival order only, the average error per request was 12 ms of 1,232 for arrival order, 10 ms of 1,058 with a limit of 3, and 134 ms of 970 for shortest first. In the worst single case, shortest first in one workload, the simulated average was 120 ms too high.
+9. **The simulator ranks the rules like the real server.** The live server ran three small workloads of 40 jobs. Both put the rules in the same order. After calibrating on arrival order only, the average error per request was 6 ms of 1,149 for arrival order, 6 ms of 919 for shortest first, and 25 ms of 1,028 with a limit of 3. The error grows when a near tie is decided differently, because everything after it moves. An earlier run had 134 ms for shortest first.
 
 **A correction worth knowing.** An earlier version of the simulator told the rules how slowly one request writes under batching, not what a token costs the machine. That made prediction and pausing look worse, and waiting credit better, than they are. The author of the simulator found the error, fixed it, added a regression test and ran all six experiments again. Finding 7 uses the corrected results.
 
@@ -91,7 +91,8 @@ The live server, the simulator and the browser load the same scheduler file. A r
 |---|---|
 | **Simulated** | Findings 1 to 8, the policy lab and the research. The machine is assumed to read 12,000 tokens and write 100 tokens per second. Good for comparing rules, not for predicting a real machine |
 | **Measured with a synthetic worker** | The live queue, the stored experiments and finding 9. Queueing, timing, cancelling and failures really happen. The answers are filler text |
-| **Never verified** | No real language model has been contacted. The container has never been built. The workflow in `.github/` has never run on GitHub |
+| **Never verified** | No real language model has been contacted. Prometheus and Grafana have never been connected |
+| **Checked on another machine** | GitHub runs the tests, the frozen benchmark and the model checks on Linux for every change. It also builds the container, starts it and waits for an answer |
 
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) has the full list.
 
@@ -118,7 +119,7 @@ The live server, the simulator and the browser load the same scheduler file. A r
 | `node serve.js --health` | Ask a running server whether it is alive |
 | `node serve.js --smoke` | Start on a free port, run a burst of ten, print the result, stop |
 | `node --test` | Run the tests |
-| `node ops/verify.mjs` | Run every check and print a table |
+| `node ops/verify.mjs` | Run every check and print a table. The last full result is in [VERIFIED_RESULTS.md](VERIFIED_RESULTS.md) |
 | `node bench.js --check` | Recalculate the original study and compare |
 | `node bench.js --gate simple` | Apply the original release rule. Exits with 1, because 3 of 12 conditions fail |
 | `node research/run.mjs`, then `node research/report.mjs` | Repeat the research and write the report |

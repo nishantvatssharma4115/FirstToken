@@ -179,7 +179,7 @@ The 48,000-token KV limit gives almost the same results as no limit, so a server
 
 ### Two related checks
 
-`validation/sim-vs-measured.mjs` ran a live gateway with a *synthetic* worker. Ranking by mean first-token time: measured short < simple < fifo, simulated short < simple < fifo. Mean absolute error after calibration on `fifo`: `fifo` 12 ms of 1232 ms, `short` 134 ms of 970 ms, `simple` 10 ms of 1058 ms.
+`validation/sim-vs-measured.mjs` ran a live gateway with a *synthetic* worker. Ranking by mean first-token time: measured short < simple < fifo, simulated short < simple < fifo. Mean absolute error after calibration on `fifo`: `fifo` 6 ms of 1149 ms, `short` 6 ms of 919 ms, `simple` 25 ms of 1028 ms.
 
 `research/capacity.mjs` asks how many workers each rule needs for 80 / 90 / 95% within one second:
 
@@ -208,4 +208,4 @@ The 48,000-token KV limit gives almost the same results as no limit, so a server
 - **Prediction noise is idealised** (independent, unbiased in the logarithm). Real estimators fail in correlated ways.
 - **Not modelled:** prefix caching, chunked prompt reading, network delay, streaming back-pressure, different models on one worker.
 
-Code fingerprint (sha256 of scheduler, simulator and runner): `f98ae5f7a025e787`. All six experiments share it: yes.
+Code fingerprint (sha256 of scheduler, simulator and runner): `9887a125c3de7c09`. All six experiments share it: yes.

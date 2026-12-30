@@ -8,7 +8,7 @@ Twenty-five questions with short answers you can defend. Say the short answer fi
 A model server can work on only a few requests at once. FirstToken decides which waiting request goes next. It also measures what that choice costs the others. It has twelve rules, a live server, a simulator and a study of when each rule helps.
 
 **2. Isn't this just a simulator?**
-No, but the simulator is where the comparisons come from, and I say so. There is also a live server that really queues, cancels, retries and times jobs, with a synthetic worker. Both load the same scheduler file. I ran the same small workloads through both. They ranked the rules in the same order. After calibrating on arrival order, the average error per request was 12 ms of 1,232 for that rule and 10 ms of 1,058 with a bypass limit. For shortest first it was 134 ms of 970. What I do not have is a run with a real model.
+No, but the simulator is where the comparisons come from, and I say so. There is also a live server that really queues, cancels, retries and times jobs, with a synthetic worker. Both load the same scheduler file. I ran the same small workloads through both. They ranked the rules in the same order. After calibrating on arrival order, the average error per request was 6 ms of 1,149 for that rule, 6 ms of 919 for shortest first and 25 ms of 1,028 with a bypass limit. It varies: in an earlier run one near tie went the other way, and shortest first was 134 ms off. What I do not have is a run with a real model.
 
 **3. Did you write all of this yourself?**
 Answer this one honestly and in your own words. AI coding agents wrote most of the code, ran the experiments and drafted the documents. Say which goals and decisions were yours, and what you read, checked and changed. Then offer to explain any file. Being able to defend the work matters more than having typed it.
@@ -95,6 +95,6 @@ Use only these. Each is backed by a file in the project. The work was done with 
 - Ran 10,596 paired simulations with bootstrap intervals and showed that continuous batching shrinks the benefit of output-length prediction from 1,131 to 90 ms on chat-like workloads.
 - Evaluated output-length estimators with chronological splits and leakage-safe features. A gate with limits set in advance refused five challengers, including one with a lower error.
 - Implemented a live gateway without npm dependencies: server-sent events, SQLite storage, retries only before visible output, circuit breakers, and worker slots held until work has stopped.
-- Validated the simulator against the live gateway with a synthetic worker. Both ranked three policies in the same order, with a mean error of 10 to 134 ms per request after calibration.
+- Validated the simulator against the live gateway with a synthetic worker. Both ranked three policies in the same order, with a mean error of 6 to 25 ms per request after calibration (up to 134 ms in an earlier run).
 
 Do not add claims about real models, GPUs, users or production. None of those exist yet.

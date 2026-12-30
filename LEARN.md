@@ -12,7 +12,7 @@ Read the chapters in order the first time, because later chapters use words from
 |---|---|---|
 | Simulated | A program calculates when each request would start and finish, using assumed speeds. Nobody really waits. | How rules compare when everything else is equal |
 | Measured with a synthetic worker | The server really receives requests, really queues them and reads a real clock. The worker is a stand-in that waits for a planned time and returns text marked as mock. | Whether the queue, the limits and the failure handling behave as designed |
-| Not verified | No real language model has ever been contacted. The container has never been built. | Nothing yet |
+| Not verified | No real language model has ever been contacted. The container has only been built and started by GitHub's test machine. | Nothing yet |
 
 Commands in this guide run from the project folder with Node 22. They need no installation.
 
@@ -500,7 +500,7 @@ If you compare twenty models on the test rows and keep the best, you have used t
 | Live server with the synthetic worker | Whether queueing, limits, cancelling and failures work with real clocks | How long a real model takes |
 | Live server with Ollama | Real model times, if somebody runs it | Nothing yet. Nobody has run it |
 
-**How far apart are they?** `validation/sim-vs-measured.mjs` runs the same small workloads through the live server and through the simulator. Both put the three rules in the same order. After adjusting the simulator to the arrival-order run, the average error per request was 12 ms of 1,232 for that rule. For shortest first it was 134 ms of 970, because a tiny difference in timing can change who goes next, and then everything after it moves.
+**How far apart are they?** `validation/sim-vs-measured.mjs` runs the same small workloads through the live server and through the simulator. Both put the three rules in the same order. After adjusting the simulator to the arrival-order run, the average error per request was 6 ms of 1,149 for that rule and 6 ms of 919 for shortest first. With a limit of 3 it was 25 ms of 1,028, because a tiny difference in timing can change who goes next, and then everything after it moves. In an earlier run that happened to shortest first, and its error was 134 ms.
 
 **Where it lives.** `engine.js` is the first simulator. `sim/index.mjs` is the second and more detailed one. `mock-worker.js` is the synthetic worker.
 

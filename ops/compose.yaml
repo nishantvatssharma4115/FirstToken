@@ -1,4 +1,4 @@
-# UNBUILT: written without Docker. App only:   docker compose -f ops/compose.yaml up --build
+# NEVER STARTED: GitHub builds and runs the image in Containerfile, but not this file. App only:   docker compose -f ops/compose.yaml up --build
 # With Prometheus and Grafana:                 docker compose -f ops/compose.yaml --profile monitoring up --build
 services:
   firsttoken:

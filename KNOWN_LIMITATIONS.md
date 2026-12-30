@@ -5,8 +5,7 @@ What this project does not do, has not checked, or cannot claim.
 ## Never verified
 
 - **No real language model has been contacted.** Ollama is not installed on the development machine. The adapter is tested over real sockets against a synthetic server that speaks the same streaming format. To check it with a real model, run `node testing/ollama-validate.mjs --model NAME`.
-- **The containers have never been built or run.** Docker is not installed on the development machine. Only static checks were possible, for example that every copied file exists.
-- **The CI workflow has never run on GitHub.** Its commands pass locally.
+- **The container has only run on GitHub's test machine**, which builds it, starts it and asks for its health. Nobody has used it for longer. `ops/compose.yaml` has never been started.
 - **Prometheus and Grafana have never scraped or displayed this service.** The metrics text format is covered by tests.
 
 ## Limits of the evidence
@@ -21,5 +20,6 @@ What this project does not do, has not checked, or cannot claim.
 - **One process, one machine.** The queue lives in memory. A restart loses waiting requests, though stored experiments survive.
 - **No preemption of a live request.** Neither the synthetic worker nor Ollama can pause a generation and continue it later, so preemptive scheduling exists only in the simulator, and the gateway refuses it.
 - **A model server with its own queue can undo the chosen order.** If Ollama accepts fewer requests at a time than the gateway sends, it queues the rest itself, out of sight of the scheduler.
+- **Fair sharing between tenants needs to know the worker's speed.** The synthetic worker states it. For Ollama it is unknown, so a request that fails is charged for the text it produced, not for the time it held the model.
 - **A bypass limit is not a time limit.** It bounds how often a request is overtaken, not how long it waits.
 - **No user accounts or encryption.** The gateway listens on this computer only by default and is not built to be exposed to a network.

@@ -1,4 +1,4 @@
-// One command that checks the whole project:   node ops/verify.mjs   [--only build,tests,benchmark,artifacts,smoke]
+// One command that checks the whole project:   node ops/verify.mjs   [--only build,tests,benchmark,research,artifacts,smoke]
 // Prints a table and writes ops/last-verify.json. Exit code 0: every step passed. 1: something failed. 2: nothing failed,
 // but a step or a test did not run, which is never reported as passed. With --only the file is not written and the exit
 // code covers the chosen steps.
@@ -62,6 +62,11 @@ async function benchmarkStep() {
   const runs = JSON.parse(fs.readFileSync(path.join(ROOT, 'results/benchmark.json'))).runs, results = runs.reduce((n, x) => n + Object.keys(x.metrics).length, 0);
   return {status: 'passed', detail: `${results} results in ${runs.length} conditions match the reference`, counts: {results, conditions: runs.length}};
 }
+// The stored experiments carry a fingerprint of the code that made them, so old numbers cannot pass for current ones.
+async function researchStep() {
+  const r = await node(['research/run.mjs', '--check-fresh']);
+  return r.code ? failed('stored results were made by other code; run node research/run.mjs', r.out) : {status: 'passed', detail: 'stored experiments were made by the current code'};
+}
 async function artifactStep() {
   const r = await node(['mlops/cli.mjs', 'verify', '--json']);
   let v;
@@ -110,7 +115,7 @@ async function smokeStep() {
   } catch (e) { return failed(e.message, log); } finally { if (!exit) child.kill('SIGKILL'); }
 }
 
-const STEPS = {build: buildStep, tests: testStep, benchmark: benchmarkStep, artifacts: artifactStep, smoke: smokeStep};
+const STEPS = {build: buildStep, tests: testStep, benchmark: benchmarkStep, research: researchStep, artifacts: artifactStep, smoke: smokeStep};
 export function overall(steps) {
   if (steps.some(s => s.status === 'failed')) return 'failed';
   return steps.every(s => s.status === 'passed') && steps.length ? 'passed' : 'incomplete';

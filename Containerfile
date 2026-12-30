@@ -1,4 +1,4 @@
-# UNBUILT: written on a machine without Docker. The file list is checked by test/ops-verify.test.mjs; the image is not.
+# GitHub builds and starts this image for every change (.github/workflows/replay.yml). test/ops-verify.test.mjs runs the same files without Docker.
 #   docker build -f Containerfile -t firsttoken .
 #   docker run --rm --read-only --cap-drop ALL --security-opt no-new-privileges -p 127.0.0.1:8787:8787 firsttoken
 # Keep the 127.0.0.1 in -p. The gateway has no login, and without it the port is open to the whole network.

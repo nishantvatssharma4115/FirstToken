@@ -24,6 +24,8 @@ jobs:
         run: node --test
       - name: Benchmark reference
         run: node bench.js --check
+      - name: Research results were made by this code
+        run: node research/run.mjs --check-fresh
       - name: Model artifacts and registry
         run: node mlops/cli.mjs verify
       - name: Smoke test

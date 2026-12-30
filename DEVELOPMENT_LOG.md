@@ -16,3 +16,10 @@ Times are IST.
 - **07:29** Gateway v1 landed: twelve policies, slots that stay reserved until work really stops, exclusive comparisons, retries before first text only, circuit breaker, SQLite experiments, metrics. All ten defect tests fail on the baseline.
 - **07:30** All six pages checked against the real gateway at 1280 px, and all six at 375 px for overflow, tap target size and missing labels.
 - **07:31** Research correction: in batching mode the scheduler was told how fast one request writes instead of what it costs the machine. Fixed with a regression test, all six experiments re-run, three findings revised, two of them less flattering.
+- **07:36** The gateway serves the registry's champion, with a constant as the fallback, and supports idempotency keys. README, interview guide and demo scripts written from the result files.
+- **07:38** The container list missed three things the server needs. A new test copies exactly what the image would hold into an empty folder, starts the server there and loads every page module.
+- **07:39** The failure lab called the only worker "w11" and reported every worker event as "back on the live queue", because it expected numbers and the gateway sends names. The wording is now one module, tested with events from the real queue.
+- **07:42** Published on GitHub. The first run there passed all tests and built the container, which then did not start: its host setting had a port in it. Fixed. The file-set test now uses the image's own settings. The second run passed.
+- **07:45** Fixed the eight defects found by the independent review, with seven regression tests.
+- **07:47** Ran the research again after the scheduler change: identical numbers. Compared the simulator with the live server again on the new queue.
+- **07:48** Full verification: 6 of 6 checks, 276 of 276 tests.
