@@ -6,7 +6,8 @@ import {serverNow} from '../lib/live.mjs';
 export const jobName = id => { const m = /(\d+)$/.exec(id || ''); return m ? 'No. ' + Number(m[1]) : String(id); };
 export const STATE = {queued: 'waiting', running: 'reading the prompt', streaming: 'writing the answer', done: 'finished', failed: 'failed', cancelled: 'cancelled'};
 const STEP = {queued: 'Joined the queue', running: 'A worker started reading it', streaming: 'First word appeared', done: 'Finished', failed: 'Failed', cancelled: 'Cancelled'};
-const ERRORS = {timeout: 'It took longer than the time limit.', worker_error: 'The worker stopped with an error.', aborted: 'The work was stopped.'};
+const ERRORS = {timeout: 'It took longer than the time limit.', worker_error: 'The worker stopped with an error.', aborted: 'The work was stopped.',
+  too_late: 'It could no longer be on time, so its turn went to another request.'};
 const over = j => ['done', 'failed', 'cancelled'].includes(j.state);
 
 export function openInspector({api, id, onCancel, onClose}) {

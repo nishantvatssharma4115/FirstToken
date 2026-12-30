@@ -1,13 +1,13 @@
 # Verified results
 
-Only results that were produced by running something, with the command that repeats them. Last full run: 30 December 2026, 07:48 IST, Apple M3, 8 GB, Node 22.18.0. `ops/last-verify.json` holds the machine-readable version.
+Only results that were produced by running something, with the command that repeats them. Last full run: 30 December 2026, 07:55 IST, Apple M3, 8 GB, Node 22.18.0. `ops/last-verify.json` holds the machine-readable version.
 
 ## One command: `node ops/verify.mjs`
 
 | Check | Result |
 |---|---|
 | Offline page matches its sources | passed |
-| Tests | 276 of 276 passed, none skipped |
+| Tests | 280 of 280 passed, none skipped |
 | Original benchmark, recalculated | 60 results in 12 conditions match `results/benchmark.json` |
 | Stored research was made by the current code | passed, 6 experiments |
 | Model files, evaluations and registry | 13 of 13 checks passed |
@@ -34,6 +34,17 @@ Its first run failed, and rightly so: the container's own settings stopped the s
 | Shortest prompt, limit 3 | 1,028 ms | 1,024 ms | 25 ms | 97% |
 
 An earlier run on the old queue gave errors of 12, 134 and 10 ms, so expect this to vary between runs.
+
+`node validation/drop-late.mjs --save`, five workloads of 200 requests at 125% load, everybody wants a first token within one second. A refused request counts as not on time:
+
+| Rule | Late requests | On time | Lowest to highest run | Simulated | Big prompts on time | Refused |
+|---|---|---:|---:|---:|---:|---:|
+| Arrival order | served anyway | 13.5% | 7.5% to 19% | 13.8% | 6.9% | 0% |
+| Arrival order | refused | 83.8% | 77% to 90% | 83.8% | 40.4% | 16.2% |
+| Shortest prompt | served anyway | 72.2% | 66% to 79% | 71.9% | 11.2% | 0% |
+| Shortest prompt | refused | 80.4% | 74% to 86% | 80.3% | 41.6% | 19.6% |
+| Shortest prompt, limit 3 | served anyway | 20.6% | 14% to 28.5% | 21.1% | 5.5% | 0% |
+| Shortest prompt, limit 3 | refused | 81.4% | 75.5% to 86.5% | 81.8% | 39.3% | 18.6% |
 
 `node scheduler/bench.mjs`: at 100 waiting requests every rule decides in under 1 microsecond (median). At 10,000 waiting requests it is between 2 and 84 microseconds, depending on the rule.
 

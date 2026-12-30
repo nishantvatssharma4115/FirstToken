@@ -102,8 +102,8 @@ A worker that does not know it leaves `rates` undefined, and the scheduler's def
 | `GET /v1/jobs/:id`, `DELETE /v1/jobs/:id` | Job; cancel |
 | `GET /v1/jobs/:id/stream` | server-sent events `text {i, text}`, `usage {...}`, `end {state}`. Text is held in memory only, never stored |
 | `GET /v1/explain` | `Scheduler.explain` for the live queue |
-| `POST /v1/config` | `{policy, params, workers, maxQueue, timeoutMs}`; 409 unless idle |
-| `POST /v1/reset`, `POST /v1/demo/burst` | burst body `{policy, params, scenario}`; scenario `mixed` (default), `long-first`, `tenants`, `deadlines` |
+| `POST /v1/config` | `{policy, params, workers, maxQueue, timeoutMs, dropLate}`; 409 unless idle. `dropLate: true` refuses a request with a deadline that can no longer be met: state `failed`, error `too_late` |
+| `POST /v1/reset`, `POST /v1/demo/burst` | burst body `{policy, params, scenario, dropLate}`; scenario `mixed` (default), `long-first`, `tenants`, `deadlines` |
 | `POST /v1/faults` | mock only: `{kind: 'crash'\|'slow'\|'hang', count}` affects the next `count` dispatches |
 | `POST /v1/experiments` | `{policies, seed, count, params, metric, label}`; runs live comparison, stores it, returns Experiment; 409 while live work or another comparison is running |
 | `GET /v1/experiments`, `GET\|DELETE /v1/experiments/:id` | list `{experiments}`; one; delete |
@@ -121,7 +121,7 @@ A body with a field that a v1 route does not know is refused with 400, so a miss
 Job = {id, state, mock, inputTokens, sizeSource, tenant, priority, deadlineMs, model, bypassed, startOrder, worker,
   arrivedAt, dispatchedAt, waitMs, firstPacketMs, firstTextMs, totalMs, tpotMs, outputTokens, visibleChunks, attempts,
   metFirstTokenGoal, error, lifecycle: [{state, t}]}
-state: queued -> running -> streaming -> done | failed | cancelled   (queued -> cancelled is legal; retry returns to queued)
+state: queued -> running -> streaming -> done | failed | cancelled   (queued -> cancelled is legal; retry returns to queued; queued -> failed only with dropLate, error too_late)
 
 Snapshot = {mode, mock, modelId, config: {policy, policyLabel, params, cap, workers, maxQueue, timeoutMs}, now, lastSeq,
   nextId, queued: [Job], running: [Job], jobs: [Job], workers: [{id, state, jobId, busyMs, completed, failed, stuck, breaker}], summary,

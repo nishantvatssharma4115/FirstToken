@@ -21,5 +21,6 @@ What this project does not do, has not checked, or cannot claim.
 - **No preemption of a live request.** Neither the synthetic worker nor Ollama can pause a generation and continue it later, so preemptive scheduling exists only in the simulator, and the gateway refuses it.
 - **A model server with its own queue can undo the chosen order.** If Ollama accepts fewer requests at a time than the gateway sends, it queues the rest itself, out of sight of the scheduler.
 - **Fair sharing between tenants needs to know the worker's speed.** The synthetic worker states it. For Ollama it is unknown, so a request that fails is charged for the text it produced, not for the time it held the model.
+- **Refusing late requests needs a deadline and a known speed.** Only requests that state a deadline can be refused. For Ollama the speed is unknown, so a request is refused only once its deadline has passed.
 - **A bypass limit is not a time limit.** It bounds how often a request is overtaken, not how long it waits.
 - **No user accounts or encryption.** The gateway listens on this computer only by default and is not built to be exposed to a network.

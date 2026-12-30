@@ -582,6 +582,12 @@ A **circuit breaker** stops sending work to a worker that keeps failing. After a
 
 **Backpressure** means refusing new work when there is already too much. Here the queue has a maximum length. A request beyond it gets the answer 429, "queue full", at once. Check the effect: if 64 jobs may wait and each takes one second on one worker, the last waits about 64 seconds. A limit on the queue is really a limit on the wait.
 
+**Refusing who is already too late.** Think of a bakery where people give up after ten minutes. More people come than the baker can serve, so the line has grown to twelve minutes. In strict order, everybody reaches the counter two minutes too late. The baker works all day and nobody is served in time. Now the baker skips whoever has waited too long. The next person has waited nine minutes and is served in time, and so is the one after.
+
+The live queue can do this with the setting `dropLate`. When a worker becomes free, the queue looks at the next request and asks: if it started now, could its first token still arrive before its deadline? If not, the request is refused with the error `too_late`, and the queue looks at the next one. With the real queue, a synthetic worker and a quarter more work than the workers could do, 14 of 100 requests were on time when everybody was answered. When late ones were refused, 84 of 100 were on time. `validation/drop-late.mjs` repeats this.
+
+The price is real. 16 of 100 got no answer at all, and 60 of 100 big requests still missed their deadline. That is why the setting is off by default. Only the owner of a service can decide that no answer is better than a late one.
+
 ### Idempotency
 
 **An everyday picture.** Pressing the lift button twice does not call two lifts.

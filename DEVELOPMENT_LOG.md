@@ -23,3 +23,4 @@ Times are IST.
 - **07:45** Fixed the eight defects found by the independent review, with seven regression tests.
 - **07:47** Ran the research again after the scheduler change: identical numbers. Compared the simulator with the live server again on the new queue.
 - **07:48** Full verification: 6 of 6 checks, 276 of 276 tests.
+- **07:54** The live gateway can refuse requests that can no longer be on time (`dropLate`, off by default). Measured on the real queue with a synthetic worker at 125% load: arrival order 14% to 84% on time, simulated 84%. Two runs gave the same picture. Requests that were picked but never started no longer count against their tenant.

@@ -31,4 +31,5 @@
   .lb-row .lb-passed::before { content: "passed by "; }
   .lb-lane { grid-template: "who what btn" auto "slot time btn" auto / 84px minmax(0, 1fr) auto; padding: 6px 0; } .lb-lane b { grid-area: who; } .lb-lane > span:nth-child(2) { grid-area: slot; } .lb-lane .lb-what { grid-area: what; } .lb-lane .lb-time { grid-area: time; } .lb-lane .lb-size { display: none; } .lb-lane .lb-btn { grid-area: btn; } .lb-lane .lb-name { min-height: 32px; }
 }
+.live-check { display: flex; gap: var(--s2); align-items: flex-start; cursor: pointer; } .live-check input { margin-top: 3px; flex: none; } .live-check > span, .live-check span span { display: block; }
 .live-advice { border-top: 1px solid var(--rule); } .live-advice:empty { display: none; }

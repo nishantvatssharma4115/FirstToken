@@ -25,7 +25,7 @@ Open http://127.0.0.1:8787/app/. The server listens on this computer only. The a
 
 ## Main findings
 
-Square brackets hold 95% intervals. Findings 1 to 8 are simulated with assumed speeds. Finding 9 uses real clocks and a synthetic worker.
+Square brackets hold 95% intervals. Findings 1 to 8 are simulated with assumed speeds. Finding 9 and the second half of finding 8 use real clocks and a synthetic worker.
 
 1. **Bursts cause the waiting, not the average load.** In the last 1,764 requests of the recorded traffic, four workers are busy only 18% of the time on average. Still, arrival order gives just 53% of the requests a first token within one second. The reason is timing: 83% of the seconds have no arrival at all, and the busiest second has 38.
 
@@ -48,13 +48,13 @@ Square brackets hold 95% intervals. Findings 1 to 8 are simulated with assumed s
 
 7. **Continuous batching changes the advice.** Real servers work on several requests at once. In the simulator, ordering by predicted work then loses most of its advantage over prompt length: 90 ms [56, 132] faster on average for chat-like requests, against 1,131 ms [876, 1,407] with one request per worker. Pausing a running request usually does not pay either, because the paused work must be read again. On chat-like requests it makes the average completion 2.7 seconds [2.1, 3.4] slower than arrival order.
 
-8. **When there is more work than capacity, refusing beats reordering.** Dropping requests that can no longer be on time lifts arrival order from 9.2% [7.3, 11.3] to 86.7% [86.0, 87.4] on time. The price is that 13.3% of the requests get no answer.
+8. **When there is more work than capacity, refusing beats reordering.** Dropping requests that can no longer be on time lifts arrival order from 9.2% [7.3, 11.3] to 86.7% [86.0, 87.4] on time. The price is that 13.3% of the requests get no answer. The live server can do this too, and there it was measured with real clocks: at 125% load arrival order went from 14% to 84% on time (77% to 90% over five runs), and the simulator had calculated 84%. Even big requests did better, 7% to 40%. It is off unless you ask for it, and it only touches requests that state a deadline.
 
 9. **The simulator ranks the rules like the real server.** The live server ran three small workloads of 40 jobs. Both put the rules in the same order. After calibrating on arrival order only, the average error per request was 6 ms of 1,149 for arrival order, 6 ms of 919 for shortest first, and 25 ms of 1,028 with a limit of 3. The error grows when a near tie is decided differently, because everything after it moves. An earlier run had 134 ms for shortest first.
 
 **A correction worth knowing.** An earlier version of the simulator told the rules how slowly one request writes under batching, not what a token costs the machine. That made prediction and pausing look worse, and waiting credit better, than they are. The author of the simulator found the error, fixed it, added a regression test and ran all six experiments again. Finding 7 uses the corrected results.
 
-Sources: `results/benchmark.json` and `data/code.csv` (1, 2), `research/results/capacity.json` (3), `research/REPORT.md` and its data (4, 7, 8), `ml/REPORT.md` (5), `mlops/registry.json` (6), `research/results/sim-vs-measured.json` (9).
+Sources: `results/benchmark.json` and `data/code.csv` (1, 2), `research/results/capacity.json` (3), `research/REPORT.md` and its data (4, 7, 8), `ml/REPORT.md` (5), `mlops/registry.json` (6), `research/results/drop-late.json` (8, measured), `research/results/sim-vs-measured.json` (9).
 
 ## How it fits together
 
@@ -126,6 +126,7 @@ The live server, the simulator and the browser load the same scheduler file. A r
 | `node research/run.mjs --check-fresh` | Check that the stored results still match the code |
 | `node research/capacity.mjs` | Repeat finding 3 |
 | `node validation/sim-vs-measured.mjs` | Repeat finding 9. Takes about 45 seconds |
+| `node validation/drop-late.mjs` | Repeat the measured half of finding 8. Takes about 45 seconds |
 | `node mlops/cli.mjs list` | Show the models. Run it without a command for help |
 | `node build.js` | Build `FirstToken.html`, the original offline page |
 | `node cap-sweep.js` | Compare bypass limits on the validation rows |

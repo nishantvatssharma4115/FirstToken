@@ -40,7 +40,7 @@ The score is the work minus a tenth of the waiting time. A request with 1.5 seco
 Because requests come in bursts. In the test rows, 83% of the seconds have no arrival, and one second has 38. Four workers are idle most of the time and overloaded for short moments. Averages hide that, so always ask about the peaks.
 
 **12. What happens when there is more work than capacity?**
-No order can save it. Refusing requests that are already too late raised arrival order from 9% to 87% on time in the simulation. The price is that 13% got no answer. A quick refusal is better than a late answer that nobody waits for.
+No order can save it. Refusing requests that are already too late raised arrival order from 9% to 87% on time in the simulation. The price is that 13% got no answer. I then built it into the live queue and measured it with real clocks and a synthetic worker: 14% to 84%, and the simulator had calculated 84% for those requests. A quick refusal is better than a late answer that nobody waits for.
 
 ## Prediction
 

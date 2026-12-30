@@ -1,7 +1,7 @@
 'use strict';
 // The states a job may be in and the only moves between them. An illegal move is a bug in the queue, so it throws.
 const NEXT = {
-  queued: ['running', 'cancelled'],
+  queued: ['running', 'cancelled', 'failed'],
   running: ['streaming', 'done', 'failed', 'cancelled', 'queued'], // back to queued: a retry, before any text was sent
   streaming: ['done', 'failed', 'cancelled'],                      // never back: a retry would repeat visible text
   done: [], failed: [], cancelled: [],

@@ -22,6 +22,7 @@ export function describeEvent(d) {
     return result(`${workerName(d.worker)} is ${WORKER_STATES[d.state] ?? d.state}`, d.state === 'open');
   }
   if (type === 'fault') return result(d.applied || id !== undefined ? `Request ${id} was hit by the fault: ${d.kind}` : `Fault armed: ${d.kind}${d.count > 1 ? `, ${d.count} times` : ''}`);
+  if (type === 'job_error' && d.error === 'too_late') return result(`Request ${id} was refused, because it could no longer be on time`);
   const on = type === 'dispatch' && d.worker ? ` on ${workerName(d.worker).toLowerCase()}` : '';
   return result(`Request ${id} ${WORDS[type] ?? type}${on}${['job_error', 'retry'].includes(type) ? reasonOf(d) : ''}`, type === 'job_error');
 }

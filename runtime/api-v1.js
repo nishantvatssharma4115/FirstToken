@@ -52,9 +52,9 @@ function createApi({queue, worker, streams, metrics, experiments, burst, liveRea
       const off = streams.follow(id, (type, data) => { out.write(type, data, type === 'text' ? data.i : undefined); if (type === 'end') { done = true; out.end(); } });
       if (!done) out.onClose(off);
     }],
-    ['POST', '/v1/config', async ({req, res}) => send(res, 200, queue.configure(only(await readJson(req), ['policy', 'params', 'workers', 'maxQueue', 'timeoutMs'])))],
+    ['POST', '/v1/config', async ({req, res}) => send(res, 200, queue.configure(only(await readJson(req), ['policy', 'params', 'workers', 'maxQueue', 'timeoutMs', 'dropLate'])))],
     ['POST', '/v1/reset', ({res}) => { worker.clearFaults?.(); queue.reset(); send(res, 200, state()); }],
-    ['POST', '/v1/demo/burst', async ({req, res}) => send(res, 202, burst(only(await readJson(req), ['policy', 'params', 'scenario'])))],
+    ['POST', '/v1/demo/burst', async ({req, res}) => send(res, 202, burst(only(await readJson(req), ['policy', 'params', 'scenario', 'dropLate'])))],
     ['POST', '/v1/faults', async ({req, res}) => {
       const b = only(await readJson(req), ['kind', 'count', 'factor', 'afterChunks', 'stopMs']);
       if (!worker.injectFault) throw new HttpError(409, 'not_mock', 'faults can only be injected into the mock worker');

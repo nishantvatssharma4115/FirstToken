@@ -37,7 +37,7 @@ function buildScheduler({policy, params, workers}, rates) {
 // `cap` is the older name for params.cap. It is kept in step so that both APIs describe the same setting.
 function validateConfig(c) {
   const out = {policy: 'fifo', cap: 3, maxQueue: 64, workers: 1, timeoutMs: 30000, maxEvents: 500, maxDone: 200, maxRetries: 0,
-    retryBaseMs: 200, stopGraceMs: 5000, breakerThreshold: 0, breakerCooldownMs: 5000, ...c};
+    retryBaseMs: 200, stopGraceMs: 5000, breakerThreshold: 0, breakerCooldownMs: 5000, dropLate: false, ...c};
   checkPolicy(out.policy);
   if (out.params !== undefined && !plain(out.params)) throw new HttpError(400, 'invalid_params', 'params must be an object');
   out.params = {...out.params};
@@ -53,6 +53,7 @@ function validateConfig(c) {
   int(out.stopGraceMs, 'stopGraceMs', 1, LIMITS.maxTimeoutMs);
   int(out.breakerThreshold, 'breakerThreshold', 0, 1000); // 0: no breaker. The gateway turns it on
   int(out.breakerCooldownMs, 'breakerCooldownMs', 1, LIMITS.maxTimeoutMs);
+  if (typeof out.dropLate !== 'boolean') throw new HttpError(400, 'invalid_dropLate', 'dropLate must be true or false');
   out.params = buildScheduler(out).params ?? out.params; // defaults filled in, bad values refused
   return out;
 }
@@ -165,7 +166,7 @@ function createQueue(opts = {}) {
   }
   // What a request used that did not finish. A worker that states its speed can be charged for time. Otherwise count the text so
   // far, in the same nominal units as a finished request.
-  const used = j => worker.rates ? {usedMs: clock() - j.dispatchedAt} : {outputTokens: j.visibleChunks ?? 0};
+  const used = j => j.dispatchedAt === null ? {usedMs: 0} : worker.rates ? {usedMs: clock() - j.dispatchedAt} : {outputTokens: j.visibleChunks ?? 0};
   function finish(j, state, error) {
     if (j.finished) return;
     j.finished = true; j.error = error ?? null; j.prompt = null; ended.add(j);
@@ -177,7 +178,7 @@ function createQueue(opts = {}) {
     const natural = state === 'done' && Number.isInteger(j.outputTokens) && !(j.maxTokens !== null && j.outputTokens >= j.maxTokens);
     advise(e => natural ? e.finish(j.id, clock(), j.outputTokens) : e.drop(j.id));
     if (state === 'done') sched.onComplete(j.ticket, clock(), {outputTokens: j.outputTokens ?? j.visibleChunks});
-    else if (j.dispatchedAt !== null) sched.onComplete(j.ticket, clock(), used(j));
+    else sched.onComplete(j.ticket, clock(), used(j)); // also when it was picked but never started, so that nothing is charged
     const base = {id: j.id, totalMs: j.totalMs, bypassed: j.ticket.passed};
     if (state === 'done') emit('completion', {...base, firstTextMs: j.firstTextMs, visibleChunks: j.visibleChunks, outputTokens: j.outputTokens});
     else if (state === 'cancelled') emit('cancellation', {...base, wasRunning: j.dispatchedAt !== null});
@@ -258,10 +259,17 @@ function createQueue(opts = {}) {
     if (before && after) for (const kind of Object.keys(after)) if (after[kind] > before[kind]) { j.fault = kind; emit('fault', {id: j.id, worker: slot.id, kind, applied: true}); }
   }
 
+  // With dropLate on, a request whose first text could not arrive by its deadline even if it started now gives its turn to one that
+  // still can. Requests without a deadline are never refused. If the worker's speed is unknown, only a deadline that has passed counts.
+  function tooLate(j) {
+    if (!cfg.dropLate || j.deadlineMs === null) return false;
+    const soonest = worker.rates ? 1000 * (j.inputTokens / worker.rates.inputRate + 1 / worker.rates.outputRate) : 0;
+    return clock() + soonest > j.arrivedAt + j.deadlineMs;
+  }
   function pump() {
     if (held || closed) return;
     const take = () => jobs.get(sched.pop(clock()).id);
-    for (let slot; (chosen.length || sched.size) && (slot = freeSlot());) start(chosen.shift() ?? take(), slot);
+    for (let slot; (chosen.length || sched.size) && (slot = freeSlot());) { const j = chosen.shift() ?? take(); if (tooLate(j)) finish(j, 'failed', 'too_late'); else start(j, slot); }
     // The rule decides at the moment a slot is given up, as it always has. Only the worker call waits for the old one.
     while (sched.size && chosen.length < slots.vacating) chosen.push(take());
     armWake();
@@ -314,11 +322,11 @@ function createQueue(opts = {}) {
 
   const idle = () => !waitingCount() && !chosen.length && !running.size;
   const publicConfig = () => ({policy: cfg.policy, policyLabel: POLICIES[cfg.policy], params: {...cfg.params}, cap: cfg.cap,
-    maxQueue: cfg.maxQueue, workers: cfg.workers, timeoutMs: cfg.timeoutMs});
+    maxQueue: cfg.maxQueue, workers: cfg.workers, timeoutMs: cfg.timeoutMs, dropLate: cfg.dropLate});
   // What the settings would become. Changes nothing, so a caller can check before wiping a run.
   function checkConfigure(patch) {
     if (held) throw new HttpError(409, 'compare_running', 'a comparison is running; try again when it has finished');
-    for (const k of Object.keys(patch)) if (!['policy', 'params', 'cap', 'maxQueue', 'workers', 'timeoutMs'].includes(k)) throw new HttpError(400, 'invalid_setting', 'unknown setting ' + k.slice(0, 40));
+    for (const k of Object.keys(patch)) if (!['policy', 'params', 'cap', 'maxQueue', 'workers', 'timeoutMs', 'dropLate'].includes(k)) throw new HttpError(400, 'invalid_setting', 'unknown setting ' + k.slice(0, 40));
     const next = mergeConfig(cfg, patch);
     if (slots.active > next.workers) throw new HttpError(409, 'busy', 'a stopped call is still finishing; try again in a moment');
     return next;

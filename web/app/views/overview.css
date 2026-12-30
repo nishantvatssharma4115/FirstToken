@@ -56,7 +56,7 @@
 .key i { width: 22px; height: 12px; } .key .p-wait { height: 7px; }
 
 .found-wait { height: 160px; }
-.found-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s6) clamp(24px, 4vw, 56px); } .found-list article { display: grid; gap: var(--s3); align-content: start; border-top: 2px solid var(--rule-strong); padding-top: var(--s3); }
+.found-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s6) clamp(24px, 4vw, 56px); } .found-list article { display: grid; gap: var(--s3); align-content: start; border-top: 2px solid var(--rule-strong); padding-top: var(--s3); }
 .found-nums { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3); } .found-nums .big { display: block; font-size: clamp(2rem, 1.2rem + 1.7vw, 2.75rem); } .found-src { max-width: 90ch; }
 .truth { border-top: 2px solid var(--rule-strong); }
 .truth-row { display: grid; grid-template-columns: 170px minmax(0, 1fr) minmax(0, 1.7fr); gap: var(--s2) var(--s5); padding: var(--s4) 0; border-bottom: 1px solid var(--rule); align-items: start; } .truth-row .src { justify-self: start; }
