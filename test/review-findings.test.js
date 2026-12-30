@@ -101,3 +101,21 @@ test('an interval that ends exactly at an answer length includes it', () => {
     assert.deepEqual([p50, low, high], [7, 7, 7]);
   }
 });
+
+// Seen once on GitHub's test machine: the queue stood still for good after its only worker had rested.
+test('the queue wakes up even if a breaker finishes its rest between two looks at the clock', async () => {
+  const stuck = [];
+  await Promise.all(Array.from({length: 16}, (_, k) => 10 + k).map(async step => {
+    let fail = true, calls = 0, t = 0;
+    const worker = {mock: true, async run(job, ctx) { calls++; if (fail) throw new Error('down'); ctx.text('ok'); }};
+    // This clock moves only when it is read. So in about half of these runs the rest ends exactly between the two looks.
+    const q = createQueue({worker, now: () => (t += step / 1000), breakerThreshold: 3, breakerCooldownMs: 1, maxQueue: 20});
+    for (let n = 0; n < 6; n++) q.submit({inputTokens: 1});
+    await until(() => calls === 3);
+    fail = false;
+    for (const end = Date.now() + 2500; !q.idle() && Date.now() < end;) await sleep(5);
+    if (!q.idle()) stuck.push(step);
+    q.close();
+  }));
+  assert.deepEqual(stuck, []);
+});

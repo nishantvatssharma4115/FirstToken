@@ -25,3 +25,4 @@ Times are IST.
 - **07:48** Full verification: 6 of 6 checks, 276 of 276 tests.
 - **07:54** The live gateway can refuse requests that can no longer be on time (`dropLate`, off by default). Measured on the real queue with a synthetic worker at 125% load: arrival order 14% to 84% on time, simulated 84%. Two runs gave the same picture. Requests that were picked but never started no longer count against their tenant.
 - **07:58** Tried by hand on the real server: stopping it while busy (new requests get 503, work in progress finishes, exit code 0) and a client that disappears during an experiment (workers free after 28 ms, nothing half finished is stored). Both correct.
+- **08:01** A test failed once on GitHub, on a commit that changed only notes. It was not bad luck but a lost wake-up in the queue after a circuit breaker's rest. Fixed, with a test that forces the moment. Full verification: 6 of 6 checks, 281 of 281 tests.

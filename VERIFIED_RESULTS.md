@@ -1,13 +1,13 @@
 # Verified results
 
-Only results that were produced by running something, with the command that repeats them. Last full run: 30 December 2026, 07:55 IST, Apple M3, 8 GB, Node 22.18.0. `ops/last-verify.json` holds the machine-readable version.
+Only results that were produced by running something, with the command that repeats them. Last full run: 30 December 2026, 08:01 IST, Apple M3, 8 GB, Node 22.18.0. `ops/last-verify.json` holds the machine-readable version.
 
 ## One command: `node ops/verify.mjs`
 
 | Check | Result |
 |---|---|
 | Offline page matches its sources | passed |
-| Tests | 280 of 280 passed, none skipped |
+| Tests | 281 of 281 passed, none skipped |
 | Original benchmark, recalculated | 60 results in 12 conditions match `results/benchmark.json` |
 | Stored research was made by the current code | passed, 6 experiments |
 | Model files, evaluations and registry | 13 of 13 checks passed |
@@ -63,6 +63,7 @@ Each has a regression test that was seen to fail on the code before the fix.
 | Integration | The scheduler read remaining tokens as milliseconds. Batching costs were given per request instead of per machine. Worker names were misread by the failure lab |
 | Independent review | 8, for example a large first snapshot disconnected normal listeners, and fair sharing did not charge for work that timed out |
 | First run on GitHub | The container's host setting stopped the server from starting |
+| A later run on GitHub | One test failed once. The cause was real: if a worker's rest ended within microseconds of the queue looking for a free worker, the queue stood still until the next request. The new test makes this happen on purpose. The old code stalled in 6 of 16 runs, the new one in none |
 
 ## Looked at in a browser
 

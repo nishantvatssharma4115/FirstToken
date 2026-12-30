@@ -143,8 +143,10 @@ function createQueue(opts = {}) {
   function armWake() { // nothing else would call pump() when a breaker is ready to try again
     clearTimeout(wake); wake = null;
     if (closed || !(sched.size || chosen.length)) return;
-    const t = clock(), next = Math.min(...slots.list.map(s => breakers.get(s)?.openUntil ?? null).filter(u => u !== null && u > t));
-    if (next !== Infinity) { wake = setTimeout(pump, next - t + 1); wake.unref?.(); }
+    // A rest can end after pump() looked for a free worker and before this line. Such a time in the past still needs a wake-up, or the
+    // queue stands still until the next request. Only idle slots count: a busy one calls pump() itself when it is done.
+    const next = Math.min(...slots.list.filter(s => s.state === 'idle').map(s => breakers.get(s)?.openUntil ?? null).filter(u => u !== null));
+    if (next !== Infinity) { wake = setTimeout(pump, Math.max(0, next - clock()) + 1); wake.unref?.(); }
   }
   const unwatch = slots.watch((what, slot) => {
     if (what === 'stuck') {
