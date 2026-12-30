@@ -1,3 +1,4 @@
+import {workerName} from '../lib/events.mjs';
 import {h, clear, setText, reconcile, segmented, announce, source} from '../lib/dom.mjs';
 import {ms, int} from '../lib/format.mjs';
 import {api} from '../lib/api.mjs';
@@ -73,7 +74,7 @@ export default {mount(root, {arg}) {
   const refs = new WeakMap(), nameBtn = id => h('button', {type: 'button', class: 'lb-name', title: 'Show times and output', onclick: () => inspect(id)}, jobName(id)), goal = () => live.state?.summary?.goalMs || 1000;
   function makeRow(j) { const c = {place: h('span', {class: 'lb-place'}), size: h('span', {class: 'lb-size'}), wait: h('span', {class: 'lb-time'}), passed: h('span', {class: 'lb-passed'}), who: h('span', {class: 'lb-who'})}; const li = h('li', {class: 'lb-row'}, c.place, nameBtn(j.id), c.size, c.wait, c.passed, c.who, h('button', {type: 'button', class: 'btn lb-btn', 'aria-label': 'Cancel ' + jobName(j.id), onclick: () => cancel(j.id)}, 'Cancel')); refs.set(li, c); return li; }
   function fillRow(li, j, i) { const c = refs.get(li); c.job = j; setText(c.place, i + 1); setText(c.size, plural(j.inputTokens, 'token')); setText(c.passed, j.bypassed ? int(j.bypassed) + ' newer' : 'nobody'); setText(c.who, [j.tenant && j.tenant !== 'default' ? j.tenant : '', j.priority != null && j.priority !== 1 ? PRIORITY[j.priority] || 'priority ' + j.priority : ''].filter(Boolean).join(', ')); li.classList.toggle('is-next', i === 0); }
-  function makeLane(w) { const c = {what: h('span', {class: 'lb-what'}), size: h('span', {class: 'lb-size'}), time: h('span', {class: 'lb-time'}), slot: h('span', {}), btn: h('button', {type: 'button', class: 'btn lb-btn', onclick: () => c.job && cancel(c.job.id)}, 'Cancel')}; const li = h('li', {class: 'lb-lane'}, h('b', {}, 'Worker ' + (Number.isInteger(w.id) ? w.id + 1 : w.id)), c.slot, c.what, c.size, c.time, c.btn); refs.set(li, c); return li; }
+  function makeLane(w) { const c = {what: h('span', {class: 'lb-what'}), size: h('span', {class: 'lb-size'}), time: h('span', {class: 'lb-time'}), slot: h('span', {}), btn: h('button', {type: 'button', class: 'btn lb-btn', onclick: () => c.job && cancel(c.job.id)}, 'Cancel')}; const li = h('li', {class: 'lb-lane'}, h('b', {}, workerName(w.id)), c.slot, c.what, c.size, c.time, c.btn); refs.set(li, c); return li; }
   function fillLane(li, w) {
     const c = refs.get(li), s = live.state, j = w.jobId ? s.running.find(q => q.id === w.jobId) || s.jobs.find(q => q.id === w.jobId) : null; li.dataset.state = j ? j.state : w.state;
     if (c.job?.id !== j?.id) { clear(c.slot); if (j) c.slot.append(nameBtn(j.id)); } c.job = j || null;

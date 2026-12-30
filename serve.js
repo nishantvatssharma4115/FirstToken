@@ -60,10 +60,12 @@ async function main(argv) {
     extra = {worker: createOllamaWorker({model, baseUrl, promptFor: sizedPrompt, deadlineMs: cfg.timeoutMs})};
   }
   const db = process.env.FIRSTTOKEN_DB || path.join(__dirname, '.firsttoken', 'experiments.sqlite');
-  const gw = createGateway({...cfg, ...extra, dbFile: db === 'off' ? null : db});
+  const gw = createGateway({...cfg, ...extra, modelRoot: __dirname, dbFile: db === 'off' ? null : db});
   const port = await gw.listen();
   console.log(`FirstToken (${extra.worker ? 'local Ollama model' : 'MOCK worker, no model is running'}): http://${HOST}:${port}/app/`);
   console.log(`Policy ${gw.queue.config().policy}. Experiments are kept in ${gw.store.kind === 'sqlite' ? db : 'memory only' + (gw.store.reason ? ` (${db}: ${gw.store.reason})` : '')}. Ctrl-C to stop.`);
+  console.log(gw.estimator.source === 'registry' ? `Answer lengths are predicted by ${gw.estimator.id}, the champion in the model registry.`
+    : `Answer lengths are NOT predicted, a constant is used instead: ${gw.estimator.reason}.`);
   if (!isLoopback(cfg.bind)) console.warn(`WARNING: listening on ${cfg.bind}. Anyone who can reach this address can submit jobs and read results: there is no sign-in.`);
   let stopping = false;
   const stop = () => {

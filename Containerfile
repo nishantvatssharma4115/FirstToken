@@ -1,4 +1,4 @@
-# UNBUILT: written on a machine without Docker. The file list is checked by test/ops-files.test.mjs; the image is not.
+# UNBUILT: written on a machine without Docker. The file list is checked by test/ops-verify.test.mjs; the image is not.
 #   docker build -f Containerfile -t firsttoken .
 #   docker run --rm --read-only --cap-drop ALL --security-opt no-new-privileges -p 127.0.0.1:8787:8787 firsttoken
 # Keep the 127.0.0.1 in -p. The gateway has no login, and without it the port is open to the whole network.
@@ -8,10 +8,11 @@ COPY package.json *.js models.json FirstToken.html ./
 COPY web ./web
 COPY scheduler ./scheduler
 COPY sim ./sim
+COPY advisor ./advisor
 COPY runtime ./runtime
 COPY ml/runtime.mjs ml/features.mjs ./ml/
 COPY ml/artifacts ./ml/artifacts
-COPY mlops/registry.json ./mlops/registry.json
+COPY mlops/registry.json mlops/registry.mjs mlops/artifacts.mjs ./mlops/
 COPY research/results ./research/results
 USER node
 # 0.0.0.0 is the container's own interface. ALLOWED_HOSTS lists the Host headers accepted besides loopback.

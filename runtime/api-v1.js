@@ -12,7 +12,8 @@ function only(body, allowed) {
 }
 const missing = what => new HttpError(404, 'not_found', 'unknown ' + what);
 
-function createApi({queue, worker, streams, metrics, experiments, burst, liveReason, root, version, startedAt}) {
+function createApi({queue, worker, streams, metrics, experiments, burst, liveReason, champion, idempotency, root, modelRoot = root, version, startedAt}) {
+  const state = () => ({...queue.state(), estimator: champion.info});
   const job = id => queue.inspect(id) ?? (() => { throw missing('job'); })();
   // A comparison ends when the person who asked for it goes away; otherwise live jobs would wait for nobody.
   const whileConnected = res => { const ac = new AbortController(); res.on?.('close', () => { if (!res.writableEnded) ac.abort(); }); return {signal: ac.signal}; };
@@ -30,17 +31,18 @@ function createApi({queue, worker, streams, metrics, experiments, burst, liveRea
       send(res, r.ready ? 200 : 503, r);
     }],
     ['GET', '/v1/policies', ({res}) => send(res, 200, {policies: listPolicies().map(p => ({...p, live: !liveReason(p.id), liveReason: liveReason(p.id)}))})],
-    ['GET', '/v1/state', ({res}) => send(res, 200, queue.state())],
+    ['GET', '/v1/state', ({res}) => send(res, 200, state())],
     ['GET', '/v1/explain', ({res}) => send(res, 200, queue.explain())],
     ['GET', '/v1/events', ({res}) => {
-      const out = openSse(res), snap = queue.state();
+      const out = openSse(res), snap = state();
       out.write('snapshot', snap, snap.lastSeq);
       out.onClose(queue.subscribe(ev => out.write(ev.type, ev.id ? {...ev, job: queue.inspect(ev.id)} : ev, ev.seq)));
     }],
     ['POST', '/v1/jobs', async ({req, res}) => {
       const b = only(await readJson(req), ['prompt', 'inputTokens', 'priority', 'tenant', 'deadlineMs', 'maxTokens', 'model']);
-      const {id} = queue.submit({...b, ...sizeFrom(b)}); // the queue keeps a prompt only for a real model, only until the job ends
-      send(res, 202, queue.inspect(id), {location: '/v1/jobs/' + id});
+      const create = () => queue.inspect(queue.submit({...b, ...sizeFrom(b)}).id); // a prompt is kept only for a real model, only until the job ends
+      const key = req.headers['idempotency-key'], r = key === undefined ? {job: create()} : idempotency.once(key, b, create);
+      send(res, 202, queue.inspect(r.job.id) ?? r.job, {location: '/v1/jobs/' + r.job.id, ...(r.replayed ? {'idempotency-replayed': 'true'} : {})});
     }],
     ['GET', '/v1/jobs/:id', ({res, id}) => send(res, 200, job(id))],
     ['DELETE', '/v1/jobs/:id', ({res, id}) => { queue.cancel(id); send(res, 200, job(id)); }],
@@ -51,7 +53,7 @@ function createApi({queue, worker, streams, metrics, experiments, burst, liveRea
       if (!done) out.onClose(off);
     }],
     ['POST', '/v1/config', async ({req, res}) => send(res, 200, queue.configure(only(await readJson(req), ['policy', 'params', 'workers', 'maxQueue', 'timeoutMs'])))],
-    ['POST', '/v1/reset', ({res}) => { worker.clearFaults?.(); queue.reset(); send(res, 200, queue.state()); }],
+    ['POST', '/v1/reset', ({res}) => { worker.clearFaults?.(); queue.reset(); send(res, 200, state()); }],
     ['POST', '/v1/demo/burst', async ({req, res}) => send(res, 202, burst(only(await readJson(req), ['policy', 'params', 'scenario'])))],
     ['POST', '/v1/faults', async ({req, res}) => {
       const b = only(await readJson(req), ['kind', 'count', 'factor', 'afterChunks', 'stopMs']);
@@ -81,7 +83,10 @@ function createApi({queue, worker, streams, metrics, experiments, burst, liveRea
       const {available = [], reason = 'unreachable'} = await worker.listModels?.().catch(() => ({})) ?? {};
       send(res, 200, {mode: 'ollama', selected: worker.modelId ?? null, available, reason});
     }],
-    ['GET', '/v1/registry', ({res}) => { const s = readReport(path.join(root, 'mlops', 'registry.json')); send(res, 200, s ?? {available: false}); }],
+    ['GET', '/v1/registry', ({res}) => {
+      let reg = null; try { reg = JSON.parse(readReport(path.join(modelRoot, 'mlops', 'registry.json'))); } catch { /* the estimator says why */ }
+      send(res, 200, {...(reg && typeof reg === 'object' ? reg : {available: false}), estimator: champion.info});
+    }],
     ['GET', '/v1/research', ({res}) => {
       let names = []; try { names = fs.readdirSync(reports).filter(f => /^[\w-][\w.-]*\.json$/.test(f)).map(f => f.slice(0, -5)).sort(); } catch { /* none yet */ }
       send(res, 200, {reports: names});

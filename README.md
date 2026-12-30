@@ -1,73 +1,169 @@
 # FirstToken
 
-A coding assistant has more work than it can handle at once. How should it choose who goes next? This prototype replays real request metadata, compares five scheduling configurations and catches improvements that come at the expense of people who already wait longest.
+A server that runs a language model can work on only a few requests at once. When people arrive in a burst, the rest wait. FirstToken decides who goes next, and measures what that choice costs everyone else. Serving short requests first helps many people and makes the ones with big requests wait much longer. This project makes that trade visible, tests twelve scheduling rules on identical requests, and refuses changes that only look like improvements.
 
-## Start
+## Start in 30 seconds
 
-Open FirstToken.html for the offline demo. It works without installation. Choose Shortest prompt, inspect Most bypassed, switch to Capped shortest, then change the worker count from four to eight. Watch the release verdict. Select Export replay to inspect the underlying paired job records.
-
-Run these commands from this directory with Node 22.18.0. No npm packages are required for the existing replay.
+You need Node 22.13 or newer. There is nothing to install.
 
 ```sh
-node build.js
-node --test
-node bench.js --check
+node serve.js
 ```
 
-The tests include a simulated DOM check. The GitHub Actions workflow runs equivalent checks once placed in a GitHub repository. It has not run remotely. For the separate release decision, run `node bench.js --gate simple`. That command should exit 1 because three of twelve conditions fail. A failing candidate is a valid result. Do not overwrite results/benchmark.json to pass a test.
+Open http://127.0.0.1:8787/app/. The server listens on this computer only. The answers are filler text from a synthetic worker. No language model runs.
 
-If using Claude Code, open a terminal in this directory and run the following. The brief is portable and can also be read directly.
+## What you can do
 
-```sh
-claude "Read TONIGHT.md and implement it now. Resume from CHECKPOINT.md if present."
-```
-
-## Handoff: health check, troubleshooting, optional container
-
-Local use needs only Node 22 and no packages: `node serve.js` (127.0.0.1:8787, mock worker, FIFO). In a second terminal, `node serve.js --health` prints `{"ok":true,...}` and exits 0, or prints `{"ok":false,"reason":...}` and exits 1. It honours `FIRSTTOKEN_PORT` and only ever contacts 127.0.0.1.
-
-| Symptom | Likely cause and fix |
+| Page | What it is for |
 |---|---|
-| `EADDRINUSE` on start | Port taken. Stop the other process or set `FIRSTTOKEN_PORT=8788`. |
-| `FIRSTTOKEN_PORT must be 0..65535` | Non-numeric or out-of-range value in the environment. |
-| `/` returns 404 `not_built` | Run `node build.js` to create FirstToken.html. |
-| 403 `bad_host` | Browse via `127.0.0.1` or `localhost`, not a LAN name or proxy. |
-| 403 `bad_origin` | A write came from another origin. Use the page the gateway serves. |
-| 429 `queue_full` | Waiting queue is at `FIRSTTOKEN_MAX_QUEUE` (default 64). Wait, cancel or raise it. |
-| 409 `busy` on `/config` | Settings change only when idle. Cancel jobs or `POST /reset`. |
-| `Ollama not usable (...)` | Opt-in worker needs an installed model and local Ollama. Unset `FIRSTTOKEN_WORKER` to use the mock. |
-| Port in use or sockets blocked in a sandbox | Socket tests skip rather than fail. Live HTTP is then unverified. |
+| **Overview** | See the problem in one figure, the main findings, and how much of it is real |
+| **Live queue** | Send a request or a burst of ten. Watch who goes first and why. Change the rule and the number of workers |
+| **Policy lab** | Simulate the rules in your browser. Choose the traffic, the load, the workers and whether a worker serves one request or several at once |
+| **Experiments** | Run the same requests under several rules with real clocks. Results are stored and can be repeated and exported |
+| **Models** | See which output-length estimator is in use, which were refused, and the reasons |
+| **Failure lab** | Crash, slow down or hang a worker, overload the queue, cancel a request, and watch the system recover |
 
-An optional Containerfile is provided. It has not been built or run, and no image is published. The gateway deliberately binds loopback only, so a published container port will not reach it. Use it for `docker run --rm IMAGE node serve.js --smoke` or an in-container health probe (its HEALTHCHECK runs `node serve.js --health`), not as a network service. Making it reachable would need a deliberate, separate bind-address change that this project does not make.
+## Main findings
 
-Public job API validation is covered by `test/api-validation.test.js` (sizes, bodies, id shapes, Host/Origin, queue overflow).
+Square brackets hold 95% intervals. Findings 1 to 8 are simulated with assumed speeds. Finding 9 uses real clocks and a synthetic worker.
 
-## What is measured
+1. **Bursts cause the waiting, not the average load.** In the last 1,764 requests of the recorded traffic, four workers are busy only 18% of the time on average. Still, arrival order gives just 53% of the requests a first token within one second. The reason is timing: 83% of the seconds have no arrival at all, and the busiest second has 38.
 
-The final 1,764 requests from an 8,819-row Microsoft Azure code trace are the test workload. They contain times and token counts only. Each independent simulated worker handles one request until it finishes. The default assumes four workers, 12,000 input tokens/s and 100 generated tokens/s per worker. No continuous batching, caching, network delay or device profiling. The speeds are assumptions. These are simulated latencies, not performance measurements of Azure or your Mac.
+2. **Shortest first helps many and harms the biggest.** On the same requests it raises the number on time from 933 to 1,279. For prompts of 4,096 tokens or more, the time within which 95% get a first token rises from 11.7 to 21.1 seconds.
 
-First token time = queue delay + input processing time + one output token. Completion uses all output tokens. The scheduler never sees actual output size in advance. A bypass cap limits how many later arrivals can go ahead. It cannot guarantee a time limit.
+3. **The default bypass limit of 3 protects big requests and gives back almost all of the gain.** The table shows how many workers each rule needs so that 90% of requests are on time, in four parts of the recording.
 
-| Rule | First token within 1 s | Long prompt p95 | Max bypasses | Runs passed |
-| --- | ---: | ---: | ---: | ---: |
+   | Part of the recording | Arrival order | Shortest prompt | Limit 3 | Limit 32 |
+   |---|---:|---:|---:|---:|
+   | Training, first third | 11 | 9 | 11 | 10 |
+   | Training, second third | 17 | 10 | 16 | 15 |
+   | Training, last third | 9 | 7 | 9 | 8 |
+   | Validation | 8 | 6 | 8 | 6 |
+
+4. **Waiting credit gains more than a small limit and costs less than shortest first.** With the rule `aging`, a request looks smaller the longer it waits. On other parts of the recording, played at double speed, it puts 13.8 [10.8, 17.1] points more requests on time than arrival order, and the 95% time of long prompts rises by 2.9 [2.4, 3.5] seconds. Shortest first gains 31.5 [27.0, 36.1] points and costs 7.0 [5.6, 8.3] seconds. A limit of 3 gains 2.6 [1.6, 3.6] points and costs 0.2 [0.1, 0.3] seconds.
+
+5. **Output length is barely predictable from this data, and a perfect prediction would add little.** The recording has sizes and times but no text. The best model improves the average error by 0.05 tokens [0.02, 0.09] out of 18. A perfect predictor would add 0.86 points [0.62, 1.14] of requests on time under a limit of 3, and 4.68 points [3.37, 6.47] without a limit.
+
+6. **A slightly better model was still refused.** The model `gbdt-v2` predicts a little better than the constant guess of 13 tokens. Its effect on requests on time is +0.08 points [−0.03, +0.18], so a gain is not shown. The constant stays in use. All five challengers were refused.
+
+7. **Continuous batching changes the advice.** Real servers work on several requests at once. In the simulator, ordering by predicted work then loses most of its advantage over prompt length: 90 ms [56, 132] faster on average for chat-like requests, against 1,131 ms [876, 1,407] with one request per worker. Pausing a running request usually does not pay either, because the paused work must be read again. On chat-like requests it makes the average completion 2.7 seconds [2.1, 3.4] slower than arrival order.
+
+8. **When there is more work than capacity, refusing beats reordering.** Dropping requests that can no longer be on time lifts arrival order from 9.2% [7.3, 11.3] to 86.7% [86.0, 87.4] on time. The price is that 13.3% of the requests get no answer.
+
+9. **The simulator ranks the rules like the real server.** The live server ran three small workloads of 40 jobs. Both put the rules in the same order. After calibrating on arrival order only, the average error per request was 12 ms of 1,232 for arrival order, 10 ms of 1,058 with a limit of 3, and 134 ms of 970 for shortest first. In the worst single case, shortest first in one workload, the simulated average was 120 ms too high.
+
+**A correction worth knowing.** An earlier version of the simulator told the rules how slowly one request writes under batching, not what a token costs the machine. That made prediction and pausing look worse, and waiting credit better, than they are. The author of the simulator found the error, fixed it, added a regression test and ran all six experiments again. Finding 7 uses the corrected results.
+
+Sources: `results/benchmark.json` and `data/code.csv` (1, 2), `research/results/capacity.json` (3), `research/REPORT.md` and its data (4, 7, 8), `ml/REPORT.md` (5), `mlops/registry.json` (6), `research/results/sim-vs-measured.json` (9).
+
+## How it fits together
+
+```mermaid
+flowchart LR
+  page["Browser: web/app"] -->|"requests"| gateway["gateway.js and runtime/api-v1.js"]
+  gateway -->|"server-sent events"| page
+  gateway --> queue["queue.js: jobs, slots, retries, timeouts"]
+  queue --> scheduler["scheduler/index.mjs: twelve rules"]
+  queue --> mock["mock-worker.js: synthetic"]
+  queue --> ollama["ollama-worker.js: optional, never run with a real model"]
+  gateway --> store[("SQLite: stored experiments")]
+  page -->|"policy lab"| sim["sim/: simulator"]
+  sim --> scheduler
+  research["research/: experiments"] --> sim
+  ml["ml/: estimators"] --> mlops["mlops/: checks, registry, rollback"]
+  mlops -->|"champion"| queue
+```
+
+The live server, the simulator and the browser load the same scheduler file. A rule that is tested in the simulator is the rule that runs live. `docs/ARCHITECTURE.md` explains the main decisions.
+
+## How the claims are checked
+
+- **Same requests for every rule.** The research comparisons are paired, and their intervals come from resampling the paired differences.
+- **Independent calculations.** The simulator reproduces the original engine exactly on the training and validation rows. It also agrees with textbook waiting-time formulas within 5%.
+- **A real server.** Finding 9 compares the simulator with the live server.
+- **A frozen reference.** `node bench.js --check` recalculates the original study and compares it with `results/benchmark.json`. Never overwrite that file to make a difference go away.
+- **Limits set in advance.** `mlops/policy.json` was written before any challenger was evaluated. Models are checked by fingerprint before they are used.
+- **Test rows kept apart.** The research and the model checks do not read the last 1,764 rows. The estimator study scored them once, at the end. They are not untouched, because earlier work on this project had already used them.
+
+## What is real
+
+| Kind | What it covers |
+|---|---|
+| **Simulated** | Findings 1 to 8, the policy lab and the research. The machine is assumed to read 12,000 tokens and write 100 tokens per second. Good for comparing rules, not for predicting a real machine |
+| **Measured with a synthetic worker** | The live queue, the stored experiments and finding 9. Queueing, timing, cancelling and failures really happen. The answers are filler text |
+| **Never verified** | No real language model has been contacted. The container has never been built. The workflow in `.github/` has never run on GitHub |
+
+[KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) has the full list.
+
+## Repository map
+
+| Path | What it holds |
+|---|---|
+| `scheduler/` | The twelve scheduling rules in one file, used everywhere |
+| `queue.js`, `gateway.js`, `serve.js`, `runtime/` | The live server: jobs, worker slots, retries, circuit breaker, API, metrics, storage, and the model in use |
+| `mock-worker.js`, `ollama-worker.js` | The synthetic worker, and an optional adapter for Ollama |
+| `sim/`, `research/`, `validation/` | The simulator, the experiments, and the comparison with the live server |
+| `ml/`, `mlops/` | Estimators of the answer size, and their checks, registry, drift report and rollback |
+| `advisor/` | Recommends a rule from the traffic it has seen |
+| `web/app/` | The six pages |
+| `ops/` | Runbook, alerts, dashboard, and one command that checks everything |
+| `engine.js`, `bench.js`, `train.py`, `models.json`, `results/`, `data/` | The original study, kept as a frozen reference |
+| `test/`, `testing/` | Tests, and helpers for them |
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `node serve.js` | Start the server on 127.0.0.1:8787 |
+| `node serve.js --health` | Ask a running server whether it is alive |
+| `node serve.js --smoke` | Start on a free port, run a burst of ten, print the result, stop |
+| `node --test` | Run the tests |
+| `node ops/verify.mjs` | Run every check and print a table |
+| `node bench.js --check` | Recalculate the original study and compare |
+| `node bench.js --gate simple` | Apply the original release rule. Exits with 1, because 3 of 12 conditions fail |
+| `node research/run.mjs`, then `node research/report.mjs` | Repeat the research and write the report |
+| `node research/run.mjs --check-fresh` | Check that the stored results still match the code |
+| `node research/capacity.mjs` | Repeat finding 3 |
+| `node validation/sim-vs-measured.mjs` | Repeat finding 9. Takes about 45 seconds |
+| `node mlops/cli.mjs list` | Show the models. Run it without a command for help |
+| `node build.js` | Build `FirstToken.html`, the original offline page |
+| `node cap-sweep.js` | Compare bypass limits on the validation rows |
+
+Settings are environment variables: `FIRSTTOKEN_PORT` (8787), `FIRSTTOKEN_POLICY` (`fifo`), `FIRSTTOKEN_CAP` (3), `FIRSTTOKEN_WORKERS` (1), `FIRSTTOKEN_MAX_QUEUE` (64), `FIRSTTOKEN_TIMEOUT_MS` (30000), `FIRSTTOKEN_RETRIES` (2) and `FIRSTTOKEN_DB` (`.firsttoken/experiments.sqlite`, or `off`).
+
+To try a real model, install Ollama and a model yourself. Then start with `FIRSTTOKEN_WORKER=ollama FIRSTTOKEN_OLLAMA_MODEL=name node serve.js`. Nobody has done this yet, so expect surprises.
+
+| Problem | Fix |
+|---|---|
+| `EADDRINUSE` | The port is taken. Set `FIRSTTOKEN_PORT=8788` |
+| 403 `bad_host` | Use `127.0.0.1` or `localhost` in the address |
+| 429 `queue_full` | The queue is full. Wait, cancel something or raise `FIRSTTOKEN_MAX_QUEUE` |
+| 409 `busy` | Settings change only while nothing runs. Cancel the jobs or reset the queue |
+
+## The original offline study
+
+This study came first and stays frozen as a reference. It replays the last 1,764 of 8,819 rows of a Microsoft Azure trace. The rows hold times and token counts only. Each simulated worker handles one request until it finishes. There is no batching, no caching and no network delay.
+
+| Rule, four workers | First token within 1 s | Long prompt p95 | Most bypasses | Conditions passed |
+|---|---:|---:|---:|---:|
 | Arrival order | 933 | 11.72 s | 0 | Reference |
-| Shortest input | 1,279 | 21.08 s | 215 | 0/12 |
-| Shortest input with cap 3 | 964 | 11.77 s | 3 | 9/12 |
-| Tree with cap 3 | 955 | 12.10 s | 3 | 8/12 |
-| Neural predictor with cap 3 | 962 | 11.82 s | 3 | 6/12 |
+| Shortest input | 1,279 | 21.08 s | 215 | 0 of 12 |
+| Shortest input, limit 3 | 964 | 11.77 s | 3 | 9 of 12 |
+| Tree, limit 3 | 955 | 12.10 s | 3 | 8 of 12 |
+| Neural network, limit 3 | 962 | 11.82 s | 3 | 6 of 12 |
 
-Long prompts contain at least 4,096 input tokens. There are 245 of them. p95 is the time by which 95% received a first token. Passing requires more on-time requests with no more than 5% increase in each of long-prompt p95, overall first-token p99 and completion p95. The thresholds are illustrative. The matrix combines 2, 4, 6 and 8 workers with 0.5×, 1× and 2× arrival rates. All runs reuse the same test trace.
+Long prompts have at least 4,096 input tokens. There are 245. The p95 is the time within which 95% received a first token. A rule passes a condition when more requests are on time than in arrival order, and long-prompt p95, first-token p99 and completion p95 each rise by no more than 5%. The twelve conditions combine 2, 4, 6 and 8 workers with half, normal and double arrival speed. The thresholds are illustrative.
 
-## Reproducibility
+`train.py` fitted a median, a regression tree and a small neural network on rows in time order: 5,291 for training, 1,764 for validation, 1,764 for testing. The median, 13 tokens, won on validation. The mean absolute errors on the test rows are 20.09, 20.16 and 20.38 tokens. A constant guess gives the same order as sorting by prompt size. To repeat the training, use Python 3.13 with `requirements.txt` on a copy of the project, because the script replaces `models.json`.
 
-- engine.js handles parsing, features, model inference, queue selection, simulation and scoring.
-- web/template.html and web/ui.js produce FirstToken.html through build.js. The dashboard embeds the test portion with relative timestamps. Its prediction tabs let you change the model. The command-line benchmark fixes each model and always caps the two learned schedulers.
-- bench.js verifies the trace checksum and compares the 12-run matrix with results/benchmark.json.
-- train.py fits a median, regression tree and small neural network using chronological partitions of 5,291 / 1,764 / 1,764. Five inputs describe prompt length, interarrival gap and recent request history. The training median of 13 output tokens wins validation. Test mean absolute errors are 20.09, 20.16 and 20.38 tokens respectively. A constant estimate gives the same ranking as sorting by input length.
-- To reproduce training use Python 3.13 in a virtual environment, install requirements.txt and run python3 train.py. This replaces models.json. Work on a copy and compare scores before accepting new weights. Preserve original CSV line endings.
-- Cap sensitivity: `node cap-sweep.js` sweeps the bypass cap (0, 1, 2, 3, 4, 6, 8, 12, 16, 32, uncapped) on the 1,764 validation rows only, over the same 4 x 3 worker/speed grid, with the validation-selected median model. For each cap it prints on-time gain, long-prompt (4096+) p95, completion p95 and p99 as percent change against FIFO, plus the bench gate verdict and the best passing cap. Cap 0 equals FIFO. `--save` writes results/cap-sensitivity.json (separate from the baseline snapshot, which it never reads or writes). The test block is never read, so a cap chosen here has not been tuned on it. Deterministic; test/cap-sweep.test.js runs the CLI and checks the output matches.
-- TONIGHT.md is the next implementation brief. ROADMAP.md separates the live demo from the longer portfolio build.
+## Learn more
+
+- [LEARN.md](LEARN.md) teaches the whole system from the beginning.
+- [docs/INTERVIEW.md](docs/INTERVIEW.md) has questions and answers. [docs/DEMO.md](docs/DEMO.md) has the scripts for showing the project.
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/SCHEDULING.md](docs/SCHEDULING.md) and [docs/INTERFACES.md](docs/INTERFACES.md) hold the design, the rules and the contracts.
+- [research/REPORT.md](research/REPORT.md) and [ml/REPORT.md](ml/REPORT.md) hold the full results.
+- [ops/RUNBOOK.md](ops/RUNBOOK.md) and [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) cover running it and what it cannot do.
 
 ## Data credit
 
-Microsoft Azure [original CSV](https://github.com/Azure/AzurePublicDataset/blob/master/data/AzureLLMInferenceTrace_code.csv) and [dataset description](https://github.com/Azure/AzurePublicDataset/blob/master/AzureLLMInferenceDataset2023.md). Pratyush Patel, Esha Choukse, Chaojie Zhang, Aashaka Shah, Íñigo Goiri, Saeed Maleki and Ricardo Bianchini. “Splitwise: Efficient generative LLM inference using phase splitting.” ISCA 2024. Data under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), provided as is. The original CSV was renamed code.csv. The dashboard embeds a transformed subset. Models and replay measurements are derived separately. No endorsement implied.
+Microsoft Azure [original CSV](https://github.com/Azure/AzurePublicDataset/blob/master/data/AzureLLMInferenceTrace_code.csv) and [dataset description](https://github.com/Azure/AzurePublicDataset/blob/master/AzureLLMInferenceDataset2023.md). Pratyush Patel, Esha Choukse, Chaojie Zhang, Aashaka Shah, Íñigo Goiri, Saeed Maleki and Ricardo Bianchini. "Splitwise: Efficient generative LLM inference using phase splitting." ISCA 2024. Data under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), provided as is. The original CSV was renamed code.csv. The offline page embeds a transformed subset. Models and replay measurements are derived separately. No endorsement implied.

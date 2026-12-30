@@ -220,3 +220,31 @@ test('an experiment whose caller disconnects is stopped, not stored, and live jo
     assert.equal(gw.queue.state().held, null); assert.equal((await api('GET', '/v1/experiments')).json.experiments.length, 0);
   });
 });
+
+test('the scheduler weighs work with the speeds of the worker in use', () => {
+  const ask = rates => {
+    const q = createQueue({policy: 'sjf', worker: {mock: true, rates, run: (_, ctx) => new Promise((_ok, no) => ctx.signal.addEventListener('abort', () => no(new Error('stopped'))))},
+      estimator: {predict: t => ({p50: t.inputTokens === 100 ? 50 : 5, low: 1, high: 99}), finish() {}, drop() {}, reset() {}}});
+    for (const inputTokens of [1, 100, 8000]) q.submit({inputTokens});
+    const first = q.inspect(q.explain().chosen).inputTokens; q.close(); return first;
+  };
+  assert.equal(ask(undefined), 100, 'speeds unknown: the defaults, 0.51 s against 0.72 s');
+  assert.equal(ask({inputRate: 100000, outputRate: 20}), 8000, 'slow at writing: 2.50 s against 0.33 s');
+  assert.equal(ask({inputRate: NaN, outputRate: 0}), 100, 'unusable speeds are ignored');
+  const q = createQueue({policy: 'short', worker: createMockWorker()}); q.submit({inputTokens: 4000}); q.submit({inputTokens: 60});
+  assert.match(q.explain().order[0].reason, /about 15 ms to read/, 'what this mock worker really takes'); q.close();
+});
+
+test('worker numbers are reused, but not while the old call is still stopping', async () => {
+  const slow = {mock: true, run: (_, ctx) => new Promise((_ok, no) => ctx.signal.addEventListener('abort', () => setTimeout(() => no(new Error('stopped')), 30)))};
+  const q = createQueue({worker: slow, workers: 2}), ids = () => q.state().workers.map(w => w.id);
+  for (let round = 0; round < 4; round++) {
+    const first = q.submit({inputTokens: 1}).id; q.submit({inputTokens: 2});
+    q.cancel(first); await waitFor(() => q.state().workers[0].state === 'idle');
+    q.reset(); q.configure({workers: 1});
+    assert.deepEqual(ids(), ['w2'], 'its call has not ended, so it keeps its number');
+    await waitFor(() => !q.slots.active); assert.deepEqual(ids(), ['w1']);
+    q.configure({workers: 2}); assert.deepEqual(ids(), ['w1', 'w2']);
+  }
+  q.close();
+});

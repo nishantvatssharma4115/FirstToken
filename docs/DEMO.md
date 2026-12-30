@@ -1,0 +1,79 @@
+# Showing the project
+
+Two scripts: 90 seconds and five minutes. Text in quotation marks is what you can say. Practise the clicks once before you present.
+
+## Before you start
+
+1. Run `node serve.js` in the project folder. Leave it running.
+2. Open http://127.0.0.1:8787/app/. The label at the top must say "Synthetic worker".
+3. Use a wide window. Close other programs that make noise or use the processor.
+4. Click **Failure lab**, then **Reset the queue**, so that you begin with an empty queue.
+
+Keep one worker, the default. The effect is easiest to see that way.
+
+## What you will see
+
+One burst of the kind "Mixed sizes" holds ten requests. One of 4,000 tokens starts at once. One of 9,000 follows. Then come eight small ones. A burst takes about seven seconds. These times were measured on 30 December 2026 on the development computer, with the synthetic worker. Yours will differ a little.
+
+| Rule | Small requests, average time to first text | The 9,000 token request | Times it was overtaken |
+|---|---:|---:|---:|
+| Arrival order | 5.2 s | 3.5 s | 0 |
+| Shortest prompt | 2.4 s | 6.4 s | 8 |
+| Prompt, capped, limit 3 | 4.0 s | 4.2 s | 3 |
+
+## The 90-second script
+
+**0:00. Overview page.**
+"A server that runs a language model can work on only a few requests at once. Everybody else waits. FirstToken decides who goes next, and measures what that costs the others."
+
+**0:15. Click Live queue. Under "Choose the rule", pick Arrival order. Under "Send ten at once", click Mixed sizes.**
+"Ten requests arrive together, and two big ones are first. The eight small ones wait behind them, about five seconds on average."
+
+**0:35. Pick Shortest prompt. Click Mixed sizes again.**
+"Now the small ones go first and wait about half as long. But look at the big one. The column Passed by counts who went ahead of it, eight requests in the end. It waits almost twice as long. Every rule that helps somebody makes somebody else pay."
+
+**0:55. Click Models.**
+"The project also tests models that guess how long an answer will be. Five were refused. The best one predicts slightly better than a constant, but it did not help the scheduler, and the limits were written down before the test."
+
+**1:15. Stay on the page.**
+"On recorded Azure traffic, in a simulation, shortest first raises the requests on time from 933 to 1,279 of 1,764. The slow end for long prompts goes from 12 to 21 seconds. The answers you saw are filler text. No real model has run yet. What works is the queue, the measurement and the way decisions are made."
+
+## The five-minute talk
+
+**0:00 to 0:40. The problem. Overview page. Click Arrival order in the figure, then Play. Do the same with Shortest first.**
+"Think of one coffee machine after a meeting. It is fast enough for the day and too slow for that moment. Model servers have the same problem. In the recorded traffic, four workers would be busy only 18% of the time, and still only 53% of the requests get their first token within a second. The reason is bursts. In this small example, 1 of 14 people sees a first word in time. With the shortest first, 13 do, and the contract waits much longer."
+
+**0:40 to 1:50. The trade. Live queue.**
+1. Pick Arrival order and click Mixed sizes. "The small ones wait behind the big ones."
+2. Pick Shortest prompt and click Mixed sizes. "The small ones win. The big one is overtaken eight times."
+3. Pick Prompt · capped, leave the limit at 3 and click Mixed sizes. "Now nobody can be overtaken more than three times. The big one is protected, and most of the gain is gone. That is an honest result, and the research shows the same."
+4. Under "Recent requests", click a request. "Every request shows its times and its output. While others wait, the board says why the next one is next."
+
+**1:50 to 2:50. Testing it properly. Policy lab.**
+1. Choose the requests called Bursts. Scroll to "The trade". "Every rule gets exactly the same requests. Up is better for everybody. To the left is better for long prompts."
+2. Scroll to "Is it luck?". "The page repeats the run with 16 other sets of arrivals and shows the range."
+3. Under "Each worker serves", choose Up to 8 together. "Real servers work on several requests at once. That changes the advice. With one request per worker, predicting the answer length saves over a second for chat-like work. With batching it saves 90 milliseconds."
+
+**2:50 to 3:40. Models that did not make it. Models page.**
+"There is no text in the data, only sizes and times. The size of the prompt says almost nothing about the size of the answer. Even a perfect predictor would add less than one point with the default limit. So the constant stays. A model has to help the scheduler, not only score better."
+
+**3:40 to 4:30. Failures. Failure lab.**
+1. Click **Crash a worker**. Watch the event log. "The request failed before any text appeared, so it is safe to try again. After text has appeared, the system never repeats it."
+2. Click **Send too many**. "The queue has a limit. A quick refusal is better than a long wait."
+3. Click **Reset the queue**.
+
+**4:30 to 5:00. What is real.**
+"The research is simulated with assumed speeds. The live queue is real, with a synthetic worker. No real model has been contacted and the container has never been built. One more thing. The simulator had an error that made two ideas look worse than they are. It was found by checking a surprising result. It was fixed, a test was added, everything ran again, and the report says what changed."
+
+## If something goes wrong
+
+| Sign | Do this |
+|---|---|
+| The label says "Gateway not answering" | Look at the terminal. Start `node serve.js` again and reload the page |
+| Requests are still waiting from an earlier click | Failure lab, **Reset the queue** |
+| The port is taken | `FIRSTTOKEN_PORT=8788 node serve.js`, then open port 8788 |
+| Nothing works | Open `FirstToken.html` with a double click. It shows the original study without a server |
+
+Do not use **Hang a worker** in a short talk. The time limit is 30 seconds, so nothing seems to happen for a long time.
+
+For the questions afterwards, read [INTERVIEW.md](INTERVIEW.md).

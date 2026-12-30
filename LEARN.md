@@ -411,9 +411,9 @@ Doubling the workers helps far more than any change of policy. A scheduler is wh
 
 **A useful surprise.** A constant guess gives exactly the same order as sorting by prompt size, because it adds the same amount to everybody. So a prediction helps a scheduler only when it changes the order in the right direction. A smaller average error alone does not prove that.
 
-**The fair way to ask whether prediction matters.** Give the scheduler the true output sizes, as if a perfect estimator existed. This is called an **oracle**. It is impossible in real life and easy in a simulation. The gap between the oracle and the constant is roughly what better predictions could still add. The estimator study compares the two.
+**The fair way to ask whether prediction matters.** Give the scheduler the true output sizes, as if a perfect estimator existed. This is called an **oracle**. It is impossible in real life and easy in a simulation. The gap between the oracle and the constant is roughly what better predictions could still add. Here it is small. With a bypass limit of 3, the oracle puts 0.86 of 100 more requests on time. Without a limit it is 4.68. So better scheduling is worth more work here than better guessing.
 
-**Where it lives.** `engine.js` has the original features in `history` and the three estimators in `predict`. The newer code is in `ml/features.mjs` and `ml/runtime.mjs`. `train.py` trained the original models.
+**Where it lives.** `engine.js` has the original features in `history` and the three estimators in `predict`. The newer code is in `ml/features.mjs` and `ml/runtime.mjs`, and `ml/REPORT.md` has the results. `train.py` trained the original models.
 
 **Check yourself**
 
@@ -500,6 +500,8 @@ If you compare twenty models on the test rows and keep the best, you have used t
 | Live server with the synthetic worker | Whether queueing, limits, cancelling and failures work with real clocks | How long a real model takes |
 | Live server with Ollama | Real model times, if somebody runs it | Nothing yet. Nobody has run it |
 
+**How far apart are they?** `validation/sim-vs-measured.mjs` runs the same small workloads through the live server and through the simulator. Both put the three rules in the same order. After adjusting the simulator to the arrival-order run, the average error per request was 12 ms of 1,232 for that rule. For shortest first it was 134 ms of 970, because a tiny difference in timing can change who goes next, and then everything after it moves.
+
 **Where it lives.** `engine.js` is the first simulator. `sim/index.mjs` is the second and more detailed one. `mock-worker.js` is the synthetic worker.
 
 **Check yourself**
@@ -532,7 +534,7 @@ If you compare twenty models on the test rows and keep the best, you have used t
 
 **The cost is memory.** The notes of all active requests must fit at once. The simulator's default has room for 48,000 tokens and 16 seats. With prompts of 6,000 tokens, eight prompts alone would fill it, and the answers need room too. So memory runs out long before the seats do. And because nobody knows how long the answers will be, a request that fits at the start can run out of room later.
 
-**What this changes for scheduling.** With batching, a long answer takes one seat, not a whole worker. Big requests block others less than in the simple model of chapter 3. A conclusion from the simple model may not survive. That is why the project has the second simulator and will report whether the ranking of the policies stays the same.
+**What this changes for scheduling.** With batching, a long answer takes one seat, not a whole worker. Big requests block others less than in the simple model of chapter 3. A conclusion from the simple model may not survive, and some did not. For chat-like requests, ordering by predicted work beats prompt length by 1,131 ms on average with one request per worker. With batching only 90 ms are left. Pausing requests usually stops paying as well, because the notes of a paused request are thrown away and its prompt must be read again. `research/REPORT.md` has the details.
 
 **Where it lives.** `sim/index.mjs`, server model `batch`. This is a simulation. The live server gives each worker one job at a time.
 
@@ -586,7 +588,7 @@ A **circuit breaker** stops sending work to a worker that keeps failing. After a
 
 An action is **idempotent** when doing it twice has the same effect as doing it once. A program sends a job and the connection drops. Did the job arrive? It cannot know. So it sends the job again with the same **idempotency key**. The server recognises the key and returns the first job instead of starting a second.
 
-**Where it lives.** `docs/INTERFACES.md`, sections 4 and 5, defines these rules. `queue.js` implements the queue limit, cancelling, timeouts, retries and held slots. `runtime/breaker.js` is the circuit breaker. `mock-worker.js` and `ollama-worker.js` mark errors as retryable. When this chapter was written, `gateway.js` did not yet read idempotency keys. Check it before you describe them as working.
+**Where it lives.** `queue.js` implements the queue limit, cancelling, timeouts and retries. `runtime/slots.js` holds the slots and `runtime/breaker.js` is the circuit breaker. `mock-worker.js` and `ollama-worker.js` mark errors as retryable. `runtime/idempotency.js` remembers keys for ten minutes. The same key with the same content returns the first job. The same key with different content is refused, because that must be a mistake. The Failure lab page lets you cause each of these failures and watch.
 
 **Check yourself**
 
@@ -621,13 +623,17 @@ An action is **idempotent** when doing it twice has the same effect as doing it 
 
 **The proper names.** A result is **reproducible** when somebody else can repeat it and get the same. For that, a record needs the settings, the seed, the exact requests and the results. A **hash** is a short fingerprint of a file. If one character changes, the fingerprint changes. `bench.js` checks the fingerprint of the trace before it runs, so nobody compares results from different data by mistake.
 
-**What is stored and what is not.** `history.js` keeps the settings and the numbers of a live comparison. It is off unless you name a file. It never stores prompts or answers. Every record is rebuilt from a list of allowed fields, so text cannot slip in.
+**What is stored and what is not.** The live server keeps the settings and the numbers of its comparisons, up to 200 of them. It never stores prompts or answers.
 
-**Safe writing.** Picture replacing a page in a ring binder. You write the new page completely and then swap it. `history.js` writes a temporary file and then renames it. If the computer stops halfway, you still have the old file or the new one, never half of one. This is an **atomic** write.
+**Safe writing.** Picture replacing a page in a ring binder. You write the new page completely and then swap it. If you are interrupted, the binder still holds the old page or the new one, never half of one. A write like this is **atomic**. The older `history.js` does it by writing a temporary file and renaming it. A database does it with a **transaction**: a group of changes that happens completely or not at all.
 
 **The frozen reference.** `results/benchmark.json` holds the results of the original study. `node bench.js --check` calculates everything again and compares. If something differs, find out why. Do not overwrite the file to make the warning go away.
 
-**A file or a database?** One file is enough for one program and a few dozen runs. A **database** adds searching and safe changes. **SQLite** is a database that lives in a single file and needs no separate server, so it suits a tool on one computer. A server database such as PostgreSQL pays off when several machines write at the same time.
+**A file or a database?** A plain file is enough for a few dozen runs. A **database** adds searching and safe changes. **SQLite** is a database that lives in a single file and needs no separate server, so it suits a tool on one computer. It comes with Node. A server database such as PostgreSQL pays off when several machines write at the same time.
+
+**Changing the format later.** The database stores a version number. When a new program needs a new column, a small step called a **migration** brings an old file up to date. Your old experiments stay readable.
+
+**Where it lives.** `runtime/store.js` is the storage and `runtime/experiments.js` runs, repeats and exports experiments. The file is `.firsttoken/experiments.sqlite`.
 
 **Check yourself**
 
@@ -659,7 +665,7 @@ An action is **idempotent** when doing it twice has the same effect as doing it 
 
 An inconclusive candidate is not promoted. The champion stays until somebody shows that the new one is safe.
 
-**What happened here.** The champion is the constant that always says 13. The decision tree and the neural network from the original study are recorded as rejected. That is a real result, not a failure of the project. The process exists to stop a cleverer model that does not help.
+**What happened here.** The champion is the constant that always says 13. Five challengers were refused. The most interesting one is `gbdt-v2`, a group of small decision trees. It predicts slightly better than the constant. But its effect on requests on time is +0.08 of 100, with a range from −0.03 to +0.18. That includes zero, so a gain is not shown. That is a real result, not a failure of the project. The process exists to stop a cleverer model that does not help.
 
 **Drift.** A shoe shop orders sizes by last year's sales. Then a primary school opens next door. The old numbers no longer fit. **Drift** means that today's requests look different from the ones the model learned from. One measure is the **population stability index**. Sort the requests into groups, compare the shares then and now, and add up (now − then) × ln(now / then), where ln is the natural logarithm.
 
@@ -671,7 +677,7 @@ An inconclusive candidate is not promoted. The champion stays until somebody sho
 
 The project's limits are 0.1 for "watch" and 0.25 for "act", so this is a case for watching. Drift does not prove that the model got worse. It tells you to look.
 
-**Where it lives.** `mlops/policy.json` holds the limits and the reason for each. `mlops/evaluate.mjs` compares two models, `mlops/drift.mjs` measures drift and `mlops/registry.json` is the book. `node mlops/cli.mjs list` shows the models.
+**Where it lives.** `mlops/policy.json` holds the limits and the reason for each. `mlops/evaluate.mjs` compares two models, `mlops/drift.mjs` measures drift and `mlops/registry.json` is the book. `node mlops/cli.mjs list` shows the models. `runtime/estimator.js` loads the champion into the live server. It checks the fingerprints first. If something does not match, the server uses a constant instead and says why.
 
 **Check yourself**
 
@@ -695,7 +701,7 @@ The project's limits are 0.1 for "watch" and 0.25 for "act", so this is a case f
 
 **Privacy.** Reports contain sizes, times and states. They do not contain prompt text.
 
-**Where it lives.** `gateway.js` offers `/health` and the event stream. The contract in `docs/INTERFACES.md`, section 5, adds `/metrics` in the format of Prometheus, a common program that collects such numbers, and a request ID on every response.
+**Where it lives.** `runtime/metrics.js` writes `/metrics` in the format of Prometheus, a common program that collects such numbers. The histograms cover the wait, the first text and the completion. Every answer from the newer API carries its request ID in the header `x-request-id`. `GET /v1/explain` returns the current order with the reasons. `ops/` has example alerts and a dashboard. Nobody has connected a real Prometheus yet.
 
 **Check yourself**
 

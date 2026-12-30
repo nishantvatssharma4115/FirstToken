@@ -57,9 +57,9 @@ function paramsFor(policies, params = {}) {
 }
 
 // Run one policy to completion (or runTimeoutMs, after which leftovers are cancelled and reported incomplete).
-function runOne({policy, cap, params, sizes, attrs, worker, now, timeoutMs, runTimeoutMs, slots, signal}) {
+function runOne({policy, cap, params, sizes, attrs, worker, now, timeoutMs, runTimeoutMs, slots, signal, estimator}) {
   // No retries and no breaker: every policy must be measured on exactly the same calls.
-  const q = createQueue({worker, now, slots, policy, cap, params, workers: 1, maxQueue: Math.max(64, sizes.length), timeoutMs, breakerThreshold: 0});
+  const q = createQueue({worker, now, slots, estimator: estimator?.() ?? null, policy, cap, params, workers: 1, maxQueue: Math.max(64, sizes.length), timeoutMs, breakerThreshold: 0});
   const ids = sizes.map((inputTokens, i) => q.submit({inputTokens, sizeSource: 'declared', ...attrs[i]}).id);
   return new Promise(resolve => {
     let timedOut = false, timer, off;
@@ -95,7 +95,7 @@ function rank(values) { // values: {policy: number|null}
 }
 
 async function runComparison(opts = {}) {
-  const {worker, now, seed, count, cap = 3, timeoutMs = 30000, runTimeoutMs = 120000, metric = 'firstTextMs', signal} = opts;
+  const {worker, now, seed, count, cap = 3, timeoutMs = 30000, runTimeoutMs = 120000, metric = 'firstTextMs', signal, estimator} = opts; // estimator(): a fresh one for each run
   if (!worker || typeof worker.run !== 'function') throw new Error('worker.run required');
   if (!METRICS.includes(metric)) throw new HttpError(400, 'invalid_metric', 'metric must be one of ' + METRICS.join(', '));
   if (!Number.isInteger(cap) || cap < 0 || cap > 1000) throw new HttpError(400, 'invalid_cap', 'cap must be an integer 0..1000');
@@ -107,7 +107,7 @@ async function runComparison(opts = {}) {
   const slots = opts.slots ?? createSlots({size: 1}); // one pool for all runs, so they cannot overlap
   const runs = {};
   for (const policy of policies) {
-    runs[policy] = await runOne({policy, cap, params: params[policy], sizes: burst.sizes, attrs, worker, now, timeoutMs, runTimeoutMs, slots, signal});
+    runs[policy] = await runOne({policy, cap, params: params[policy], sizes: burst.sizes, attrs, worker, now, timeoutMs, runTimeoutMs, slots, signal, estimator});
     if (!await slots.settled()) throw new HttpError(503, 'worker_stuck', 'a worker call did not stop, so the comparison was abandoned');
     if (signal?.aborted) throw new HttpError(499, 'cancelled', 'the comparison was cancelled');
   }

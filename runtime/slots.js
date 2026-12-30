@@ -6,10 +6,13 @@
 // marks its slot `stuck`: out of service for as long as the call runs. The live queue and a policy comparison share one
 // pool, so neither can start work next to a call the other one left behind.
 function createSlots({size = 1, clock = () => performance.now(), stopGraceMs = 5000} = {}) {
-  let slots = [], lastId = 0;
+  let slots = [];
   const watchers = new Set(); // fn('free' | 'stuck', slot)
-  const add = () => slots.push({id: 'w' + ++lastId, state: 'idle', jobId: null, since: clock(), busySince: 0, busyTotal: 0,
-    completed: 0, failed: 0, stuck: false, quiet: false, timer: null});
+  // The lowest free number is reused. A number stays taken for as long as its call is running, stopping included.
+  const number = s => Number(s.id.slice(1)), sort = () => slots.sort((a, b) => number(a) - number(b));
+  const lowestFree = () => { let n = 1; while (slots.some(s => number(s) === n)) n++; return n; };
+  const add = () => { slots.push({id: 'w' + lowestFree(), state: 'idle', jobId: null, since: clock(), busySince: 0, busyTotal: 0,
+    completed: 0, failed: 0, stuck: false, quiet: false, timer: null}); sort(); };
   for (let i = 0; i < size; i++) add();
   const tell = (what, slot) => { for (const fn of [...watchers]) fn(what, slot); };
   const executing = () => slots.filter(s => s.state !== 'idle').length;
@@ -17,6 +20,11 @@ function createSlots({size = 1, clock = () => performance.now(), stopGraceMs = 5
     clearTimeout(slot.timer);
     slot.busyTotal += clock() - slot.busySince;
     Object.assign(slot, {state: 'idle', jobId: null, since: clock(), stuck: false, timer: null});
+  }
+  // A slot that kept a high number only because it was slow to stop takes a lower one once it is idle.
+  function settleNumber(slot) {
+    const n = lowestFree();
+    if (slot.state === 'idle' && slots.includes(slot) && n < number(slot)) { slot.id = 'w' + n; sort(); }
   }
   return {
     stopGraceMs,
@@ -32,7 +40,7 @@ function createSlots({size = 1, clock = () => performance.now(), stopGraceMs = 5
       Object.assign(slot, {state: 'busy', jobId, since: t, busySince: t, quiet: false});
       let p;
       try { p = Promise.resolve(call()); } catch (e) { p = Promise.reject(e); }
-      const settle = error => { release(slot); try { onSettled(error); } finally { tell('free', slot); } };
+      const settle = error => { release(slot); try { onSettled(error); } finally { settleNumber(slot); tell('free', slot); } };
       p.then(() => settle(null), e => settle(e ?? new Error('worker rejected')));
     },
     // `quiet`: the job's queue no longer cares (reset), so no event is due when the call ends.

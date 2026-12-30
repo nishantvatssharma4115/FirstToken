@@ -3,15 +3,14 @@ import {h, clear, setText, reconcile, source, announce} from '../lib/dom.mjs';
 import {api} from '../lib/api.mjs';
 import {live, onState, onEvent, onConn, serverNow, refresh} from '../lib/live.mjs';
 import {ms, int} from '../lib/format.mjs';
+import {describeEvent, workerName, WORKER_STATES} from '../lib/events.mjs';
 
-const STATES = {idle: 'Free', busy: 'Working', stopping: 'Stopping', open: 'Resting after repeated failures'};
+const capital = s => s[0].toUpperCase() + s.slice(1);
 const FAULTS = [
   {id: 'crash', title: 'Crash a worker', does: 'The next request fails before it has written any text.', protects: 'It is sent again, but only because nobody has seen any text yet. Once text has been shown it is never repeated, so nobody reads the same answer twice.'},
   {id: 'slow', title: 'Slow a worker down', does: 'The next request takes much longer than normal.', protects: 'The other workers carry on. If the slow one passes the time limit, it is stopped and its request is closed with an error instead of waiting forever.'},
   {id: 'hang', title: 'Hang a worker', does: 'The next request stops responding.', protects: 'The time limit ends it. The worker stays reserved until the work has really stopped, so two requests never share one worker.'},
 ];
-const WORDS = {arrival: 'joined the queue', dispatch: 'started', first_text: 'showed its first text', completion: 'finished', cancellation: 'was cancelled', job_error: 'failed', retry: 'is being tried again', worker: 'changed state', fault: 'Fault armed', config: 'Settings changed', reset: 'The queue was reset'};
-const LOUD = new Set(['job_error', 'retry', 'cancellation', 'fault', 'worker']);
 
 export default {mount(root) {
   let filter = false, seq = 0, alive = true; const log = [];
@@ -40,20 +39,19 @@ export default {mount(root) {
 
   function gate() { const down = live.conn === 'lost' || !live.state; for (const b of buttons) if (!b.dataset.busy) b.disabled = down || (b.dataset.mock && live.state && !live.state.mock); }
   function paintLog() {
-    const shown = (filter ? log.filter(e => LOUD.has(e.type)) : log).slice(0, 120);
+    const shown = (filter ? log.filter(e => e.loud) : log).slice(0, 120);
     if (!shown.length) return void clear(logBox).append(h('li', {class: 'quiet'}, filter ? 'No problems so far.' : 'Nothing has happened yet. Press one of the buttons.'));
     if (!logBox.firstElementChild?.dataset.key) clear(logBox);
-    reconcile(logBox, shown, e => e.key, e => h('li', {class: e.bad ? 'bad' : LOUD.has(e.type) ? 'loud' : ''}, h('span', {class: 'mono'}, e.clock), h('span', {}, e.text)));
+    reconcile(logBox, shown, e => e.key, e => h('li', {class: e.bad ? 'bad' : e.loud ? 'loud' : ''}, h('span', {class: 'mono'}, e.clock), h('span', {}, e.text)));
   }
   const told = ev => {
-    const d = ev.data || ev, id = d.jobId ?? d.id ?? d.job?.id, type = ev.type || ev.event || d.type, w = d.worker ?? d.workerId ?? d.job?.worker, reason = d.reason || d.error?.message || (typeof d.error === 'string' ? d.error : '') || d.kind || '', at = d.t ?? d.at ?? serverNow();
-    const text = type === 'worker' && !Number.isInteger(w) ? (d.state === 'held' ? 'All workers are reserved for an experiment' : 'The workers are back on the live queue') : type === 'worker' ? `Worker ${Number(w) + 1}: ${(STATES[d.state] || d.state || 'changed state').toLowerCase()}` : type === 'fault' && (d.applied || id !== undefined) ? `Request ${id} was hit by the fault: ${d.kind || ''}` : type === 'fault' ? `Fault armed: ${d.kind || ''}${d.count > 1 ? ', ' + d.count + ' times' : ''}` : type === 'config' || type === 'reset' ? WORDS[type] : `Request ${id} ${WORDS[type] || type}${type === 'dispatch' && Number.isInteger(w) ? ' on worker ' + (w + 1) : ''}${LOUD.has(type) && reason ? ': ' + String(reason).replace(/_/g, ' ') : ''}`;
-    return {key: ++seq, type, text, bad: type === 'job_error' || (type === 'worker' && d.state === 'open'), clock: `${Math.floor(at / 60000)}:${(at % 60000 / 1000).toFixed(2).padStart(5, '0')}`};
+    const at = ev.t ?? serverNow();
+    return {key: ++seq, type: ev.type, ...describeEvent(ev), clock: `${Math.floor(at / 60000)}:${(at % 60000 / 1000).toFixed(2).padStart(5, '0')}`};
   };
   const offEvent = onEvent(ev => { const e = told(ev); log.unshift(e); if (log.length > 400) log.length = 400; paintLog(); if (e.type === 'retry' || e.type === 'job_error') announce(e.text); });
   const offState = onState(s => {
     clear(src).append(source(s.mock ? 'synthetic' : 'real'));
-    reconcile(workers, s.workers || [], w => w.id, () => h('li', {}, h('b', {}), h('span', {class: 'st'}), h('span', {class: 'small quiet'})), (n, w) => { n.dataset.state = w.state; setText(n.children[0], 'Worker ' + (w.id + 1)); setText(n.children[1], (STATES[w.state] || w.state) + (w.jobId !== null && w.jobId !== undefined ? `, request ${w.jobId}` : '')); setText(n.children[2], `${int(w.completed)} finished, ${int(w.failed)} failed`); });
+    reconcile(workers, s.workers || [], w => w.id, () => h('li', {}, h('b', {}), h('span', {class: 'st'}), h('span', {class: 'small quiet'})), (n, w) => { n.dataset.state = w.state; setText(n.children[0], workerName(w.id)); setText(n.children[1], capital(WORKER_STATES[w.state] ?? w.state) + (w.jobId !== null && w.jobId !== undefined ? `, request ${w.jobId}` : '')); setText(n.children[2], `${int(w.completed)} finished, ${int(w.failed)} failed`); });
     const q = s.queued?.length ?? 0, c = [['Waiting', `${int(q)} of ${int(s.config?.maxQueue)}`], ['Time limit', ms(s.config?.timeoutMs)], ['Finished', int(s.summary?.done)], ['Failed', int(s.summary?.failed)]]; clear(counts).append(...c.map(([k, v]) => h('div', {}, h('dt', {class: 'label'}, k), h('dd', {}, v))));
     if (!s.mock) clear(banner).append(h('p', {class: 'note'}, 'A real model is connected. Crashing, slowing and hanging are only possible with the synthetic worker. Overload and cancel work with both.')); else if (live.conn !== 'lost') clear(banner); gate();
   });

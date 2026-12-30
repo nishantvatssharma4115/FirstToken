@@ -26,8 +26,11 @@ function checkPolicy(id) {
 }
 const plain = v => v !== null && typeof v === 'object' && !Array.isArray(v);
 const hasCap = policy => Object.hasOwn(DEFS[policy].params, 'cap');
-function buildScheduler({policy, params, workers}) {
-  try { return createScheduler(policy, params, {inputRate: E.defaults.inputRate, outputRate: E.defaults.outputRate, workers, defaultOutput: DEFAULT_OUTPUT}); }
+// rates: how fast the worker reads and writes, in tokens per second, when it knows. Rules that weigh reading a prompt
+// against writing an answer depend on it, and so do the times shown to people.
+function buildScheduler({policy, params, workers}, rates) {
+  const rate = k => Number.isFinite(rates?.[k]) && rates[k] > 0 ? rates[k] : E.defaults[k];
+  try { return createScheduler(policy, params, {inputRate: rate('inputRate'), outputRate: rate('outputRate'), workers, defaultOutput: DEFAULT_OUTPUT}); }
   catch (e) { throw new HttpError(400, 'invalid_params', e.message); }
 }
 
@@ -66,18 +69,19 @@ const median = a => a.length ? a.slice().sort((x, y) => x - y)[Math.floor((a.len
 const SAFE_CODE = /^[\w.-]{1,40}$/;
 
 // worker, job and ctx: docs/INTERFACES.md section 4. Extra options: slots (share a pool with another queue),
-// predict(ticket) -> {p50, low, high} | null, observe(event), and output(type, id, data), which receives generated text.
+// estimator (runtime/estimator.js), observe(event), and output(type, id, data), which receives generated text.
 // The queue itself never keeps any text.
 function createQueue(opts = {}) {
-  const {worker, now = () => performance.now(), slots: shared = null, predict = null, output = null, observe = null, ...rest} = opts;
+  const {worker, now = () => performance.now(), slots: shared = null, estimator = null, output = null, observe = null, ...rest} = opts;
   if (!worker || typeof worker.run !== 'function') throw new Error('worker.run required');
   let cfg = validateConfig(rest);
   const isMock = worker.mock !== false; // only an explicit mock:false worker is treated as non-mock
   const origin = now();
   const clock = () => Math.round((now() - origin) * 1000) / 1000;
   const slots = shared ?? createSlots({size: cfg.workers, clock, stopGraceMs: cfg.stopGraceMs});
-  const breakers = new Map(), listeners = new Set();
-  let sched = buildScheduler(cfg), jobs = new Map(), running = new Set(), events = [];
+  const breakers = new WeakMap(), listeners = new Set();
+  const newScheduler = () => buildScheduler(cfg, worker.rates);
+  let sched = newScheduler(), jobs = new Map(), running = new Set(), events = [];
   let seq = 0, nextId = 0, startCount = 0, planCount = 0;
   let chosen = [];          // already picked by the scheduler, waiting for a slot that is still stopping
   let backoff = new Map();  // job -> timer, waiting to be retried
@@ -94,6 +98,8 @@ function createQueue(opts = {}) {
   }
   const send = (type, id, data) => { try { output?.(type, id, data); } catch { /* neither must streaming */ } };
 
+  const advise = ask => { if (!estimator) return null; try { return ask(estimator); } catch { return null; } }; // a prediction is only advice
+
   /* ---------- what callers see ---------- */
 
   const metGoal = j => j.state === 'done' && j.firstTextMs !== null && j.firstTextMs <= E.defaults.target;
@@ -105,6 +111,7 @@ function createQueue(opts = {}) {
       startOrder: j.startOrder, worker: j.worker, arrivedAt: j.arrivedAt, dispatchedAt: j.dispatchedAt, waitMs: j.waitMs,
       firstPacketMs: j.firstPacketMs, firstTextMs: j.firstTextMs, totalMs: j.totalMs,
       tpotMs: gaps > 0 && j.lastTextMs !== null ? (j.lastTextMs - j.firstTextMs) / gaps : null, outputTokens: j.outputTokens,
+      predictedOutput: j.ticket.predictedOutput ?? null, predictedLow: j.ticket.predictedLow ?? null, predictedHigh: j.ticket.predictedHigh ?? null,
       visibleChunks: j.visibleChunks, attempts: j.attempts, metFirstTokenGoal: metGoal(j),
       metDeadline: j.deadlineMs === null || !isFinal(j.state) ? null : inTime(j), fault: j.fault, error: j.error, lifecycle: j.lifecycle.map(l => ({...l}))};
   }
@@ -118,8 +125,8 @@ function createQueue(opts = {}) {
 
   function breaker(slot) {
     if (!cfg.breakerThreshold) return null;
-    if (!breakers.has(slot.id)) breakers.set(slot.id, createBreaker({threshold: cfg.breakerThreshold, cooldownMs: cfg.breakerCooldownMs}));
-    return breakers.get(slot.id);
+    if (!breakers.has(slot)) breakers.set(slot, createBreaker({threshold: cfg.breakerThreshold, cooldownMs: cfg.breakerCooldownMs}));
+    return breakers.get(slot);
   }
   const accepts = slot => breaker(slot)?.allows(clock()) ?? true;
   const freeSlot = () => slots.active < cfg.workers ? slots.idle(accepts) : null;
@@ -133,7 +140,7 @@ function createQueue(opts = {}) {
   function armWake() { // nothing else would call pump() when a breaker is ready to try again
     clearTimeout(wake); wake = null;
     if (closed || !(sched.size || chosen.length)) return;
-    const t = clock(), next = Math.min(...[...breakers.values()].map(b => b.openUntil).filter(u => u !== null && u > t));
+    const t = clock(), next = Math.min(...slots.list.map(s => breakers.get(s)?.openUntil ?? null).filter(u => u !== null && u > t));
     if (next !== Infinity) { wake = setTimeout(pump, next - t + 1); wake.unref?.(); }
   }
   const unwatch = slots.watch((what, slot) => {
@@ -159,6 +166,9 @@ function createQueue(opts = {}) {
     j.totalMs = clock() - j.arrivedAt;
     clearTimeout(j.timer);
     running.delete(j); totals[state]++;
+    // An answer that ran into maxTokens was cut off, so its length says nothing about how long it would have been.
+    const natural = state === 'done' && Number.isInteger(j.outputTokens) && !(j.maxTokens !== null && j.outputTokens >= j.maxTokens);
+    advise(e => natural ? e.finish(j.id, clock(), j.outputTokens) : e.drop(j.id));
     if (state === 'done') sched.onComplete(j.ticket, clock(), {outputTokens: j.outputTokens ?? j.visibleChunks});
     const base = {id: j.id, totalMs: j.totalMs, bypassed: j.ticket.passed};
     if (state === 'done') emit('completion', {...base, firstTextMs: j.firstTextMs, visibleChunks: j.visibleChunks, outputTokens: j.outputTokens});
@@ -262,9 +272,8 @@ function createQueue(opts = {}) {
     const n = ++nextId, id = 'job-' + String(n).padStart(6, '0'), arrivedAt = clock();
     const ticket = {id, arrival: arrivedAt, inputTokens, priority, tenant, weight, passed: 0};
     if (deadlineMs !== null) ticket.deadline = arrivedAt + deadlineMs;
-    let p = null;
-    try { p = predict?.({...ticket}); } catch { /* a prediction is only advice */ }
-    if (p && Number.isFinite(p.p50)) Object.assign(ticket, {predictedOutput: p.p50, predictedLow: p.low, predictedHigh: p.high});
+    const p = advise(e => e.predict({id, arrival: arrivedAt, inputTokens})), most = v => Math.min(v, maxTokens ?? Infinity); // never longer than allowed
+    if (p && Number.isFinite(p.p50)) Object.assign(ticket, {predictedOutput: most(p.p50), predictedLow: most(p.low), predictedHigh: most(p.high)});
     const j = {id, n, state: 'queued', inputTokens, sizeSource, tenant, priority, deadlineMs, model, maxTokens, ticket, prompt: isMock ? null : prompt,
       planKey: 'p' + ++planCount, // place in the workload since reset, so that a repeated workload is the same work
       startOrder: null, worker: null, slot: null, arrivedAt, dispatchedAt: null, waitMs: null, firstTextMs: null, firstPacketMs: null, lastTextMs: null,
@@ -309,7 +318,7 @@ function createQueue(opts = {}) {
     if (!idle()) throw new HttpError(409, 'busy', 'change settings only when idle');
     const next = checkConfigure(patch);
     if (next.workers !== slots.size) slots.resize(next.workers);
-    cfg = next; sched = buildScheduler(cfg);
+    cfg = next; sched = newScheduler();
     emit('config', publicConfig());
     return publicConfig();
   }
@@ -318,8 +327,9 @@ function createQueue(opts = {}) {
     const open = [...jobs.values()].filter(j => !j.finished), old = [...jobs.keys()];
     for (const j of open) { j.finished = true; j.prompt = null; transition(j, 'cancelled', clock()); clearTimeout(j.timer); }
     for (const j of running) { slots.stopping(j.slot, {quiet: true}); j.ac.abort(); }
-    running = new Set(); chosen = []; backoff = new Map(); jobs = new Map(); sched = buildScheduler(cfg);
+    running = new Set(); chosen = []; backoff = new Map(); jobs = new Map(); sched = newScheduler();
     startCount = planCount = 0; // ids keep counting so stale tabs cannot hit new jobs
+    advise(e => e.reset()); // a repeated workload gets the same predictions
     emit('reset', {config: publicConfig()});
     for (const j of open) send('end', j.id, {state: 'cancelled', error: null});
     for (const id of old) send('forget', id);

@@ -130,10 +130,10 @@ function createHistory({file = null, maxRecords = MAX_RECORDS, maxBytes = MAX_BY
 
 // Re-run a stored experiment with its seed and settings on a fresh queue (not saved again).
 // Timings differ between runs; the deterministic parts (burst and start order) are compared.
-async function replay(rec, {worker, now, runTimeoutMs, timeoutMs, slots, signal} = {}) {
+async function replay(rec, {worker, now, runTimeoutMs, timeoutMs, slots, signal, estimator} = {}) {
   if (!rec) throw new HttpError(404, 'not_found', 'unknown history record');
   const result = await runComparison({worker, now, seed: rec.seed === null ? undefined : rec.seed,
-    count: rec.seed === null ? undefined : rec.burst.length, cap: rec.cap, metric: rec.metric, policies: rec.policies, runTimeoutMs, timeoutMs, slots, signal});
+    count: rec.seed === null ? undefined : rec.burst.length, cap: rec.cap, metric: rec.metric, policies: rec.policies, runTimeoutMs, timeoutMs, slots, signal, estimator});
   const sameBurst = JSON.stringify(result.burst) === JSON.stringify(rec.burst);
   const orderMatches = {};
   for (const p of rec.policies) orderMatches[p] = JSON.stringify(result.jobs.map(j => j.results[p].startOrder)) === JSON.stringify(rec.summary[p].startOrder);

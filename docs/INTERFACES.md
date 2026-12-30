@@ -87,6 +87,9 @@ ctx = {signal, upstream(), text(chunk), usage({promptTokens, outputTokens, loadM
 
 `run` settles only when the work has really stopped. A slot is reused after it settles, never merely because abort was requested.
 
+A worker that knows its speed offers `rates: {inputRate, outputRate}` in tokens per second. The queue passes it to the scheduler as `ctx`.
+A worker that does not know it leaves `rates` undefined, and the scheduler's defaults apply.
+
 ## 5. HTTP API v1 (`gateway.js`). Loopback only by default. The unversioned routes keep working unchanged.
 
 | Route | Purpose |
@@ -95,22 +98,24 @@ ctx = {signal, upstream(), text(chunk), usage({promptTokens, outputTokens, loadM
 | `GET /v1/policies` | `{policies: [PolicyDef + {live, liveReason}]}` |
 | `GET /v1/state` | snapshot, below |
 | `GET /v1/events` | server-sent events: `snapshot` first, then every event below |
-| `POST /v1/jobs` | `{prompt \| inputTokens, priority, tenant, deadlineMs, maxTokens, model}`; header `Idempotency-Key` optional; 202 Job |
+| `POST /v1/jobs` | `{prompt \| inputTokens, priority, tenant, deadlineMs, maxTokens, model}`; header `Idempotency-Key` optional; 202 Job. The same key and body return the same job with `idempotency-replayed: true`; the same key with another body is 409. Keys last 10 minutes, at most 1,000 |
 | `GET /v1/jobs/:id`, `DELETE /v1/jobs/:id` | Job; cancel |
 | `GET /v1/jobs/:id/stream` | server-sent events `text {i, text}`, `usage {...}`, `end {state}`. Text is held in memory only, never stored |
 | `GET /v1/explain` | `Scheduler.explain` for the live queue |
 | `POST /v1/config` | `{policy, params, workers, maxQueue, timeoutMs}`; 409 unless idle |
 | `POST /v1/reset`, `POST /v1/demo/burst` | burst body `{policy, params, scenario}`; scenario `mixed` (default), `long-first`, `tenants`, `deadlines` |
 | `POST /v1/faults` | mock only: `{kind: 'crash'\|'slow'\|'hang', count}` affects the next `count` dispatches |
-| `POST /v1/experiments` | `{policies, seed, count, params, metric, label}`; runs live comparison, stores it, returns Experiment |
+| `POST /v1/experiments` | `{policies, seed, count, params, metric, label}`; runs live comparison, stores it, returns Experiment; 409 while live work or another comparison is running |
 | `GET /v1/experiments`, `GET\|DELETE /v1/experiments/:id` | list `{experiments}`; one; delete |
-| `POST /v1/experiments/:id/replay`, `GET /v1/experiments/:id/export?format=json\|csv` | re-run with the same settings; download |
+| `POST /v1/experiments/:id/replay`, `GET /v1/experiments/:id/export?format=json\|csv` | re-run with the same settings, returns Experiment plus `replay: {of, sameBurst, orderMatches: {policy: bool}, deterministicMatch}`; download |
 | `GET /v1/models` | `{mode: 'mock'\|'ollama', selected, available: [{name, sizeBytes}], reason}` |
 | `GET /v1/registry` | contents of `mlops/registry.json`, or `{available: false}` |
 | `GET /v1/research`, `GET /v1/research/:name` | `{reports: [name]}` from `research/results/*.json`; one file |
 | `GET /metrics` | Prometheus text format, prefix `firsttoken_` |
+| `GET /app/`, `GET /lib/{scheduler,sim,advisor}/`, `GET /lib/ml/runtime.mjs` | the web application, and the modules it shares with the server |
 
 Errors are always `{error: code, message, requestId}`. Every response carries `x-request-id`.
+A body with a field that a v1 route does not know is refused with 400, so a misspelt option is never ignored in silence.
 
 ```js
 Job = {id, state, mock, inputTokens, sizeSource, tenant, priority, deadlineMs, model, bypassed, startOrder, worker,
@@ -119,10 +124,18 @@ Job = {id, state, mock, inputTokens, sizeSource, tenant, priority, deadlineMs, m
 state: queued -> running -> streaming -> done | failed | cancelled   (queued -> cancelled is legal; retry returns to queued)
 
 Snapshot = {mode, mock, modelId, config: {policy, policyLabel, params, cap, workers, maxQueue, timeoutMs}, now, lastSeq,
-  nextId, queued: [Job], running: [Job], jobs: [Job], workers: [{id, state, jobId, busyMs, completed, failed}], summary}
-worker.state: idle | busy | stopping | open        // open: circuit breaker is refusing work
+  nextId, queued: [Job], running: [Job], jobs: [Job], workers: [{id, state, jobId, busyMs, completed, failed, stuck, breaker}], summary,
+  held, draining, estimator: {id, source: 'registry'|'fallback', reason}}
+worker.id is a name, 'w1', 'w2' and so on, never a number. worker.state: idle | busy | stopping | open        // open: circuit breaker is refusing work
 
-events: arrival, dispatch, first_text, completion, cancellation, job_error, retry, worker, fault, config, reset
+events are flat: {seq, type, t, ...fields}. `id` is the job, `worker` a worker id. web/app/lib/events.mjs puts each into words.
+  arrival, dispatch {id, waitMs, bypassed, worker, attempt}, first_text {id, firstTextMs}, completion, cancellation {id, wasRunning},
+  job_error {id, error}, retry {id, attempt, delayMs, error}, fault {id, worker, kind}, config, reset {config},
+  worker {worker, state: idle|open|stopping, reason, stuck?}; with worker: null, state held|released: all workers lent to a comparison
+
+Experiment = {id, label, createdAt, parentId, mock, modelId, estimator, seed, count, burst, metric, policies, params: {policy: {}},
+  jobs: [{label, inputTokens, tenant, priority, deadlineMs, results: {policy: {startOrder, waitMs, firstTextMs, ...}}, winners, losers}],
+  summary: {policy: {}}, note}
 ```
 
 ## 6. Estimator artifacts (`ml/artifacts/<id>/`)
@@ -146,15 +159,3 @@ events: arrival, dispatch, first_text, completion, cancellation, job_error, retr
    "metrics": {"valMae": 0, "valSpearman": 0}, "decision": {"at": "ISO", "verdict": "promoted|rejected", "reasons": [], "scheduling": {}}}],
  "events": [{"at": "ISO", "type": "registered|evaluated|promoted|rejected|rollback", "model": "...", "note": "..."}]}
 ```
-
-## 8. Ownership during parallel work
-
-| Area | Files |
-|---|---|
-| Scheduler | `scheduler/`, `test/scheduler*.test.mjs` |
-| Simulator and research | `sim/`, `research/`, `test/sim*.test.mjs`, `test/research*.test.mjs` |
-| Runtime | `queue.js`, `gateway.js`, `serve.js`, `compare.js`, `history.js`, `fault-demo.js`, `runtime/`, `test/runtime*.test.*`, existing gateway tests |
-| Inference | `ollama-worker.js`, `mock-worker.js`, `testing/fake-ollama.mjs`, `test/ollama*.test.*`, `test/mock-worker*.test.*` |
-| Learning | `ml/`, `test/ml*.test.mjs` |
-| Model lifecycle and operations | `mlops/`, `ops/`, `package.json`, `Containerfile`, `.dockerignore`, `.gitignore`, `.github/`, `test/mlops*.test.mjs`, `test/ops*.test.*` |
-| Web application | `web/app/` |

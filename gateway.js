@@ -13,6 +13,8 @@ const {createStatic} = require('./runtime/static');
 const {createStreams} = require('./runtime/streams');
 const {createMetrics} = require('./runtime/metrics');
 const {openStore} = require('./runtime/store');
+const {loadChampion} = require('./runtime/estimator');
+const {createIdempotency} = require('./runtime/idempotency');
 const {createExperiments} = require('./runtime/experiments');
 const {createApi} = require('./runtime/api-v1');
 const {BURST, SCENARIOS} = require('./runtime/workloads');
@@ -39,10 +41,13 @@ function configFromEnv(env = process.env) {
 }
 
 function createGateway(opts = {}) {
-  const {port = 8787, worker = createMockWorker(), now, historyFile = null, dbFile = null, bind = HOST, allowedHosts = [], ...qopts} = opts;
+  const {port = 8787, worker = createMockWorker(), now, historyFile = null, dbFile = null, bind = HOST, allowedHosts = [],
+    modelRoot = null, ...qopts} = opts; // modelRoot: the folder with mlops/registry.json and ml/artifacts/. Without it, no model is loaded
   const history = createHistory({file: historyFile}); // opt-in: disabled without a file
   const streams = createStreams(), metrics = createMetrics({version: VERSION}), store = openStore(dbFile);
-  const queue = createQueue({maxRetries: 2, breakerThreshold: 3, ...qopts, worker, now, output: streams.output, observe: metrics.observe});
+  const champion = loadChampion(modelRoot), idempotency = createIdempotency();
+  const queue = createQueue({maxRetries: 2, breakerThreshold: 3, ...qopts, worker, now, output: streams.output, estimator: champion.create(),
+    observe(ev) { metrics.observe(ev); idempotency.observe(ev, id => queue.inspect(id)); }});
   const checkHost = hostGuard({bind, allowedHosts}), files = createStatic(__dirname);
   const sockets = new Set();
   let server, lastCompare = null;
@@ -57,14 +62,14 @@ function createGateway(opts = {}) {
     const ids = work.map(j => queue.submit({...j, sizeSource: 'declared'}).id), s = queue.snapshot();
     return {mock: s.mock, policy: s.config.policy, scenario, ids};
   }
-  const experiments = createExperiments({queue, worker, now, store});
-  const api = createApi({queue, worker, streams, metrics, experiments, burst, liveReason, root: __dirname, version: VERSION, startedAt: Date.now()});
+  const experiments = createExperiments({queue, worker, now, store, champion});
+  const api = createApi({queue, worker, streams, metrics, experiments, burst, liveReason, champion, idempotency, root: __dirname, modelRoot: modelRoot ?? __dirname, version: VERSION, startedAt: Date.now()});
 
   // Comparisons get the worker to themselves. They stop when the caller disconnects, so live jobs never wait for nobody.
   async function exclusively(res, run) {
     const ac = new AbortController(), lease = queue.lease('comparison');
     res.on?.('close', () => { if (!res.writableEnded) ac.abort(); });
-    try { return await run({worker, now, slots: lease.slots, signal: ac.signal}); } finally { lease.release(); }
+    try { return await run({worker, now, slots: lease.slots, signal: ac.signal, estimator: champion.create}); } finally { lease.release(); }
   }
 
   function sse(res) {
@@ -152,7 +157,7 @@ function createGateway(opts = {}) {
   };
 
   return {
-    queue, handler, BURST, store,
+    queue, handler, BURST, store, estimator: champion.info,
     listen() {
       server = http.createServer(handler);
       server.on('connection', s => { sockets.add(s); s.on('close', () => sockets.delete(s)); });

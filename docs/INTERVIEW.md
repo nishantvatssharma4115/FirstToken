@@ -1,0 +1,100 @@
+# Interview guide
+
+Twenty-five questions with short answers you can defend. Say the short answer first. Give the detail only if they ask. The numbers come from the files named in `README.md`. `LEARN.md` explains every idea from the beginning.
+
+## The project
+
+**1. What does it do?**
+A model server can work on only a few requests at once. FirstToken decides which waiting request goes next. It also measures what that choice costs the others. It has twelve rules, a live server, a simulator and a study of when each rule helps.
+
+**2. Isn't this just a simulator?**
+No, but the simulator is where the comparisons come from, and I say so. There is also a live server that really queues, cancels, retries and times jobs, with a synthetic worker. Both load the same scheduler file. I ran the same small workloads through both. They ranked the rules in the same order. After calibrating on arrival order, the average error per request was 12 ms of 1,232 for that rule and 10 ms of 1,058 with a bypass limit. For shortest first it was 134 ms of 970. What I do not have is a run with a real model.
+
+**3. Did you write all of this yourself?**
+Answer this one honestly and in your own words. AI coding agents wrote most of the code, ran the experiments and drafted the documents. Say which goals and decisions were yours, and what you read, checked and changed. Then offer to explain any file. Being able to defend the work matters more than having typed it.
+
+**4. The speeds are made up. Why should I believe the results?**
+Do not believe the absolute times. Believe the comparisons, within limits. Every rule gets the same requests on the same assumed machine, so a difference comes from the rule. The study also changes the machine model to see which conclusions survive. Some did not, and the report says which.
+
+**5. Why care about the first token and not the total time?**
+People watch the answer appear. Silence feels broken, and a slow stream does not. The time to the first token is the wait, the reading and one token. The scheduler can change only the wait, so it is the right number to judge a scheduler by. The project tracks completion time too, so a gain is not paid for there.
+
+## Scheduling
+
+**6. Why not always serve the shortest first?**
+It gives the lowest average wait when everybody is already waiting, sizes are known and nothing is paused. But big requests can wait for ever. On the recorded traffic it raised the requests on time from 933 to 1,279 of 1,764. The p95 of first tokens for long prompts went from 11.7 to 21.1 seconds.
+
+**7. What does the bypass limit guarantee?**
+With a limit of 3, no request is overtaken more than three times. If ten are waiting when you arrive, at most thirteen start before you. It does not promise a time, because those thirteen may be slow.
+
+**8. Your default limit gives back almost all of the gain. Why keep it?**
+It comes from the first study, which had a strict rule: no slow-end number may get more than 5% worse. The limit passes 9 of 12 conditions. Later research showed how little it gains: to get 90% of requests on time, it needs the same number of workers as arrival order in three of four parts of the recording. For bursts I would now choose waiting credit, the rule `aging`. I report that instead of hiding it.
+
+**9. Which rule would you choose?**
+It depends on the traffic. With a quiet, steady load, arrival order, because reordering gains nothing I can measure. With bursts, `aging`. With deadlines, earliest deadline first. When one customer can flood the queue, fair sharing. With more work than capacity, none of them: refuse work first.
+
+**10. How does waiting credit prevent starvation?**
+The score is the work minus a tenth of the waiting time. A request with 1.5 seconds of work can be overtaken only by requests that arrive within 15 seconds after it. After that, nothing new can pass it.
+
+**11. The average load is 18%. Why does anybody wait?**
+Because requests come in bursts. In the test rows, 83% of the seconds have no arrival, and one second has 38. Four workers are idle most of the time and overloaded for short moments. Averages hide that, so always ask about the peaks.
+
+**12. What happens when there is more work than capacity?**
+No order can save it. Refusing requests that are already too late raised arrival order from 9% to 87% on time in the simulation. The price is that 13% got no answer. A quick refusal is better than a late answer that nobody waits for.
+
+## Prediction
+
+**13. Why did your neural network lose?**
+Because the data has almost nothing to learn. There is no text, only sizes and times. The rank correlation between prompt size and answer size is −0.01, and its interval includes zero. The longest 5% of the answers cause half of the error, and nothing announces them. The network fitted noise and did worse than always guessing 13 tokens. A better network would not help. Better information might.
+
+**14. Then why did you build that part?**
+To answer the question with evidence. A perfect predictor would add only 0.86 points of requests on time under the limit of 3, and 4.68 without it. So I know that the work belongs in the limit and not in the model. That is worth more than a model with a nice score.
+
+**15. You refused a model that predicts better. Why?**
+`gbdt-v2` has a slightly smaller error. But the scheduler gets +0.08 points with an interval from −0.03 to +0.18. That includes zero. The rules were written before the test: a new model must show a gain, not only avoid harm.
+
+**16. How did you avoid leakage?**
+The rows are split in time order. A finished answer becomes visible to the features only after its finish time. The code that compares models cannot load the test rows. The scheduler copies only allowed fields, so it never sees the true answer size.
+
+**17. What do your intervals mean?**
+I resample the same requests for both rules many times and look at the spread of the difference. Neighbouring requests share a queue, so the model checks resample blocks of 100. An interval that includes zero means I cannot claim a difference. I made many comparisons without a correction, so a few small effects may be luck.
+
+## The live system
+
+**18. How do you keep the concurrency limit honest?**
+A slot is free only when the work has really stopped, not when I asked it to stop. The first version got this wrong. With a limit of one, a check found four jobs running after timeouts. Now a worker reports only when its work has ended, and the slot shows `stopping` until then.
+
+**19. When do you retry, and what if a worker keeps failing?**
+Only when the cause may pass, such as a crash, and only if the person has seen no text. After visible text, a second attempt could begin differently, and the two would not match.
+If a worker fails three times in a row, a circuit breaker stops sending it work, waits, then tries one job. If the trial fails, it waits longer. The other workers carry on.
+
+**20. Why server-sent events and not WebSockets?**
+News flows only from the server to the page. Commands are ordinary requests. Every connection starts with a full snapshot and then gets numbered events, so a page that missed something starts again from a correct state.
+
+**21. Why not Kafka?**
+Kafka moves long, ordered streams of events between many services. I need the opposite: pick any waiting request, change the order at every step and drop cancelled ones. And there is one process, so a list in memory is enough. For several servers I would first look at a shared store with leases, so that a crashed server gives its jobs back.
+
+**22. Why SQLite and no framework?**
+One program on one computer writes the data. SQLite is one file and comes with Node. No framework means nothing to install and every line is mine to explain. The price is more code to test. PostgreSQL makes sense once several machines write at the same time.
+
+**23. What would break first at scale?**
+First, the queue lives in the memory of one process. A restart loses the waiting requests, and a second server would not share them. Next, each decision walks through all waiting requests. The queue is limited to 1,000, so that is fine today. For tens of thousands I would use a structure that keeps them sorted. Last, a model server with its own queue can undo my order, because it reorders out of my sight.
+
+**24. How would you put this in front of a real model server?**
+Measure its reading and writing speed first. Then use the cost of a token to the machine, not the speed one request sees, because a batch shares each step. Send only as many requests as the server can run, so its own queue stays empty. Expect less from predictions: with batching, their advantage over prompt length fell from 1,131 to 90 ms for chat-like work.
+
+**25. What was the worst mistake in the project?**
+The simulator told the rules how slowly one request writes in a batch, not what a token costs the machine. That made prediction and pausing look worse, and waiting credit better, than they are. It was found by asking whether a surprising result came from the setup itself. It was fixed, a regression test was added, all six experiments ran again, and the report says what changed. The lesson: check a surprising result before you present it.
+
+## Resume bullets
+
+Use only these. Each is backed by a file in the project. The work was done with AI coding agents, so keep a bullet only if you can explain that part from the code, and say how it was built when somebody asks.
+
+- Built a request scheduler for language-model serving with twelve interchangeable policies. One module runs in a live Node.js server, a discrete-event simulator and the browser.
+- Replayed recorded Azure traffic in simulation and measured the cost of shortest-first scheduling: requests on time rose from 933 to 1,279 of 1,764, while p95 time to first token for long prompts rose from 11.7 to 21.1 seconds.
+- Ran 10,596 paired simulations with bootstrap intervals and showed that continuous batching shrinks the benefit of output-length prediction from 1,131 to 90 ms on chat-like workloads.
+- Evaluated output-length estimators with chronological splits and leakage-safe features. A gate with limits set in advance refused five challengers, including one with a lower error.
+- Implemented a live gateway without npm dependencies: server-sent events, SQLite storage, retries only before visible output, circuit breakers, and worker slots held until work has stopped.
+- Validated the simulator against the live gateway with a synthetic worker. Both ranked three policies in the same order, with a mean error of 10 to 134 ms per request after calibration.
+
+Do not add claims about real models, GPUs, users or production. None of those exist yet.

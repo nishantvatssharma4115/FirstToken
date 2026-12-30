@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import {spawn} from 'node:child_process';
 import {overall, testStep} from '../ops/verify.mjs';
 
 const root = path.resolve(import.meta.dirname, '..'), read = f => fs.readFileSync(path.join(root, f), 'utf8');
@@ -44,6 +45,43 @@ test('the container receives every file the server loads', () => {
     }
   }
   assert(seen.size > 5);
+});
+
+// Following imports misses files that are read from disk or requested by the browser. So copy exactly what the image would hold
+// into an empty folder, start the server there, and load the whole page from it.
+test('the files in the container are enough to run the server and load every page module', async t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'firsttoken-image-'));
+  t.after(() => fs.rmSync(dir, {recursive: true, force: true}));
+  for (const [, sources, target] of read('Containerfile').matchAll(/^COPY (.+) (\S+)$/gm)) for (const source of sources.split(' ')) {
+    const files = source === '*.js' ? fs.readdirSync(root).filter(f => f.endsWith('.js')) : [source];
+    for (const f of files) fs.cpSync(path.join(root, f), target.endsWith('/') ? path.join(dir, target, path.basename(f)) : path.join(dir, target), {recursive: true});
+  }
+  const allowed = read('.dockerignore');
+  for (const f of ['mlops/registry.json', 'mlops/registry.mjs', 'mlops/artifacts.mjs']) assert(allowed.includes(`!${f}\n`), `.dockerignore leaves out ${f}`);
+  for (const d of fs.readdirSync(dir, {withFileTypes: true}).filter(d => d.isDirectory())) assert(allowed.includes(`!${d.name}\n`), `.dockerignore leaves out ${d.name}`);
+
+  const child = spawn(process.execPath, ['serve.js'], {cwd: dir, env: {PATH: process.env.PATH, FIRSTTOKEN_PORT: '0', FIRSTTOKEN_DB: 'off'}, stdio: ['ignore', 'pipe', 'pipe']});
+  t.after(() => child.kill());
+  const base = await new Promise((resolve, reject) => {
+    let out = '';
+    const read = d => { out += d; const m = /(http:\/\/127\.0\.0\.1:\d+)\/app\//.exec(out); if (m) resolve(m[1]); };
+    child.stdout.on('data', read); child.stderr.on('data', read);
+    child.on('exit', code => reject(new Error(`the server stopped with ${code}: ${out}`)));
+  });
+  const {estimator} = await fetch(base + '/v1/state').then(r => r.json());
+  assert.equal(estimator.source, 'registry', estimator.reason);
+  const views = fs.readdirSync(path.join(root, 'web/app/views')).filter(f => f.endsWith('.mjs')); // main.mjs loads these by route name
+  const seen = new Set(), queue = [base + '/app/', ...views.map(f => `${base}/app/views/${f}`)];
+  while (queue.length) {
+    const url = queue.pop();
+    if (seen.has(url)) continue;
+    seen.add(url);
+    const r = await fetch(url), body = await r.text();
+    assert.equal(r.status, 200, `the page needs ${new URL(url).pathname}, which the container does not hold`);
+    const links = url.endsWith('/') ? /\b(?:src|href)=["']([\w./-]+)["']/g : /['"`](\.{0,2}\/[\w./-]+\.mjs)['"`]/g;
+    for (const m of body.matchAll(links)) queue.push(new URL(m[1], url).href);
+  }
+  assert(seen.size > 20, `only ${seen.size} files were found`);
 });
 
 test('the container runs as a normal user and nothing is published beyond this machine', () => {
