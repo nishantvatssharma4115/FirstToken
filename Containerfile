@@ -16,7 +16,7 @@ COPY mlops/registry.json mlops/registry.mjs mlops/artifacts.mjs ./mlops/
 COPY research/results ./research/results
 USER node
 # 0.0.0.0 is the container's own interface. ALLOWED_HOSTS lists the Host headers accepted besides loopback.
-ENV FIRSTTOKEN_PORT=8787 FIRSTTOKEN_BIND=0.0.0.0 FIRSTTOKEN_ALLOWED_HOSTS=firsttoken:8787
+ENV FIRSTTOKEN_PORT=8787 FIRSTTOKEN_BIND=0.0.0.0 FIRSTTOKEN_ALLOWED_HOSTS=firsttoken
 EXPOSE 8787
 HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 CMD ["node", "serve.js", "--health"]
 CMD ["node", "serve.js"]

@@ -60,7 +60,10 @@ test('the files in the container are enough to run the server and load every pag
   for (const f of ['mlops/registry.json', 'mlops/registry.mjs', 'mlops/artifacts.mjs']) assert(allowed.includes(`!${f}\n`), `.dockerignore leaves out ${f}`);
   for (const d of fs.readdirSync(dir, {withFileTypes: true}).filter(d => d.isDirectory())) assert(allowed.includes(`!${d.name}\n`), `.dockerignore leaves out ${d.name}`);
 
-  const child = spawn(process.execPath, ['serve.js'], {cwd: dir, env: {PATH: process.env.PATH, FIRSTTOKEN_PORT: '0', FIRSTTOKEN_DB: 'off'}, stdio: ['ignore', 'pipe', 'pipe']});
+  // The image's own settings, except that a test must stay on this computer and must not claim a fixed port.
+  const settings = Object.fromEntries(/^ENV (.+)$/m.exec(read('Containerfile'))[1].split(' ').map(s => s.split('=')));
+  assert(settings.FIRSTTOKEN_ALLOWED_HOSTS && settings.FIRSTTOKEN_BIND);
+  const child = spawn(process.execPath, ['serve.js'], {cwd: dir, env: {PATH: process.env.PATH, ...settings, FIRSTTOKEN_BIND: '127.0.0.1', FIRSTTOKEN_PORT: '0', FIRSTTOKEN_DB: 'off'}, stdio: ['ignore', 'pipe', 'pipe']});
   t.after(() => child.kill());
   const base = await new Promise((resolve, reject) => {
     let out = '';
