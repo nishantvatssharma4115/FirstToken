@@ -18,11 +18,24 @@ const require = createRequire(import.meta.url);
 const {startLlamaServer, findModel} = require('../runtime/llama-server.js');
 const here = p => fileURLToPath(new URL('../' + p, import.meta.url));
 
-// Poisson arrivals at `load` times what the machine can finish, for a random draw of prompts. The same seed gives the same prompts at
-// the same moments whatever the rule is. `burst`: everything arrives within half a second, in the order drawn.
-export function makeTrial({workload, count, seed, load, serviceMs, workers, pattern = 'poisson'}) {
-  const r = rng(seed), rows = shuffle(readWorkload(workload), r).slice(0, count ?? Infinity); let t = 0;
-  return rows.map(row => { const at = t; t += pattern === 'burst' ? 500 / rows.length : -Math.log(1 - r()) * serviceMs / workers / load; return {at, row}; });
+// One trial: which prompts, and when each is sent. The same seed gives the same trial whatever the rule is.
+//   Prompts are drawn in equal numbers from the four shapes (short or long prompt, short or long expected answer). Only this client knows
+//   the shape; the gateway is never told.
+//   Gaps are exponential, as for people who do not know of each other, and then stretched so that the work requested, estimated from the
+//   calibration, is `load` times what the machine can do until the last arrival. Without that, 24 random gaps can miss the stated load
+//   by a third. `burst`: everything arrives within half a second.
+export function makeTrial({workload, count, seed, load, estimate, pattern = 'poisson', workers = 1}) {
+  const r = rng(seed), all = shuffle(readWorkload(workload), r), rows = [];
+  if (!count || count >= all.length) rows.push(...all);
+  else { const shapes = ['SS', 'SL', 'LS', 'LL'].map(s => all.filter(x => x.shape === s)); for (let i = 0; rows.length < count; i++) rows.push(shapes[i % 4][Math.floor(i / 4)]); }
+  const order = shuffle(rows, r), gaps = order.map(() => -Math.log(1 - r())), total = gaps.slice(0, -1).reduce((a, b) => a + b, 0);
+  const span = pattern === 'burst' ? 500 : order.reduce((s, row) => s + estimate(row), 0) / workers / load; let t = 0;
+  return order.map((row, k) => { const at = t; t += pattern === 'burst' ? span / order.length : span * gaps[k] / total; return {at, row}; });
+}
+// Work a prompt means for this machine, fixed before the comparison: size by characters, answer length by the calibration mean of its shape.
+export function estimator(cal) {
+  const a = cal.alone, shared = cal.workers > 1 ? cal.shared.meanServiceMs / a.meanServiceMs : 1;
+  return row => shared * (a.overheadMs + a.readMsPerToken * (row.prompt.length / 4 + 30) + a.writeMsPerToken * Math.min(row.maxTokens, cal.answers.byShape[row.shape]));
 }
 
 const agent = new http.Agent({keepAlive: true, maxSockets: 200});
@@ -54,6 +67,7 @@ function follow(port, id, seen) {
 export async function runOnce({port, trial, policy, params = {}, workers, dropLate = false, deadlineMs}) {
   await call(port, 'POST', '/v1/reset'); // free the slots of a previous run first
   for (;;) { const r = await call(port, 'POST', '/v1/config', {policy, params, workers, dropLate}); if (r.status === 200) break; if (r.status !== 409) throw new Error('config: ' + JSON.stringify(r.json)); await sleep(100); }
+  for (;;) { const s = (await call(port, 'GET', '/v1/state')).json; if (s.workers.every(w => w.state === 'idle') && !s.queued.length) break; await sleep(50); } // a stopped call may still be ending
   const begin = performance.now() + 50, rows = [];
   await Promise.all(trial.map(async ({at, row}, i) => {
     await sleep(Math.max(0, begin + at - performance.now()));
@@ -83,21 +97,24 @@ const listening = port => new Promise(resolve => { const s = net.connect(port, '
 const freePort = () => new Promise(resolve => { const s = net.createServer().listen(0, '127.0.0.1', () => { const {port} = s.address(); s.close(() => resolve(port)); }); });
 
 // Model server and gateway, each in its own process, as when a person runs `node serve.js --real`.
-export async function startSystem({slots, workers}) {
+export async function startSystem({slots, workers, rates}) {
   const model = findModel(here('.firsttoken/models'), process.env.FIRSTTOKEN_LLAMA_MODEL), server = await startLlamaServer({model, parallel: slots, context: 4096});
   const port = await freePort(), gateway = spawn(process.execPath, [here('serve.js'), '--real'], {stdio: ['ignore', 'ignore', 'inherit'],
-    env: {...process.env, FIRSTTOKEN_LLAMA_URL: server.url, FIRSTTOKEN_PORT: String(port), FIRSTTOKEN_DB: 'off', FIRSTTOKEN_WORKERS: String(workers), FIRSTTOKEN_TIMEOUT_MS: '180000', FIRSTTOKEN_MAX_QUEUE: '500', FIRSTTOKEN_RETRIES: '0'}});
+    env: {...process.env, FIRSTTOKEN_LLAMA_URL: server.url, FIRSTTOKEN_PORT: String(port), FIRSTTOKEN_DB: 'off', FIRSTTOKEN_WORKERS: String(workers), FIRSTTOKEN_TIMEOUT_MS: '180000', FIRSTTOKEN_MAX_QUEUE: '500', FIRSTTOKEN_RETRIES: '0', ...(rates ? {FIRSTTOKEN_LLAMA_RATES: `${rates.inputRate},${rates.outputRate}`} : {})}});
+  const awake = spawn('caffeinate', ['-i', '-w', String(process.pid)], {stdio: 'ignore'}); awake.on('error', () => {}); // only for as long as this runs
   const kill = () => gateway.kill('SIGKILL'); process.once('exit', kill);
   for (let n = 0; !await listening(port); n++) { if (n > 200 || gateway.exitCode !== null) { await server.stop(); throw new Error('the gateway did not start'); } await sleep(50); }
   return {port, server, model, async stop() { process.off('exit', kill); gateway.kill('SIGTERM'); await new Promise(r => gateway.exitCode !== null ? r() : gateway.once('exit', r)); await server.stop(); }};
 }
 
-// Every trial runs once under every rule, in an order drawn for that trial, so that no rule always goes first.
+// Every trial runs once under every rule. The order follows a Williams square: over four trials each rule is once first, second, third and
+// fourth, and once directly after every other rule. So a machine that slowly changes favours nobody, if trials come in fours.
+export const SQUARE = [[0, 1, 3, 2], [1, 2, 0, 3], [2, 3, 1, 0], [3, 0, 2, 1]];
 export function schedule(plan) {
-  return plan.conditions.flatMap(c => Array.from({length: c.trials}, (_, k) => {
-    const seed = plan.seed + 1000 * (c.index ?? plan.conditions.indexOf(c)) + k;
-    return shuffle(plan.policies, rng(seed ^ 0x5bd1e995)).map((p, position) => ({key: `${c.id}/${k}/${p.name}`, condition: c.id, trial: k, seed, policy: p, position}));
-  })).sort((a, b) => a.trial - b.trial); // one trial of every condition, then the next: stopping early leaves whole trials
+  return plan.conditions.flatMap((c, index) => Array.from({length: c.trials}, (_, k) => {
+    const rules = SQUARE[(k + index) % 4].map(i => plan.policies[i]).filter(p => p && (!c.policies || c.policies.includes(p.name)));
+    return rules.map((p, position) => ({key: `${c.id}/${k}/${p.name}`, condition: c.id, trial: k, seed: plan.seed + 1000 * index + k, policy: p, position}));
+  })).flat().sort((a, b) => a.trial - b.trial); // one trial of every condition, then the next: stopping early leaves whole trials
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
@@ -107,22 +124,34 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const planHash = createHash('sha256').update(JSON.stringify(plan)).digest('hex').slice(0, 12), corpus = JSON.parse(fs.readFileSync(here('workloads/manifest.json'), 'utf8'));
   const old = fs.existsSync(file) ? fs.readFileSync(file, 'utf8').trim().split('\n').filter(Boolean).map(l => JSON.parse(l)) : [];
   if (old.some(o => o.planHash !== planHash)) throw new Error(`${file} was made with a different plan. Give the changed plan a new name.`);
-  const todo = schedule(plan).filter(s => !old.some(o => o.key === s.key)).slice(0, args.limit ? Number(args.limit) : undefined);
-  console.log(`${plan.name}: ${old.length} runs done, ${todo.length} to do now`);
+  // A trial is only worth something whole, and in one session. A trial that was interrupted is done again from its beginning.
+  const steps = schedule(plan), whole = s => steps.filter(x => x.condition === s.condition && x.trial === s.trial).every(x => old.some(o => o.key === x.key));
+  const keep = old.filter(whole), broken = old.length - keep.length;
+  if (broken) { fs.appendFileSync(file.replace('.jsonl', '.set-aside.jsonl'), old.filter(o => !whole(o)).map(o => JSON.stringify(o) + '\n').join('')); fs.writeFileSync(file, keep.map(o => JSON.stringify(o) + '\n').join('')); console.log(`${broken} runs of interrupted trials set aside; those trials start again`); }
+  const cal = JSON.parse(fs.readFileSync(here('research/results/real-calibration.json'), 'utf8')), estimate = estimator(cal);
+  if (cal.workers !== plan.workers && plan.workers > 1) throw new Error('the calibration was made for another number of workers');
+  let todo = steps.filter(s => !whole(s));
+  if (args.limit) { const last = todo[Number(args.limit) - 1]; if (last) todo = todo.slice(0, todo.findLastIndex(s => s.condition === last.condition && s.trial === last.trial) + 1); } // up to a whole trial
+  console.log(`${plan.name}: ${keep.length} of ${steps.length} runs done, ${todo.length} to do now`);
   if (todo.length) {
-    const sys = await startSystem({slots: plan.slots, workers: plan.workers}), sampler = createSampler({pid: sys.server.pid}).start(), env = await environment({server: sys.server, model: sys.model});
+    const power = JSON.stringify(await powerState()), calibratedAt = JSON.stringify({power: cal.environment.power, lowPowerMode: cal.environment.lowPowerMode});
+    if (power !== calibratedAt) throw new Error(`the machine is in another power state (${power}) than during calibration (${calibratedAt}). Calibrate again.`);
+    const sys = await startSystem({slots: plan.slots, workers: plan.workers, rates: cal.rates}), sampler = createSampler({pid: sys.server.pid}).start(), env = await environment({server: sys.server, model: sys.model}), session = Date.now().toString(36);
     let stop = false; process.on('SIGINT', () => { stop = true; console.log('stopping after this run'); }); process.on('SIGTERM', () => { stop = true; });
     try {
+      const rates = (await call(sys.port, 'GET', '/v1/models')).json.rates;
+      if (rates?.inputRate !== cal.rates.inputRate) throw new Error('the gateway does not use the calibrated speeds, so rules that weigh them would decide wrongly');
       // Warm-up on development prompts, thrown away: the first requests after loading are not typical.
-      await runOnce({port: sys.port, trial: makeTrial({workload: 'smoke', count: 4, seed: 1, load: 2, serviceMs: 1000, workers: plan.workers}), policy: 'fifo', workers: plan.workers});
+      await runOnce({port: sys.port, trial: makeTrial({workload: 'smoke', seed: 1, pattern: 'burst'}), policy: 'fifo', workers: plan.workers});
       for (const s of todo) {
         if (stop) break;
-        const c = plan.conditions.find(x => x.id === s.condition), trial = makeTrial({...c, workload: plan.workload, count: c.count ?? plan.count, seed: s.seed, serviceMs: plan.serviceMs, workers: plan.workers});
+        const c = plan.conditions.find(x => x.id === s.condition), trial = makeTrial({...c, workload: plan.workload, count: c.count ?? plan.count, seed: s.seed, estimate, workers: plan.workers});
         const {begin, end, rows} = await runOnce({port: sys.port, trial, policy: s.policy.policy, params: s.policy.params, dropLate: s.policy.dropLate, deadlineMs: plan.deadlineMs, workers: plan.workers});
+        const after = await powerState(); if (JSON.stringify(after) !== power) { console.log('The power state changed. This run is thrown away and the experiment stops here.'); break; }
         const machine = Object.fromEntries(Object.entries(sampler.between(begin, end)).map(([k, v]) => [k, Array.isArray(v) ? v : round(v, 2)]));
-        fs.appendFileSync(file, JSON.stringify({key: s.key, planHash, condition: s.condition, trial: s.trial, seed: s.seed, policy: s.policy.name, position: s.position, ...await powerState(), startedAt: new Date().toISOString().slice(0, 19), tookMs: round(end - begin, 0), corpus: corpus.version, environment: env, machine, requests: rows}) + '\n');
+        fs.appendFileSync(file, JSON.stringify({key: s.key, planHash, condition: s.condition, trial: s.trial, seed: s.seed, policy: s.policy.name, position: s.position, session, ...after, startedAt: new Date().toISOString().slice(0, 19), tookMs: round(end - begin, 0), corpus: corpus.version, rates, environment: env, machine, requests: rows}) + '\n');
         const f = rows.map(x => x.clientFirst).filter(Number.isFinite), bad = rows.filter(x => x.state !== 'done').length;
-        console.log(`${s.key.padEnd(28)} ${((end - begin) / 1000).toFixed(0).padStart(4)} s  first text mean ${(mean(f) / 1000).toFixed(2)} median ${(median(f) / 1000).toFixed(2)} max ${(Math.max(...f) / 1000).toFixed(2)} s${bad ? `  NOT DONE: ${bad}` : ''}  free ${machine.memoryFreeMin}%`);
+        console.log(`${s.key.padEnd(28)} ${((end - begin) / 1000).toFixed(0).padStart(4)} s${bad ? `  NOT DONE: ${bad}` : ''}  free memory ${machine.memoryFreeMin}%  writing ${round(median(rows.filter(x => x.answerTokens > 20).map(x => x.writeMs / x.answerTokens)), 1)} ms per token`); // no result of a rule is shown while the experiment runs
         if (machine.memoryFreeMin !== null && machine.memoryFreeMin < 8) { console.log('Memory is almost used up. Stopping here to protect the machine; run the same command to continue.'); break; }
       }
     } finally { sampler.stop(); agent.destroy(); await sys.stop(); }

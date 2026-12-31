@@ -8,7 +8,7 @@ import {execFile} from 'node:child_process';
 import os from 'node:os';
 import fs from 'node:fs';
 
-const run = (cmd, args) => new Promise(resolve => execFile(cmd, args, {timeout: 3000, maxBuffer: 4e6}, (e, out) => resolve(e ? '' : out)));
+const run = (cmd, args) => new Promise(resolve => execFile(cmd, args, {timeout: 3000, maxBuffer: 4e6}, (e, out, err) => resolve(e ? '' : out + err))); // some tools write their answer to stderr
 const cpuSeconds = t => { const m = /^(?:(\d+)-)?(?:(\d+):)?(\d+):([\d.]+)$/.exec(t); return m ? (+(m[1] ?? 0)) * 86400 + (+(m[2] ?? 0)) * 3600 + +m[3] * 60 + +m[4] : null; };
 
 export function createSampler({pid, everyMs = 1000} = {}) {

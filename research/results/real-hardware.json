@@ -1,0 +1,293 @@
+{
+ "kind": "real model",
+ "what": "Speed of one local language model on one machine, measured without the gateway",
+ "environment": {
+  "date": "2026-12-31",
+  "chip": "Apple M3",
+  "cores": 8,
+  "memoryGB": 8,
+  "macos": "27.3.1",
+  "node": "v22.18.0",
+  "power": "battery",
+  "lowPowerMode": true,
+  "runtime": "llama.cpp",
+  "runtimeVersion": "0.7.0 (build 11669, commit 620d2225c)",
+  "model": {
+   "name": "Qwen2.5-1.5B-Instruct",
+   "quantization": "Q4_K_M",
+   "repository": "Qwen/Qwen2.5-1.5B-Instruct-GGUF",
+   "revision": "91cad51170dc346986eccefdc2dd33a9da36ead9",
+   "file": "qwen2.5-1.5b-instruct-q4_k_m.gguf",
+   "sha256": "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e",
+   "bytes": 1117320736,
+   "licence": "apache-2.0"
+  },
+  "serverOptions": [
+   "--host",
+   "127.0.0.1",
+   "--alias",
+   "qwen2.5-1.5b-instruct-q4_k_m",
+   "--parallel",
+   "1",
+   "--ctx-size",
+   "4096",
+   "--no-kv-unified",
+   "--gpu-layers",
+   "99",
+   "--cache-ram",
+   "0",
+   "--no-cache-prompt",
+   "--metrics",
+   "--offline",
+   "--no-ui",
+   "--log-disable"
+  ]
+ },
+ "coldStart": {
+  "note": "Time from starting the process until it is ready, then the first and the second request. The model file was probably still in the operating system's file cache.",
+  "runs": [
+   {
+    "loadMs": 1776,
+    "firstRequestMs": 299.5,
+    "secondRequestMs": 657.8
+   },
+   {
+    "loadMs": 917,
+    "firstRequestMs": 237.3,
+    "secondRequestMs": 472.2
+   },
+   {
+    "loadMs": 1229,
+    "firstRequestMs": 682.7,
+    "secondRequestMs": 643.4
+   }
+  ]
+ },
+ "reading": {
+  "fit": {
+   "overheadMs": 57.24,
+   "msPerToken": 3.6353,
+   "tokensPerSecond": 275
+  },
+  "bySize": [
+   {
+    "tokens": 61,
+    "firstTextMs": 232.4,
+    "spreadMs": 129.2,
+    "serverPromptMs": 227.1,
+    "tokensPerSecond": 269
+   },
+   {
+    "tokens": 125,
+    "firstTextMs": 358.1,
+    "spreadMs": 40.2,
+    "serverPromptMs": 296.9,
+    "tokensPerSecond": 421
+   },
+   {
+    "tokens": 253,
+    "firstTextMs": 826,
+    "spreadMs": 92,
+    "serverPromptMs": 823.3,
+    "tokensPerSecond": 307
+   },
+   {
+    "tokens": 509,
+    "firstTextMs": 1571.1,
+    "spreadMs": 382.7,
+    "serverPromptMs": 1565.6,
+    "tokensPerSecond": 325
+   },
+   {
+    "tokens": 1021,
+    "firstTextMs": 3539.1,
+    "spreadMs": 1344.1,
+    "serverPromptMs": 3533.3,
+    "tokensPerSecond": 289
+   },
+   {
+    "tokens": 2045,
+    "firstTextMs": 7965.2,
+    "spreadMs": 919.5,
+    "serverPromptMs": 7959.6,
+    "tokensPerSecond": 257
+   },
+   {
+    "tokens": 3497,
+    "firstTextMs": 12120.1,
+    "spreadMs": 888.5,
+    "serverPromptMs": 12099.5,
+    "tokensPerSecond": 289
+   }
+  ]
+ },
+ "writing": {
+  "bySize": [
+   {
+    "promptTokens": 64,
+    "answerTokens": 32,
+    "tokensPerSecond": 18.1,
+    "lowest": 16.4,
+    "highest": 23.7,
+    "medianGapMs": 56.29
+   },
+   {
+    "promptTokens": 64,
+    "answerTokens": 128,
+    "tokensPerSecond": 27.1,
+    "lowest": 24.3,
+    "highest": 27.2,
+    "medianGapMs": 36.73
+   },
+   {
+    "promptTokens": 64,
+    "answerTokens": 384,
+    "tokensPerSecond": 26.2,
+    "lowest": 23.3,
+    "highest": 26.5,
+    "medianGapMs": 36.44
+   },
+   {
+    "promptTokens": 1500,
+    "answerTokens": 128,
+    "tokensPerSecond": 22.4,
+    "lowest": 20.4,
+    "highest": 26.1,
+    "medianGapMs": 41.97
+   },
+   {
+    "promptTokens": 3400,
+    "answerTokens": 128,
+    "tokensPerSecond": 18.8,
+    "lowest": 17.7,
+    "highest": 24,
+    "medianGapMs": 52.1
+   }
+  ],
+  "chunksCarryingOneToken": 0.972
+ },
+ "together": {
+  "note": "8 requests of about 400 prompt and exactly 96 answer tokens, k at a time, 3 repeats, 4 server slots",
+  "byLevel": [
+   {
+    "inFlight": 1,
+    "writingTogether": 1,
+    "answerTokensPerSecond": 24,
+    "wholeWorkloadMs": 31945,
+    "firstTextMs": 808,
+    "gapPerTokenMs": 32.5,
+    "longestGapMs": 76,
+    "finishedMs": 3895,
+    "gpuPercent": 95,
+    "cpuCores": 0.06
+   },
+   {
+    "inFlight": 2,
+    "writingTogether": 2,
+    "answerTokensPerSecond": 30.3,
+    "wholeWorkloadMs": 25336,
+    "firstTextMs": 1572,
+    "gapPerTokenMs": 48.1,
+    "longestGapMs": 121,
+    "finishedMs": 6173,
+    "gpuPercent": 95,
+    "cpuCores": 0.07
+   },
+   {
+    "inFlight": 4,
+    "writingTogether": 4,
+    "answerTokensPerSecond": 50.6,
+    "wholeWorkloadMs": 15184,
+    "firstTextMs": 3075,
+    "gapPerTokenMs": 46.7,
+    "longestGapMs": 873,
+    "finishedMs": 7591,
+    "gpuPercent": 96,
+    "cpuCores": 0.07
+   }
+  ]
+ },
+ "hiddenQueue": {
+  "note": "4 requests sent to a server with 2 slots",
+  "firstTextMs": [
+   255,
+   453,
+   4969,
+   5188
+  ],
+  "headersMs": [
+   2,
+   251,
+   4693,
+   4966
+  ],
+  "processing": 2,
+  "deferred": 2
+ },
+ "prefixCache": {
+  "note": "The same prompt three times in a row",
+  "on": [
+   {
+    "firstTextMs": 3080,
+    "promptTokens": 1527,
+    "fromCache": 24
+   },
+   {
+    "firstTextMs": 30,
+    "promptTokens": 1527,
+    "fromCache": 1526
+   },
+   {
+    "firstTextMs": 37,
+    "promptTokens": 1527,
+    "fromCache": 1526
+   }
+  ],
+  "off": [
+   {
+    "firstTextMs": 3148,
+    "promptTokens": 1527,
+    "fromCache": 0
+   },
+   {
+    "firstTextMs": 3120,
+    "promptTokens": 1527,
+    "fromCache": 0
+   },
+   {
+    "firstTextMs": 3120,
+    "promptTokens": 1527,
+    "fromCache": 0
+   }
+  ]
+ },
+ "steady": {
+  "seconds": 150,
+  "requests": 38,
+  "writeRatePerRequest": [
+   21.5,
+   21,
+   20.5,
+   15.8,
+   19.4
+  ],
+  "readRate": [
+   256,
+   254.5,
+   483.3,
+   477,
+   200.7
+  ],
+  "system": {
+   "samples": 154,
+   "gpu": 94.1,
+   "cpu": 0.07,
+   "rssMB": 1458,
+   "memoryFreeMin": 23,
+   "swapMB": [
+    3921.06,
+    4132.81
+   ]
+  }
+ }
+}

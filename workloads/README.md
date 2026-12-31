@@ -8,7 +8,7 @@ So prompt length and wanted answer length vary independently.
 
 - `calibration.jsonl` (32): measure worker speed and fit size estimates.
 - `development.jsonl` (30): build and debug the harness and policies.
-- `validation.jsonl` (30): choose between policies and settings.
+- `validation.jsonl` (30): test the calibrated simulator before policies are compared.
 - `evaluation.jsonl` (100): final comparison only. Frozen before policies are compared.
 - `smoke.jsonl` (10): a quick subset of development.
 - `manifest.json`: hashes, counts, word counts, source assignment and rules.

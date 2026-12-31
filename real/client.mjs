@@ -1,7 +1,7 @@
 // Small helpers shared by the measurements in this folder.
 import fs from 'node:fs';
 export const sleep = ms => new Promise(r => setTimeout(r, ms));
-export const mean = a => a.length ? a.reduce((s, v) => s + v, 0) / a.length : null;
+export const mean = a => a.length && a.every(Number.isFinite) ? a.reduce((s, v) => s + v, 0) / a.length : null;
 export const median = a => { if (!a.length) return null; const s = a.slice().sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 export const sd = a => { if (a.length < 2) return null; const m = mean(a); return Math.sqrt(a.reduce((s, v) => s + (v - m) ** 2, 0) / (a.length - 1)); };
 export function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), a | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }

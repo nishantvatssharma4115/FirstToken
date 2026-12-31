@@ -35,9 +35,11 @@ export function runMetrics(run, {goalMs, alone}) {
 const COMPARED = ['firstMeanMs', 'firstMedianMs', 'longFirstMeanMs', 'shortFirstMeanMs', 'worstMs', 'totalMeanMs', 'onTimeRate', 'jain', 'answerTokens', 'tookMs'];
 
 export function analyse(plan, runs, {alone, categories = {}} = {}) {
-  const names = plan.policies.map(p => p.name), problems = [];
+  const problems = [];
   const conditions = plan.conditions.map(c => {
+    const names = plan.policies.map(p => p.name).filter(n => !c.policies || c.policies.includes(n));
     const mine = runs.filter(r => r.condition === c.id), trials = [...new Set(mine.map(r => r.trial))].sort((a, b) => a - b).filter(t => names.every(n => mine.some(r => r.trial === t && r.policy === n)));
+    if (trials.length < c.trials) problems.push(`${c.id}: ${trials.length} of ${c.trials} planned trials are complete`);
     if (!trials.length) return null;
     const at = (t, n) => mine.find(r => r.trial === t && r.policy === n), m = Object.fromEntries(names.map(n => [n, trials.map(t => runMetrics(at(t, n), {goalMs: plan.goalMs, alone}))]));
     for (const t of trials) for (const n of names) { // the comparison is only fair if both rules got the same prompts at the same moments
@@ -45,6 +47,8 @@ export function analyse(plan, runs, {alone, categories = {}} = {}) {
       if (a.length !== b.length || a.some((r, i) => r.id !== b[i].id)) problems.push(`${c.id}/${t}/${n}: different requests`);
       const late = Math.max(...a.map((r, i) => Math.abs(r.at - b[i].at))); if (late > 100) problems.push(`${c.id}/${t}/${n}: a request was sent ${Math.round(late)} ms apart from its twin`);
     }
+    for (const t of trials) if (new Set(names.map(n => at(t, n).requests.filter(r => r.state === 'done').length)).size > 1) problems.push(`${c.id}/${t}: the rules did not finish the same number of requests, so averages of times are not comparable`);
+    const loads = alone ? trials.map(t => { const q = at(t, 'fifo').requests, last = Math.max(...q.map(r => r.at)); return q.reduce((s, r) => s + (r.state === 'done' ? alone(r) : 0), 0) / plan.workers / last; }) : [];
     const policies = Object.fromEntries(names.map(n => {
       const all = trials.flatMap(t => at(t, n).requests), avg = k => mean(m[n].map(x => x[k])), firsts = all.map(r => r.clientFirst).filter(Number.isFinite);
       return [n, {label: plan.policies.find(p => p.name === n).label, requests: all.length, done: all.filter(r => r.state === 'done').length, refused: all.filter(r => r.state !== 'done').length,
@@ -54,24 +58,28 @@ export function analyse(plan, runs, {alone, categories = {}} = {}) {
     const versusFifo = Object.fromEntries(names.filter(n => n !== 'fifo').map(n => {
       const v = Object.fromEntries(COMPARED.map(k => { const i = pairedInterval(trials.map((_, j) => m[n][j][k] - m.fifo[j][k])); return [k, {...i, percent: 100 * i.difference / mean(m.fifo.map(x => x[k]))}]; }));
       const pairs = trials.flatMap(t => at(t, n).requests.map((r, i) => r.clientFirst - at(t, 'fifo').requests[i].clientFirst)).filter(Number.isFinite);
-      return [n, {...v, better: pairs.filter(d => d < -50).length, worse: pairs.filter(d => d > 50).length, same: pairs.filter(d => Math.abs(d) <= 50).length, trialsWithSoonerMean: trials.filter((_, j) => m[n][j].firstMeanMs < m.fifo[j].firstMeanMs).length}];
+      const f = v.firstMeanMs, margin = 0.1 * mean(m.fifo.map(x => x.firstMeanMs)), verdict = f.low === null ? 'undecided' : f.high < 0 ? 'sooner' : f.low > 0 ? 'later' : f.low > -margin && f.high < margin ? 'no difference that matters' : 'undecided';
+      return [n, {...v, verdict, better: pairs.filter(d => d < -50).length, worse: pairs.filter(d => d > 50).length, same: pairs.filter(d => Math.abs(d) <= 50).length, trialsWithSoonerMean: trials.filter((_, j) => m[n][j].firstMeanMs < m.fifo[j].firstMeanMs).length}];
     }));
     const t = trials[0], example = {trial: t, note: 'the first trial, not a chosen one', runs: Object.fromEntries(names.map(n => [n, at(t, n).requests.map(r => ({id: r.id, category: categories[r.id], promptTokens: r.promptTokens, answerTokens: r.answerTokens, at: r.at, wait: r.wait, first: r.clientFirst, end: r.clientEnd, order: r.order, passed: r.passed, state: r.state}))]))};
     const machine = mine.map(r => r.machine), swaps = machine.map(x => x.swapMB).filter(Boolean);
-    return {id: c.id, label: c.label, load: c.load ?? null, pattern: c.pattern ?? 'poisson', trials: trials.length, requestsPerRun: at(t, 'fifo').requests.length, policies, versusFifo,
+    return {id: c.id, label: c.label, load: c.load ?? null, loadReached: loads.length && c.pattern !== 'burst' ? {mean: mean(loads), lowest: Math.min(...loads), highest: Math.max(...loads)} : null, pattern: c.pattern ?? 'poisson', trials: trials.length, requestsPerRun: at(t, 'fifo').requests.length, policies, versusFifo,
       machine: {gpuPercent: mean(machine.map(x => x.gpu).filter(Number.isFinite)), cpuCores: mean(machine.map(x => x.cpu).filter(Number.isFinite)), memoryFreeMinPercent: Math.min(...machine.map(x => x.memoryFreeMin).filter(Number.isFinite)), largestSwapChangeMB: swaps.length ? Math.max(...swaps.map(([a, b]) => Math.abs(b - a))) : null}, example};
   }).filter(Boolean);
   const states = new Set(runs.map(r => `${r.power}, low power mode ${r.lowPowerMode ? 'on' : 'off'}`)); if (states.size > 1) problems.push('runs were made in different power states: ' + [...states].join(' / '));
+  // Did the machine change while the experiment ran? Writing speed by rule and by place in the trial should be flat.
+  const pace = rs => median(rs.flatMap(r => r.requests.filter(q => q.answerTokens > 20).map(q => q.writeMs / q.answerTokens))), by = k => Object.fromEntries([...new Set(runs.map(r => r[k]))].sort().map(v => [v, pace(runs.filter(r => r[k] === v))]));
+  const drift = {what: 'median ms per written token', byPolicy: by('policy'), byPosition: by('position')};
   // Do the rules get the same answers? If not, a difference in answer length could look like an effect of the rule.
   let same = 0, pairs = 0, lengths = [];
   for (const r of runs.filter(x => x.policy !== 'fifo')) { const f = runs.find(x => x.condition === r.condition && x.trial === r.trial && x.policy === 'fifo'); f?.requests.forEach((a, i) => { const b = r.requests[i]; if (a.state === 'done' && b?.state === 'done') { pairs++; if (a.answer === b.answer) same++; lengths.push(b.answerTokens - a.answerTokens); } }); }
-  return {conditions, problems, sameAnswers: {share: pairs ? same / pairs : null, pairs, meanLengthDifference: mean(lengths), note: 'Share of requests whose answer was identical, character by character, to the one under arrival order.'}};
+  return {conditions, problems, drift, sameAnswers: {share: pairs ? same / pairs : null, pairs, meanLengthDifference: mean(lengths), note: 'Share of requests whose answer was identical, character by character, to the one under arrival order.'}};
 }
 const tidy = v => typeof v === 'number' ? round(v, Math.abs(v) < 10 ? 3 : 1) : Array.isArray(v) ? v.map(tidy) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, tidy(x)])) : v;
 export const readRuns = name => fs.readFileSync(new URL(`data/${name}.jsonl`, import.meta.url), 'utf8').trim().split('\n').map(l => JSON.parse(l));
 export const readJson = p => JSON.parse(fs.readFileSync(new URL(p, import.meta.url), 'utf8'));
 // Time a request needs with the machine to itself, from the calibration. The denominator of "slowdown".
-export const aloneFrom = c => r => c.overheadMs + r.promptTokens * c.readMsPerToken + r.answerTokens * c.writeMsPerToken;
+export const aloneFrom = c => r => c.overheadMs + r.promptTokens * c.readMsPerToken + (r.answerTokens - 1) * c.writeMsPerToken;
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const {values: args} = parseArgs({options: {plan: {type: 'string'}, save: {type: 'boolean', default: false}}});

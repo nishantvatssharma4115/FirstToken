@@ -52,9 +52,16 @@ async function realWorker(cfg, env = process.env) {
     server = await startLlamaServer({model, parallel: slots, context, cache});
     console.log(`Model loaded in ${(server.loadMs / 1000).toFixed(1)} s.`);
   }
-  const worker = createLlamaWorker({baseUrl: url ?? server.url, cachePrompt: cache, promptFor: sizedPrompt, deadlineMs: cfg.timeoutMs});
+  // Speeds for the rules that weigh reading against writing: given, or from the calibration of this same model file, or unknown.
+  let rates; const given = /^([\d.]+),([\d.]+)$/.exec(env.FIRSTTOKEN_LLAMA_RATES ?? '');
+  if (given) rates = {inputRate: Number(given[1]), outputRate: Number(given[2])};
+  const worker = createLlamaWorker({baseUrl: url ?? server.url, rates, cachePrompt: cache, promptFor: sizedPrompt, deadlineMs: cfg.timeoutMs});
   const h = await worker.health();
   if (!h.ok) { await server?.stop(); throw new Error(`the model server cannot be used (${h.reason})`); }
+  if (!rates) try {
+    const c = JSON.parse(require('node:fs').readFileSync(path.join(__dirname, 'research', 'results', 'real-calibration.json'), 'utf8'));
+    if (c.environment.model.file === worker.info.file) worker.rates = c.rates;
+  } catch { /* not calibrated: rules then use the scheduler's nominal speeds */ }
   if (worker.maxParallel && cfg.workers > worker.maxParallel) throw new Error(`FIRSTTOKEN_WORKERS is ${cfg.workers}, but the model server runs only ${worker.maxParallel} at once`);
   return {worker, server};
 }

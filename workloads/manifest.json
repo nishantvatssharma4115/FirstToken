@@ -505,7 +505,7 @@
   "rules": {
     "calibration": "Measure worker speed and fit size estimates. Do not report policy results from it.",
     "development": "Build and debug the harness and policies. smoke.jsonl is a subset of it for quick checks.",
-    "validation": "Choose between policies and settings.",
+    "validation": "Test the calibrated simulator before policies are compared.",
     "evaluation": "Final comparison only. It is frozen before policies are compared. Do not tune anything on it.",
     "scheduling": "No scheduling rule may read shape, category, constraints or any answer length. shape and category are labels for analysis only.",
     "maxTokens": "A safety limit, not a target and not a measure of the answer length.",
