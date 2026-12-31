@@ -33,7 +33,7 @@ try {
   }
   out.answers = {meanTokens: round(mean(rows.map(r => r.answerTokens)), 1), spread: round(sd(rows.map(r => r.answerTokens)), 1), byShape: Object.fromEntries(['SS', 'SL', 'LS', 'LL'].map(s => [s, round(mean(rows.filter(r => shapes[r.id] === s).map(r => r.answerTokens)), 1)])), cutOff: rows.filter(r => r.finish === 'length').length};
   out.lengths = rows.map(r => [r.promptTokens >= 400, r.answerTokens]); // for drawing plausible answer lengths when a setting is tuned
-  const after = await powerState(); if (JSON.stringify(before) !== JSON.stringify(after)) out.warning = 'the power state changed during calibration';
+  const after = await powerState(); if (before.lowPowerMode !== after.lowPowerMode) throw new Error('Low Power Mode was switched during the calibration. Nothing is saved; run it again.');
   console.log(JSON.stringify({...out, environment: undefined}, null, 1));
   console.table(rows.map(r => ({id: r.id, prompt: r.promptTokens, answer: r.answerTokens, finish: r.finish, wait: round(r.wait, 0), read: round(r.first - r.wait, 0), write: round(r.released - r.first, 0)})).slice(0, 12));
   if (args.save) save('real-calibration', out);

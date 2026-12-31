@@ -25,9 +25,11 @@ Goal: find out whether the scheduling results, so far simulated, survive a real 
   with 2 places: 2 of them waited inside the server. Same prompt twice with the cache on: 3080 ms, then 30 ms.
 - An independent review of the method, before any comparison, found 12 problems. All fixed. The two worst: the list of runs was nested, so nothing would
   have run; and the live aging rule used 12,000 tokens/s instead of the measured speed, which made it arrival order.
+- 22:45 The user switched Low Power Mode off. The first hardware results are kept as `real-hardware-low-power.json`; everything else is measured in the new state.
 
 ## Next steps, in this order
 
+0. `node real/characterize.mjs --save` again, in the new power state (about 4 minutes).
 1. `node real/calibrate.mjs --workers 4 --save` on a quiet machine (about 6 minutes). Not while other work runs. Same power state as the runs that follow.
 2. `node real/simulate.mjs --tune` prints the aging credit. Then write the plans: `python3 real/make-plans.py CREDIT` creates `real/plans/*.json`.
 3. `node real/run.mjs --plan real/plans/validation-4-workers.json`, then `node real/simulate.mjs --plan ... --save real-simulation-validation`. This also rehearses the pipeline.

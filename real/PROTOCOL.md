@@ -46,7 +46,7 @@ the simulator a second time. A separate small study of answer lengths (`lengths.
 - The number of trials is fixed before the first run. The program shows no result of a rule while it runs. An interrupted trial is repeated whole.
 - One model server and one gateway process per session, a warm-up on development prompts that is thrown away, prompt cache off,
   temperature 0, fixed seed, context 4096, and exactly as many places in the model server as workers.
-- Before each run the queue is empty and every slot is free. The experiment stops if the power state changes. Memory, swap, graphics chip and
+- Before each run the queue is empty and every slot is free. The experiment stops if Low Power Mode is switched, because it changes the speed several times over. Memory, swap, graphics chip and
   processor use are recorded per run, and writing speed by rule and by place in the trial is checked for drift.
 
 ## Measures

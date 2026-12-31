@@ -7,7 +7,7 @@
 import {createRequire} from 'node:module';
 import {parseArgs} from 'node:util';
 import {fileURLToPath} from 'node:url';
-import {createSampler, environment} from './system.mjs';
+import {createSampler, environment, powerState} from './system.mjs';
 import {sleep, mean, median, sd, rng, shuffle, leastSquares, round, save} from './client.mjs';
 const require = createRequire(import.meta.url);
 const {startLlamaServer, findModel} = require('../runtime/llama-server.js'), {createLlamaWorker} = require('../llama-worker.js'), {sizedPrompt} = require('../ollama-worker.js');
@@ -97,4 +97,4 @@ if (wanted('steady')) { // the same work again and again: does it slow down?
   tell('steady', JSON.stringify(out.steady)); await close();
 }
 
-if (args.save) { await open({parallel: 1}); const environmentNow = await environment({server, model}); await close(); save('real-hardware', {kind: 'real model', what: 'Speed of one local language model on one machine, measured without the gateway', environment: environmentNow, ...out}); }
+if (args.save) { await open({parallel: 1}); const environmentNow = await environment({server, model}); await close(); save((await powerState()).lowPowerMode ? 'real-hardware-low-power' : 'real-hardware', {kind: 'real model', what: 'Speed of one local language model on one machine, measured without the gateway', environment: environmentNow, ...out}); }

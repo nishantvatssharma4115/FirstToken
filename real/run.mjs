@@ -134,8 +134,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (args.limit) { const last = todo[Number(args.limit) - 1]; if (last) todo = todo.slice(0, todo.findLastIndex(s => s.condition === last.condition && s.trial === last.trial) + 1); } // up to a whole trial
   console.log(`${plan.name}: ${keep.length} of ${steps.length} runs done, ${todo.length} to do now`);
   if (todo.length) {
-    const power = JSON.stringify(await powerState()), calibratedAt = JSON.stringify({power: cal.environment.power, lowPowerMode: cal.environment.lowPowerMode});
-    if (power !== calibratedAt) throw new Error(`the machine is in another power state (${power}) than during calibration (${calibratedAt}). Calibrate again.`);
+    // Low Power Mode makes this machine several times slower, so a change ends the experiment. Mains or battery is only recorded, and
+    // the analysis names it if it changed.
+    const {lowPowerMode} = await powerState();
+    if (lowPowerMode !== cal.environment.lowPowerMode) throw new Error('Low Power Mode is not as it was during calibration. Calibrate again.');
     const sys = await startSystem({slots: plan.slots, workers: plan.workers, rates: cal.rates}), sampler = createSampler({pid: sys.server.pid}).start(), env = await environment({server: sys.server, model: sys.model}), session = Date.now().toString(36);
     let stop = false; process.on('SIGINT', () => { stop = true; console.log('stopping after this run'); }); process.on('SIGTERM', () => { stop = true; });
     try {
@@ -147,7 +149,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
         if (stop) break;
         const c = plan.conditions.find(x => x.id === s.condition), trial = makeTrial({...c, workload: plan.workload, count: c.count ?? plan.count, seed: s.seed, estimate, workers: plan.workers});
         const {begin, end, rows} = await runOnce({port: sys.port, trial, policy: s.policy.policy, params: s.policy.params, dropLate: s.policy.dropLate, deadlineMs: plan.deadlineMs, workers: plan.workers});
-        const after = await powerState(); if (JSON.stringify(after) !== power) { console.log('The power state changed. This run is thrown away and the experiment stops here.'); break; }
+        const after = await powerState(); if (after.lowPowerMode !== lowPowerMode) { console.log('Low Power Mode was switched. This run is thrown away and the experiment stops here.'); break; }
         const machine = Object.fromEntries(Object.entries(sampler.between(begin, end)).map(([k, v]) => [k, Array.isArray(v) ? v : round(v, 2)]));
         fs.appendFileSync(file, JSON.stringify({key: s.key, planHash, condition: s.condition, trial: s.trial, seed: s.seed, policy: s.policy.name, position: s.position, session, ...after, startedAt: new Date().toISOString().slice(0, 19), tookMs: round(end - begin, 0), corpus: corpus.version, rates, environment: env, machine, requests: rows}) + '\n');
         const f = rows.map(x => x.clientFirst).filter(Number.isFinite), bad = rows.filter(x => x.state !== 'done').length;

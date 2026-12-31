@@ -77,18 +77,25 @@ pairedBootstrap(a, b, {seed, iterations, statistic}) -> {estimate, low, high}   
 
 `slot` with `fifo`, `short` or `simple` must reproduce `engine.replay` exactly on the Azure trace.
 
-## 4. Worker (`mock-worker.js`, `ollama-worker.js`)
+## 4. Worker (`mock-worker.js`, `ollama-worker.js`, `llama-worker.js`)
 
 ```js
 worker = {mock: boolean, modelId, run(job, ctx) -> Promise}
-job = {id, inputTokens, prompt, model, maxTokens, planKey}   // prompt only for non-mock workers. planKey: stable workload key
-ctx = {signal, upstream(), text(chunk), usage({promptTokens, outputTokens, loadMs, promptEvalMs, evalMs})}
+job = {id, inputTokens, prompt, model, maxTokens, planKey, generation: {temperature, seed, stop}}   // prompt only for non-mock workers. planKey: stable workload key
+ctx = {signal, upstream(), text(chunk), usage({promptTokens, cachedTokens, outputTokens, loadMs, promptEvalMs, evalMs, finishReason}),
+  headers(), progress({processed, total}), tokens(count)}   // optional calls: the answer's headers arrived, prompt tokens read so far, answer tokens so far
 ```
 
 `run` settles only when the work has really stopped. A slot is reused after it settles, never merely because abort was requested.
 
 A worker that knows its speed offers `rates: {inputRate, outputRate}` in tokens per second. The queue passes it to the scheduler as `ctx`.
 A worker that does not know it leaves `rates` undefined, and the scheduler's defaults apply.
+
+Optional parts of a worker for a real model: `kind` ('ollama' is assumed when missing), `health()`, `listModels()`, `info {id, file, slots, contextPerSlot, build}`,
+`maxParallel` (the queue refuses more workers than that, because the rest would wait inside the model server where no rule applies),
+`countTokens(prompt)` (exact size, chat template included) and `roomFor(maxTokens)` (longest prompt that still fits).
+`runtime/upstream.js` holds what both model adapters share: one connection per request, streamed lines, timeouts, and settling only once the connection is closed.
+`runtime/llama-server.js` starts and stops an installed `llama-server`. Neither ever downloads anything.
 
 ## 5. HTTP API v1 (`gateway.js`). Loopback only by default. The unversioned routes keep working unchanged.
 
@@ -98,7 +105,7 @@ A worker that does not know it leaves `rates` undefined, and the scheduler's def
 | `GET /v1/policies` | `{policies: [PolicyDef + {live, liveReason}]}` |
 | `GET /v1/state` | snapshot, below |
 | `GET /v1/events` | server-sent events: `snapshot` first, then every event below |
-| `POST /v1/jobs` | `{prompt \| inputTokens, priority, tenant, deadlineMs, maxTokens, model}`; header `Idempotency-Key` optional; 202 Job. The same key and body return the same job with `idempotency-replayed: true`; the same key with another body is 409. Keys last 10 minutes, at most 1,000 |
+| `POST /v1/jobs` | `{prompt \| inputTokens, priority, tenant, deadlineMs, maxTokens, model, temperature, seed, stop}`; 400 `prompt_too_long` if prompt and answer limit do not fit the model's context; header `Idempotency-Key` optional; 202 Job. The same key and body return the same job with `idempotency-replayed: true`; the same key with another body is 409. Keys last 10 minutes, at most 1,000 |
 | `GET /v1/jobs/:id`, `DELETE /v1/jobs/:id` | Job; cancel |
 | `GET /v1/jobs/:id/stream` | server-sent events `text {i, text}`, `usage {...}`, `end {state}`. Text is held in memory only, never stored |
 | `GET /v1/explain` | `Scheduler.explain` for the live queue |
@@ -108,7 +115,7 @@ A worker that does not know it leaves `rates` undefined, and the scheduler's def
 | `POST /v1/experiments` | `{policies, seed, count, params, metric, label}`; runs live comparison, stores it, returns Experiment; 409 while live work or another comparison is running |
 | `GET /v1/experiments`, `GET\|DELETE /v1/experiments/:id` | list `{experiments}`; one; delete |
 | `POST /v1/experiments/:id/replay`, `GET /v1/experiments/:id/export?format=json\|csv` | re-run with the same settings, returns Experiment plus `replay: {of, sameBurst, orderMatches: {policy: bool}, deterministicMatch}`; download |
-| `GET /v1/models` | `{mode: 'mock'\|'ollama', selected, available: [{name, sizeBytes}], reason}` |
+| `GET /v1/models` | `{mode: 'mock'\|'ollama'\|'llama', selected, available: [{name, sizeBytes}], reason}`; with llama.cpp also `file, slots, contextPerSlot, build, defaults, promptCache, rates` |
 | `GET /v1/registry` | contents of `mlops/registry.json`, or `{available: false}` |
 | `GET /v1/research`, `GET /v1/research/:name` | `{reports: [name]}` from `research/results/*.json`; one file |
 | `GET /metrics` | Prometheus text format, prefix `firsttoken_` |
@@ -120,7 +127,13 @@ A body with a field that a v1 route does not know is refused with 400, so a miss
 ```js
 Job = {id, state, mock, inputTokens, sizeSource, tenant, priority, deadlineMs, model, bypassed, startOrder, worker,
   arrivedAt, dispatchedAt, waitMs, firstPacketMs, firstTextMs, totalMs, tpotMs, outputTokens, visibleChunks, attempts,
-  metFirstTokenGoal, error, lifecycle: [{state, t}]}
+  metFirstTokenGoal, error, lifecycle: [{state, t}],
+  phase,      // finer than state, and only what was observed: null | 'sent' (nothing back yet) | 'reading' (the model server reports progress) | 'writing'
+  progress,   // {processed, total} prompt tokens, in the steps the model server reports, or null
+  timing,     // ms after arrivedAt: received (<= 0: the request reached the gateway), decided (the rule picked it), dispatched, headers, reading, generated
+              // (the model server said it was done), released (the worker was free again). A cancelled job: released - totalMs = how long the worker took to let go
+  engine}     // the model server's own numbers: {promptTokens, cachedTokens, outputTokens, promptEvalMs, evalMs, finishReason: 'stop' | 'length'}, or null
+sizeSource: 'declared' | 'estimate_chars_div_4' | 'tokenizer' (counted by the model's own tokenizer)
 state: queued -> running -> streaming -> done | failed | cancelled   (queued -> cancelled is legal; retry returns to queued; queued -> failed only with dropLate, error too_late)
 
 Snapshot = {mode, mock, modelId, config: {policy, policyLabel, params, cap, workers, maxQueue, timeoutMs}, now, lastSeq,
@@ -130,7 +143,7 @@ totals counts every job since the last reset. summary covers the jobs still list
 worker.id is a name, 'w1', 'w2' and so on, never a number. worker.state: idle | busy | stopping | open        // open: circuit breaker is refusing work
 
 events are flat: {seq, type, t, ...fields}. `id` is the job, `worker` a worker id. web/app/lib/events.mjs puts each into words.
-  arrival, dispatch {id, waitMs, bypassed, worker, attempt}, first_text {id, firstTextMs}, completion, cancellation {id, wasRunning},
+  arrival, dispatch {id, waitMs, bypassed, worker, attempt}, progress {id, processed, total}, first_text {id, firstTextMs}, completion, cancellation {id, wasRunning},
   job_error {id, error}, retry {id, attempt, delayMs, error}, fault {id, worker, kind}, config, reset {config},
   worker {worker, state: idle|open|stopping, reason, stuck?}; with worker: null, state held|released: all workers lent to a comparison
 
