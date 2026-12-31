@@ -20,3 +20,26 @@ Goal: find out whether the scheduling results, so far simulated, survive a real 
 - Shared connection code moved out of the Ollama adapter (`runtime/upstream.js`), llama.cpp adapter added, 29 Ollama tests still pass.
 - Model downloaded with the user's approval, fingerprint verified. First real answer: "Bonjour." at 22:19.
 - The Mac was on battery with Low Power Mode on. Every run now records the power state.
+- 22:19 to 22:35 hardware measured (`research/results/real-hardware.json`), on battery with Low Power Mode on. Reading about 275 tokens/s (it wandered between
+  200 and 480), writing about 24 to 27 tokens/s alone. Four answers at once: 50.6 tokens/s together against 24.0 alone. Four requests to a server
+  with 2 places: 2 of them waited inside the server. Same prompt twice with the cache on: 3080 ms, then 30 ms.
+- An independent review of the method, before any comparison, found 12 problems. All fixed. The two worst: the list of runs was nested, so nothing would
+  have run; and the live aging rule used 12,000 tokens/s instead of the measured speed, which made it arrival order.
+
+## Next steps, in this order
+
+1. `node real/calibrate.mjs --workers 4 --save` on a quiet machine (about 6 minutes). Not while other work runs. Same power state as the runs that follow.
+2. `node real/simulate.mjs --tune` prints the aging credit. Then write the plans: `python3 real/make-plans.py CREDIT` creates `real/plans/*.json`.
+3. `node real/run.mjs --plan real/plans/validation-4-workers.json`, then `node real/simulate.mjs --plan ... --save real-simulation-validation`. This also rehearses the pipeline.
+4. Commit the plans. Then the main study: `node real/run.mjs --plan real/plans/main-4-workers.json` (about 3 hours, resumable, repeat the command after an interruption),
+   then `side-1-worker` and `side-4-workers` (about 25 minutes together). Nothing else may use the machine heavily: no test suites, no browser work.
+5. `node real/lengths.mjs --collect` (about 6 minutes).
+6. `real/analyze.mjs --plan main --save`, `real/simulate.mjs --plan main --save real-simulation`, `real/lengths.mjs --plan main --save`.
+7. Report generator for `research/REAL_MODEL.md` (22 sections of the brief, numbers from the JSON files, guarded conclusions), learning chapter `docs/LEARN_REAL_MODEL.md`,
+   interview questions, README, CHECKPOINT, VERIFIED_RESULTS, KNOWN_LIMITATIONS, ACTIVE_BACKLOG, INTERFACES (worker contract: headers, progress, tokens, usage; job fields:
+   phase, progress, timing, engine; API: temperature, seed, stop, prompt_too_long, too_many_workers; `rates`, `maxParallel`, `countTokens`).
+8. Try the real model by hand in the browser: send, stream, cancel, compare, shut down while busy. Then an independent final review (a strong model), repairs, full
+   `node ops/verify.mjs`, scan for private strings, push.
+   The container file list (`Containerfile`, checked by `test/ops-verify.test.mjs`) must include `llama-worker.js` if `serve.js` needs it at start.
+
+Helpers that were at work at 22:36: failure tests (`test/llama-worker.test.mjs`, `test/llama-gateway.test.mjs`) and the two pages (`#/real`, `#/measured`).

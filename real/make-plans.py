@@ -1,0 +1,7 @@
+import json,sys
+credit=float(sys.argv[1]); P=[{"name":"fifo","label":"Arrival order","policy":"fifo","params":{}},{"name":"short","label":"Shortest prompt first","policy":"short","params":{}},{"name":"capped","label":"Shortest first, limit 3","policy":"simple","params":{"cap":3}},{"name":"aging","label":"Shortest first, credit for waiting","policy":"aging","params":{"credit":credit,"usePrediction":0}}]
+def w(n,o): json.dump({"name":n,**o},open(f'real/plans/{n}.json','w'),indent=1)
+base={"goalMs":10000,"seed":20270101}
+w("main-4-workers",{**base,"workload":"evaluation","workers":4,"slots":4,"count":32,"policies":P,"conditions":[{"id":"overload","label":"Overload, 1.3 times what the machine can do","load":1.3,"trials":8},{"id":"busy","label":"Busy, 0.9","load":0.9,"trials":8},{"id":"burst","label":"Everybody at once","pattern":"burst","trials":4},{"id":"light","label":"Light, 0.5","load":0.5,"trials":4,"policies":["fifo","short"]}]})
+for k in (1,4): w(f"side-{k}-worker"+("s" if k>1 else ""),{**base,"seed":20270701,"workload":"evaluation","workers":k,"slots":k,"count":24,"policies":P[:2],"conditions":[{"id":"burst","label":f"24 requests at once, {k} worker"+("s" if k>1 else ""),"pattern":"burst","trials":4}]})
+w("validation-4-workers",{**base,"seed":20270501,"workload":"validation","workers":4,"slots":4,"count":24,"policies":P,"conditions":[{"id":"overload","label":"Overload, 1.3","load":1.3,"trials":1},{"id":"burst","label":"Everybody at once","pattern":"burst","trials":1}]})
