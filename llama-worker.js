@@ -36,23 +36,28 @@ const createEventParser = (onObject, onDone) => createLineParser(line => {
 function createLlamaWorker({baseUrl, fetchFn, connect, promptFor, defaults = {}, cachePrompt = false, rates, deadlineMs = 0,
   connectTimeoutMs = 5000, firstTokenTimeoutMs = 120000, stallTimeoutMs = 30000, healthTtlMs = 1000} = {}) {
   const origin = checkBase(baseUrl), base = {maxTokens: 256, temperature: 0, seed: 1, ...defaults};
-  let info = null, overhead = null, health = null, healthAt = -Infinity;
+  // `slots` outlives `info`: the limit on workers must not vanish while the server is away.
+  let info = null, slots = null, overhead = null, health = null, healthAt = -Infinity;
 
-  // What is loaded. Asked once; a restarted server is noticed because a failed health check forgets it.
-  async function describe() {
-    if (info) return info;
+  // What is loaded. Kept until a request fails to reach the server; every health check asks again, because a server may have
+  // been replaced without any check seeing it down.
+  async function describe({fresh = false} = {}) {
+    if (info && !fresh) return info;
     const {status, json: p} = await requestJson(origin, '/props');
     if (status !== 200 || !p) throw err(status === 503 ? 'model_loading' : 'bad_response');
     const file = typeof p.model_path === 'string' ? p.model_path.split(/[\\/]/).pop() : null;
-    return info = {id: typeof p.model_alias === 'string' && p.model_alias && !/[\\/]/.test(p.model_alias) ? p.model_alias : file ?? 'local model', file,
+    const next = {id: typeof p.model_alias === 'string' && p.model_alias && !/[\\/]/.test(p.model_alias) ? p.model_alias : file ?? 'local model', file,
       slots: count(p.total_slots), contextPerSlot: count(p.default_generation_settings?.n_ctx), build: typeof p.build_info === 'string' ? p.build_info : null};
+    if (info?.id !== next.id) overhead = null; // another model may have another chat template
+    slots = next.slots;
+    return info = next;
   }
   async function probe() {
     try {
       const {status, json} = await requestJson(origin, '/health');
       if (status === 503) { info = null; return {ok: false, reason: 'model_loading'}; }
       if (status !== 200 || json?.status !== 'ok') return {ok: false, reason: 'bad_response'};
-      await describe();
+      await describe({fresh: true});
       return {ok: true, reason: null};
     } catch (e) { info = null; return {ok: false, reason: e.code === 'upstream_unreachable' ? 'unreachable' : e.code ?? 'bad_response'}; }
   }
@@ -66,7 +71,7 @@ function createLlamaWorker({baseUrl, fetchFn, connect, promptFor, defaults = {},
     mock: false, kind: 'llama', rates, defaults: base, cachePrompt,
     get modelId() { return info?.id ?? null; },
     get info() { return info; },
-    get maxParallel() { return info?.slots ?? null; },
+    get maxParallel() { return slots; },
     async health({fresh = false} = {}) {
       if (fresh || !health || performance.now() - healthAt > healthTtlMs) { healthAt = performance.now(); health = probe(); }
       return {...await health, model: worker.modelId};
@@ -77,6 +82,7 @@ function createLlamaWorker({baseUrl, fetchFn, connect, promptFor, defaults = {},
     },
     // How many tokens the model will read for this prompt, chat template included. Runs in the server's request thread, not in a slot.
     async countTokens(prompt) {
+      await describe(); // roomFor() needs the context size, also just after the server has been away
       if (overhead === null) {
         const {status, json} = await requestJson(origin, '/apply-template', {body: {messages: [{role: 'user', content: 'x'}]}});
         if (status !== 200 || typeof json?.prompt !== 'string') throw err('bad_response');
@@ -90,7 +96,8 @@ function createLlamaWorker({baseUrl, fetchFn, connect, promptFor, defaults = {},
     async run(job, ctx) {
       const prompt = job.prompt ?? promptFor?.(job);
       if (typeof prompt !== 'string' || !prompt.trim()) throw err('no_prompt', 'this job has no prompt text, and a real model cannot run a job that is only a size');
-      if (job.model && info && job.model !== info.id) throw err('model_not_found', 'this model is not loaded');
+      // The name can only be checked against what is loaded, so ask if that is not known (the server may have been away).
+      if (job.model && job.model !== (await describe()).id) throw err('model_not_found', 'this model is not loaded');
       if (ctx.signal.aborted) throw err('aborted');
       const g = job.generation ?? {};
       const body = JSON.stringify({messages: [{role: 'user', content: prompt}], stream: true, stream_options: {include_usage: true},

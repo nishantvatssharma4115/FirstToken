@@ -12,7 +12,7 @@ import {fileURLToPath} from 'node:url';
 import fs from 'node:fs';
 import http from 'node:http';
 import net from 'node:net';
-import {createSampler, environment} from './system.mjs';
+import {createSampler, environment, powerState} from './system.mjs';
 import {sleep, rng, shuffle, readWorkload, round, mean, median} from './client.mjs';
 const require = createRequire(import.meta.url);
 const {startLlamaServer, findModel} = require('../runtime/llama-server.js');
@@ -120,7 +120,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
         const c = plan.conditions.find(x => x.id === s.condition), trial = makeTrial({...c, workload: plan.workload, count: c.count ?? plan.count, seed: s.seed, serviceMs: plan.serviceMs, workers: plan.workers});
         const {begin, end, rows} = await runOnce({port: sys.port, trial, policy: s.policy.policy, params: s.policy.params, dropLate: s.policy.dropLate, deadlineMs: plan.deadlineMs, workers: plan.workers});
         const machine = Object.fromEntries(Object.entries(sampler.between(begin, end)).map(([k, v]) => [k, Array.isArray(v) ? v : round(v, 2)]));
-        fs.appendFileSync(file, JSON.stringify({key: s.key, planHash, condition: s.condition, trial: s.trial, seed: s.seed, policy: s.policy.name, position: s.position, startedAt: new Date().toISOString().slice(0, 19), tookMs: round(end - begin, 0), corpus: corpus.version, environment: env, machine, requests: rows}) + '\n');
+        fs.appendFileSync(file, JSON.stringify({key: s.key, planHash, condition: s.condition, trial: s.trial, seed: s.seed, policy: s.policy.name, position: s.position, ...await powerState(), startedAt: new Date().toISOString().slice(0, 19), tookMs: round(end - begin, 0), corpus: corpus.version, environment: env, machine, requests: rows}) + '\n');
         const f = rows.map(x => x.clientFirst).filter(Number.isFinite), bad = rows.filter(x => x.state !== 'done').length;
         console.log(`${s.key.padEnd(28)} ${((end - begin) / 1000).toFixed(0).padStart(4)} s  first text mean ${(mean(f) / 1000).toFixed(2)} median ${(median(f) / 1000).toFixed(2)} max ${(Math.max(...f) / 1000).toFixed(2)} s${bad ? `  NOT DONE: ${bad}` : ''}  free ${machine.memoryFreeMin}%`);
         if (machine.memoryFreeMin !== null && machine.memoryFreeMin < 8) { console.log('Memory is almost used up. Stopping here to protect the machine; run the same command to continue.'); break; }

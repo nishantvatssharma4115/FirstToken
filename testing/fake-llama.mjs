@@ -9,9 +9,9 @@ const words = s => s.split(/\s+/).filter(Boolean).length;
 const OVERHEAD = 30; // tokens the chat template adds
 
 export async function startFakeLlama({slots = 2, context = 4096, readMsPerToken = 0.05, tokenMs = 2, answer = 12, port = 0} = {}) {
-  const state = {loading: false, active: 0, peak: 0, waiting: [], served: 0, closedEarly: 0, bodies: [], hang: false};
+  const state = {loading: false, active: 0, peak: 0, waiting: [], served: 0, closedEarly: 0, bodies: [], hang: false, waitPeak: 0, flaked: new Set()};
   const free = () => { state.active--; state.waiting.shift()?.(); };
-  async function slot() { if (state.active >= slots) await new Promise(r => state.waiting.push(r)); state.active++; state.peak = Math.max(state.peak, state.active); }
+  async function slot() { if (state.active >= slots) await new Promise(r => { state.waiting.push(r); state.waitPeak = Math.max(state.waitPeak, state.waiting.length); }); state.active++; state.peak = Math.max(state.peak, state.active); }
   const json = (res, status, o) => { res.writeHead(status, {'content-type': 'application/json'}); res.end(JSON.stringify(o)); };
   const refuse = (res, code, message, type) => json(res, code, {error: {code, message, type}});
 
@@ -30,6 +30,8 @@ export async function startFakeLlama({slots = 2, context = 4096, readMsPerToken 
       res.writeHead(200, {'content-type': 'text/event-stream'});
       delta({role: 'assistant', content: null}, {prompt_progress: {total, cache: 0, processed: 0, time_ms: 0}});
       if (fault === 'stall') { while (!gone) await sleep(5); return; }
+      // cut-early: the connection drops after progress and before any text. flaky: the same, but only the first time for a prompt.
+      if (fault === 'cut-early' || (fault === 'flaky' && !state.flaked.has(prompt))) { state.flaked.add(prompt); await sleep(2); return res.destroy(); }
       await sleep(total * readMsPerToken);
       const promptMs = performance.now() - t0, timings = n => ({cache_n: 0, prompt_n: total, prompt_ms: promptMs, predicted_n: n, predicted_ms: performance.now() - t0 - promptMs});
       delta({role: 'assistant', content: null}, {timings: timings(0), prompt_progress: {total, cache: 0, processed: total, time_ms: promptMs}});
@@ -42,6 +44,7 @@ export async function startFakeLlama({slots = 2, context = 4096, readMsPerToken 
           const bytes = Buffer.from('data: ' + JSON.stringify({choices: [{finish_reason: null, index: 0, delta: {content: '🌍 '}}], timings: timings(i)}) + '\n\n'), at = bytes.indexOf(0xF0) + 2;
           res.write(bytes.subarray(0, at)); await sleep(5); res.write(bytes.subarray(at)); continue;
         }
+        if (fault === 'big') { delta({content: 'x'.repeat(20000)}, {timings: timings(i)}); continue; } // more than a slow reader can buffer
         delta({content: fault === 'blank' ? ' ' : i === 1 ? 'word1' : ' word' + i}, {timings: timings(i)});
       }
       if (gone) return;

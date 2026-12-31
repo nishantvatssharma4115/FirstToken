@@ -11,6 +11,25 @@ const freePort = () => new Promise((resolve, reject) => {
 });
 const fail = (code, message) => Object.assign(new Error(message), {code});
 
+// A signal ends a process without an 'exit' event, so a model server would be left running. When nobody else handles the signal,
+// stop the servers and then let it end the process as it would have. When somebody does (serve.js drains its jobs first), do nothing.
+const running = new Set(), SIGNALS = ['SIGINT', 'SIGTERM', 'SIGHUP'];
+function onSignal(signal) {
+  if (process.listenerCount(signal) > 1) return;
+  for (const kill of running) kill();
+  for (const s of SIGNALS) process.off(s, onSignal);
+  process.kill(process.pid, signal);
+}
+function watch(kill) {
+  if (!running.size) for (const s of SIGNALS) process.on(s, onSignal);
+  running.add(kill);
+  process.once('exit', kill);
+}
+function unwatch(kill) {
+  process.off('exit', kill);
+  if (running.delete(kill) && !running.size) for (const s of SIGNALS) process.off(s, onSignal);
+}
+
 // The model file: the one named, or the only .gguf file in the folder.
 function findModel(folder, file) {
   if (file) { if (!fs.existsSync(file)) throw fail('no_model', `there is no model file at ${file}`); return path.resolve(file); }
@@ -36,14 +55,15 @@ function serverArgs({model, port, parallel, context, cache}) {
 async function startLlamaServer({model, parallel = 1, context = 4096, cache = false, bin = 'llama-server', port, readyTimeoutMs = 120000} = {}) {
   port ??= await freePort();
   const args = serverArgs({model, port, parallel, context, cache}), url = `http://127.0.0.1:${port}`, t0 = performance.now();
-  const child = spawn(bin, args, {stdio: ['ignore', 'ignore', 'pipe']});
+  // detached: a process group of its own, so that Ctrl-C in a terminal reaches the gateway only, which can then finish the jobs it has.
+  const child = spawn(bin, args, {stdio: ['ignore', 'ignore', 'pipe'], detached: true});
   let gone = null, tail = '';
   child.stderr.on('data', d => { tail = (tail + d).slice(-2000); });
   const exited = new Promise(resolve => { child.once('error', e => resolve(gone = {code: null, error: e.code})); child.once('exit', (code, signal) => resolve(gone ??= {code, signal})); });
   const kill = () => { if (!gone) child.kill('SIGKILL'); };
-  process.once('exit', kill); // never leave a model in memory behind
+  watch(kill); // never leave a model in memory behind
   async function stop(graceMs = 5000) {
-    process.off('exit', kill);
+    unwatch(kill);
     if (gone) return gone;
     child.kill('SIGTERM');
     const timer = setTimeout(() => child.kill('SIGKILL'), graceMs);
@@ -51,7 +71,12 @@ async function startLlamaServer({model, parallel = 1, context = 4096, cache = fa
     return gone;
   }
   for (const end = t0 + readyTimeoutMs; ;) {
-    if (gone) { process.off('exit', kill); throw fail('server_failed', gone.error === 'ENOENT' ? `${bin} is not installed` : `the model server stopped while loading (${gone.signal ?? gone.code}): ${tail.trim().split('\n').pop()}`); }
+    if (gone) {
+      unwatch(kill);
+      if (gone.error) throw fail('server_failed', gone.error === 'ENOENT' ? `${bin} is not installed` : `${bin} could not be started (${gone.error})`);
+      if (!child.stderr.readableEnded) await new Promise(r => { child.stderr.once('end', r); setTimeout(r, 200).unref(); }); // its last words
+      throw fail('server_failed', `the model server stopped while loading (${gone.signal ?? gone.code}): ${tail.trim().split('\n').pop()}`);
+    }
     const r = await requestJson(url, '/health', {timeoutMs: 1000}).catch(() => null);
     if (r?.status === 200) break;
     if (performance.now() > end) { await stop(); throw fail('load_timeout', `the model did not load within ${readyTimeoutMs / 1000} s`); }

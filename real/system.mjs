@@ -36,12 +36,18 @@ export function createSampler({pid, everyMs = 1000} = {}) {
   };
 }
 
+// Low Power Mode and battery power slow the graphics chip down, so results from different power states must not be mixed.
+export async function powerState() {
+  const [batt, set] = await Promise.all([run('pmset', ['-g', 'batt']), run('pmset', ['-g'])]);
+  return {power: /AC Power/.test(batt) ? 'mains' : /Battery Power/.test(batt) ? 'battery' : null, lowPowerMode: /lowpowermode\s+1/.test(set)};
+}
+
 // What a result depends on. No user name, host name or path.
 export async function environment({server, model} = {}) {
-  const [macos, power, build] = await Promise.all([run('sw_vers', ['-productVersion']), run('pmset', ['-g', 'batt']), run('llama-server', ['--version'])]);
-  const low = await run('pmset', ['-g']), version = /version: (.*)/.exec(build)?.[1] ?? null;
+  const [macos, power, build] = await Promise.all([run('sw_vers', ['-productVersion']), powerState(), run('llama-server', ['--version'])]);
+  const version = /version: (.*)/.exec(build)?.[1] ?? null;
   let source = null; try { source = JSON.parse(fs.readFileSync(new URL('../.firsttoken/models/source.json', import.meta.url), 'utf8')); } catch { /* unknown origin */ }
   return {date: new Date().toISOString().slice(0, 10), chip: os.cpus()[0].model, cores: os.cpus().length, memoryGB: Math.round(os.totalmem() / 2 ** 30), macos: macos.trim(), node: process.version,
-    power: /AC Power/.test(power) ? 'mains' : /Battery Power/.test(power) ? 'battery' : null, lowPowerMode: /lowpowermode\s+1/.test(low), runtime: 'llama.cpp', runtimeVersion: version,
+    ...power, runtime: 'llama.cpp', runtimeVersion: version,
     model: source && model?.endsWith(source.file) ? source : null, serverOptions: server?.args.filter((a, i, all) => !['--model', '--port'].includes(a) && !['--model', '--port'].includes(all[i - 1])) ?? null};
 }
