@@ -76,6 +76,8 @@ function checkGeneration({temperature = null, seed = null, stop = null}) {
   return {temperature, seed, stop};
 }
 const SAFE_CODE = /^[\w.-]{1,40}$/;
+// Failures that come from the request itself and say nothing about the health of the worker.
+const REQUEST_FAULTS = new Set(['model_not_found', 'context_exceeded', 'no_prompt', 'invalid_model']);
 
 // worker, job and ctx: docs/INTERFACES.md section 4. Extra options: slots (share a pool with another queue),
 // estimator (runtime/estimator.js), observe(event), and output(type, id, data), which receives generated text.
@@ -277,7 +279,7 @@ function createQueue(opts = {}) {
         return;
       }
       if (!error) { if (!shared) slot.completed++; breaker(slot)?.success(); return finish(j, 'done'); }
-      slotFailed(slot);
+      if (REQUEST_FAULTS.has(error.code)) { if (!shared) slot.failed++; breaker(slot)?.abandon(clock()); } else slotFailed(slot);
       retryOrFail(j, error, typeof error.code === 'string' && SAFE_CODE.test(error.code) ? error.code : 'worker_error');
     });
     const after = worker.faultState?.().applied; // the mock takes an injected fault as soon as run() is called

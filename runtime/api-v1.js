@@ -24,7 +24,7 @@ function createApi({queue, worker, streams, metrics, experiments, burst, liveRea
     const n = await worker.countTokens(b.prompt).catch(() => null);
     if (!n) return size;
     const room = worker.roomFor?.(b.maxTokens);
-    if (room && n > room) throw new HttpError(400, 'prompt_too_long', `the prompt has ${n} tokens; with this answer limit the model has room for ${Math.max(0, room)}`);
+    if (Number.isFinite(room) && n > room) throw new HttpError(400, 'prompt_too_long', `the prompt has ${n} tokens; with this answer limit the model has room for ${Math.max(0, room)}`);
     return {inputTokens: n, sizeSource: 'tokenizer'};
   }
   const reports = path.join(root, 'research', 'results');

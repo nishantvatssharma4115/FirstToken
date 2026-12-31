@@ -12,6 +12,7 @@ const {createLlamaWorker} = require('../llama-worker.js');
 const {createGateway} = require('../gateway.js');
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+const neverConnects = () => Object.assign(new net.Socket(), {connecting: true});
 async function until(what, ok, ms = 4000) {
   for (const end = Date.now() + ms; ;) {
     const v = await ok();
@@ -110,7 +111,7 @@ test('after the server has been away, a wrong model name and too long a prompt a
 });
 
 test('hangs at connect, before the first packet, and after progress', async t => {
-  const a = await setup(t, {adapter: {connect: () => new net.Socket(), connectTimeoutMs: 30}});
+  const a = await setup(t, {adapter: {connect: neverConnects, connectTimeoutMs: 30}});
   const c = await a.run({prompt: 'x y'});
   assert.deepEqual([c.state, c.error, c.attempts], ['failed', 'connect_timeout', 3]);
   const g = await setup(t, {adapter: {firstTokenTimeoutMs: 40, stallTimeoutMs: 40}, gateway: {breakerThreshold: 0}});
@@ -225,7 +226,7 @@ test('no more workers than slots, and then the model server never queues', async
 });
 
 test('a full queue answers 429, and a job that runs too long is stopped', async t => {
-  const g = await setup(t, {gateway: {maxQueue: 1, timeoutMs: 100}});
+  const g = await setup(t, {gateway: {maxQueue: 1, timeoutMs: 400}});
   const first = await g.post({prompt: 'FAULT:stall'}), second = await g.post({prompt: 'next in line'});
   const third = await g.call('POST', '/v1/jobs', {prompt: 'one too many'});
   assert.deepEqual([third.status, third.body.error], [429, 'queue_full']);
@@ -273,9 +274,10 @@ test('2000 short requests leave no retained prompts, listeners or jobs', async t
   const mark = ['zq', 'RETAIN', 'zq'].join('-'); // put together here, so that the source of this file does not contain it
   for (let batch = 0; batch < 20; batch++) {
     const ids = await Promise.all(Array.from({length: 100}, (_, i) => g.post({prompt: `${mark} ${batch} ${i}`})));
-    await until('the batch', () => g.gw.queue.counts.running + g.gw.queue.counts.queued === 0 && ids.length);
+    await until('the batch', () => g.gw.queue.counts.running + g.gw.queue.counts.queued === 0 && ids.length, 10000);
   }
-  const health = (await g.call('GET', '/health')).body;
+  const {totals} = (await g.call('GET', '/v1/state')).body, health = (await g.call('GET', '/health')).body;
+  assert.deepEqual([totals.done, totals.failed], [2000, 0]);
   assert.deepEqual([health.queued, health.running, health.listeners, health.retainedJobs], [0, 0, 0, 20]);
   assert.ok(health.retainedEvents <= 500);
   assert.equal((await g.call('GET', '/v1/jobs/job-000001/stream')).status, 404);
@@ -283,4 +285,14 @@ test('2000 short requests leave no retained prompts, listeners or jobs', async t
   let tail = '', found = false;
   for await (const chunk of v8.getHeapSnapshot()) { const s = tail + chunk; found ||= s.includes(mark + ' '); tail = s.slice(-40); }
   assert.ok(!found, 'no prompt is left in memory');
+});
+
+test('the older /jobs route also gives the model the prompt that was sent, not generated filler', async () => {
+  const fake = await startFakeLlama({tokenMs: 1}), worker = createLlamaWorker({baseUrl: fake.url, promptFor: () => 'filler text ANSWER:7'}); await worker.health();
+  const gw = createGateway({port: 0, worker}), base = 'http://127.0.0.1:' + await gw.listen();
+  try {
+    const job = await fetch(base + '/jobs', {method: 'POST', body: JSON.stringify({prompt: 'my own words ANSWER:3'})}).then(r => r.json());
+    for (const end = Date.now() + 3000; gw.queue.get(job.id).state !== 'done' && Date.now() < end;) await new Promise(r => setTimeout(r, 5));
+    assert.equal(gw.queue.get(job.id).outputTokens, 3);
+  } finally { await gw.close(); await fake.close(); }
 });

@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
-import {spawn} from 'node:child_process';
+import {spawn, spawnSync} from 'node:child_process';
 import {createRequire} from 'node:module';
 import {startFakeLlama} from '../testing/fake-llama.mjs';
 const require = createRequire(import.meta.url);
@@ -15,6 +15,7 @@ const {startLlamaServer, findModel} = require('../runtime/llama-server.js');
 const {realWorker} = require('../serve.js');
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+const neverConnects = () => Object.assign(new net.Socket(), {connecting: true});
 async function until(what, ok, ms = 4000) {
   for (const end = Date.now() + ms; !await ok(); await sleep(5)) if (Date.now() > end) assert.fail('timed out waiting for ' + what);
 }
@@ -81,7 +82,7 @@ test('empty, blank, split emoji, cut at maxTokens, too long for the context', as
 });
 
 test('connect, first packet, stall and deadline limits each close the connection', async t => {
-  const stuck = await setup(t, {}, {connect: () => new net.Socket(), connectTimeoutMs: 40});
+  const stuck = await setup(t, {}, {connect: neverConnects, connectTimeoutMs: 40});
   let r = await run(stuck.worker);
   assert.deepEqual([r.code, r.retryable], ['connect_timeout', true]);
   const {fake, worker} = await setup(t, {}, {firstTokenTimeoutMs: 60, stallTimeoutMs: 60});
@@ -180,7 +181,8 @@ test('a server that stops while loading reports its last words', async t => {
 test('a server that never becomes ready is stopped', async t => {
   const s = standIn(t, 'serve(503);');
   await assert.rejects(startLlamaServer({...options(s.bin), readyTimeoutMs: 400}), {code: 'load_timeout'});
-  assert.ok(s.pid() && !alive(s.pid()), 'no process is left');
+  // asked of the system, because on a busy machine the stand-in can be stopped before it has written its process id
+  assert.equal(spawnSync('pgrep', ['-f', s.bin]).status, 1, 'no process is left');
 });
 
 test('stop() kills a server that ignores SIGTERM, and leaves no listeners behind', async t => {

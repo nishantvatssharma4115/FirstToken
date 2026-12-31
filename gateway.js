@@ -100,7 +100,7 @@ function createGateway(opts = {}) {
     }
     if (path === '/events' && m === 'GET') return sse(res);
     if (path === '/jobs' && m === 'GET') { const s = queue.snapshot(); return send(res, 200, {jobs: s.jobs, summary: s.summary}); }
-    if (path === '/jobs' && m === 'POST') return send(res, 202, await queue.submit(sizeFrom(await readJson(req))));
+    if (path === '/jobs' && m === 'POST') { const b = await readJson(req); return send(res, 202, queue.submit({...sizeFrom(b), prompt: b.prompt})); }
     const jm = /^\/jobs\/(job-\d{6,})$/.exec(path); // ids grow a digit after 999,999 jobs
     if (jm && m === 'GET') {
       const j = queue.get(jm[1]);
