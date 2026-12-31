@@ -1,0 +1,62 @@
+Subject: Order TB-4471, standing desks, wrong tops and a missing box
+Thread between Fernleigh Studio (customer) and Tallowbridge Office Supply
+
+From: Rosalind Achebe, Fernleigh Studio
+To: Tallowbridge support
+Date: Monday 8 June, 09:14
+
+Hello. Our order TB-4471 arrived on Friday. We ordered six sit stand desks with oak tops, 160 by 80 centimetres, black frames. What came was six black frames, four oak tops and two white tops. Also, one of the boxes with the motor controllers is not there. We counted five. We have new staff starting on Monday the 15th and they need somewhere to sit. Can you tell me what happens next?
+
+From: Dominic Farr, Tallowbridge Office Supply
+To: Rosalind Achebe
+Date: Monday 8 June, 11:02
+
+Dear Rosalind, I am sorry about this. I have checked the picking sheet. The two white tops were picked from the wrong bay, and the courier manifest shows eleven parcels loaded where there should have been twelve. I have asked the warehouse to search for the controller box. I can send two oak tops and a controller on the next run to your area, which is Thursday the 11th. Could you send me a photo of the white tops so I can raise the collection?
+
+From: Rosalind Achebe
+To: Dominic Farr
+Date: Monday 8 June, 11:40
+
+Photos attached. Thursday works, but only before 1 pm, because the lift in our building is being serviced all afternoon. Also, are the white tops the same drill pattern as the oak? If yes, we could put two people on white desks for a few days if Thursday slips.
+
+From: Dominic Farr
+To: Rosalind Achebe
+Date: Tuesday 9 June, 16:25
+
+The drill pattern is the same, so you can fit the white tops to the frames as a temporary measure. Please use only the short screws from the hardware bag, not the long ones, which are for the cable tray. Bad news on the oak: we have only one oak top in the 160 size in stock. The next delivery from the maker is due on the 19th. I can send one oak top and the controller on Thursday, morning slot requested.
+
+From: Rosalind Achebe
+To: Dominic Farr
+Date: Tuesday 9 June, 17:05
+
+That leaves us one desk on a white top until at least the 19th. It is not ideal, as it will be in the front room where clients sit. What can you do about that? We paid for matching furniture and we were told everything was in stock when we ordered.
+
+From: Priya Nandakumar, Tallowbridge customer care lead
+To: Rosalind Achebe
+Date: Wednesday 10 June, 10:30
+
+Dear Rosalind, Dominic has passed this to me. You are right that our site showed stock that we did not have. Here is what I can offer. First, the oak top and controller come on Thursday before 1 pm; I have confirmed the slot with the courier. Second, the last oak top will be sent on a dedicated run on Monday the 22nd, at no charge. Third, you can keep the two white tops without paying for them. Fourth, I will refund 15 percent of the price of the desks, which on your invoice of 2,940 pounds comes to 441 pounds, back to the card you used. Please tell me if this settles the matter.
+
+From: Rosalind Achebe
+To: Priya Nandakumar
+Date: Wednesday 10 June, 12:12
+
+Thank you, that is fair. Two points. We would rather you took one of the white tops away, because we have nowhere to store it. We will keep the other. And please can the refund be shown on a credit note, because our accountant needs it before month end on the 30th.
+
+From: Priya Nandakumar
+To: Rosalind Achebe
+Date: Wednesday 10 June, 14:48
+
+Both are fine. The driver on the 22nd will collect one white top. The credit note will be emailed by Friday the 12th. The refund itself usually takes three to five working days to appear.
+
+From: Rosalind Achebe
+To: Priya Nandakumar
+Date: Thursday 11 June, 13:35
+
+The oak top and controller arrived at 12:20. Five desks are now complete and the sixth is working with the white top. One new issue: the controller on desk three shows E04 and the desk will not move. We have unplugged it once.
+
+From: Dominic Farr
+To: Rosalind Achebe
+Date: Thursday 11 June, 15:02
+
+E04 usually means the frame has lost its height reference. Hold the down button for eight seconds until the desk drops to the bottom and rises slightly. If it still shows E04, check that both motor cables are pushed in until they click. If that does not help, I will send a replacement controller with the run on the 22nd.

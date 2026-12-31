@@ -67,6 +67,14 @@ function mergeConfig(current, patch) {
 }
 
 const median = a => a.length ? a.slice().sort((x, y) => x - y)[Math.floor((a.length - 1) / 2)] : null;
+// Optional settings for how the answer is generated. null: the worker's own default.
+function checkGeneration({temperature = null, seed = null, stop = null}) {
+  if (temperature !== null && !(typeof temperature === 'number' && temperature >= 0 && temperature <= 2)) throw new HttpError(400, 'invalid_temperature', 'temperature must be a number from 0 to 2');
+  if (seed !== null) int(seed, 'seed', 0, 2 ** 31 - 1);
+  if (stop !== null && !(Array.isArray(stop) && stop.length >= 1 && stop.length <= 4 && stop.every(s => typeof s === 'string' && s.length >= 1 && s.length <= 64)))
+    throw new HttpError(400, 'invalid_stop', 'stop must be a list of 1 to 4 texts of up to 64 characters');
+  return {temperature, seed, stop};
+}
 const SAFE_CODE = /^[\w.-]{1,40}$/;
 
 // worker, job and ctx: docs/INTERFACES.md section 4. Extra options: slots (share a pool with another queue),
@@ -116,8 +124,13 @@ function createQueue(opts = {}) {
       tpotMs: gaps > 0 && j.lastTextMs !== null ? (j.lastTextMs - j.firstTextMs) / gaps : null, outputTokens: j.outputTokens,
       predictedOutput: j.ticket.predictedOutput ?? null, predictedLow: j.ticket.predictedLow ?? null, predictedHigh: j.ticket.predictedHigh ?? null,
       visibleChunks: j.visibleChunks, attempts: j.attempts, metFirstTokenGoal: metGoal(j),
-      metDeadline: j.deadlineMs === null || !isFinal(j.state) ? null : inTime(j), fault: j.fault, error: j.error, lifecycle: j.lifecycle.map(l => ({...l}))};
+      metDeadline: j.deadlineMs === null || !isFinal(j.state) ? null : inTime(j), fault: j.fault, error: j.error,
+      phase: phaseOf(j), progress: j.progress && {...j.progress}, timing: {...j.timing}, engine: j.engine && {...j.engine}, temperature: j.generation.temperature, seed: j.generation.seed,
+      lifecycle: j.lifecycle.map(l => ({...l}))};
   }
+  // Finer than the state, and only what has been seen: `sent` nothing has come back yet, `reading` the model server reports progress
+  // on the prompt, `writing` text is arriving.
+  const phaseOf = j => j.state === 'streaming' ? 'writing' : j.state === 'running' ? (j.progress ? 'reading' : 'sent') : null;
   // The unversioned API has no `streaming` state, and says `running` as soon as a job has been picked for a slot,
   // including the moment in which that slot is still stopping its previous call. v1 says `queued` until the call starts.
   const view = j => ({...inspectJob(j), state: j.state === 'streaming' || chosen.includes(j) ? 'running' : j.state});
@@ -203,7 +216,7 @@ function createQueue(opts = {}) {
     clearTimeout(j.timer); running.delete(j);
     sched.onComplete(j.ticket, clock(), used(j)); // the next attempt is charged separately
     transition(j, 'queued', clock());
-    j.worker = j.slot = j.firstPacketMs = j.dispatchedAt = j.waitMs = null;
+    j.worker = j.slot = j.firstPacketMs = j.dispatchedAt = j.waitMs = j.progress = j.engine = null; j.timing = {received: j.timing.received};
     const delayMs = Math.min(cfg.retryBaseMs * 2 ** (j.attempts - 1), 10000);
     totals.retried++;
     const timer = setTimeout(() => { backoff.delete(j); requeue(j); pump(); }, delayMs);
@@ -214,7 +227,7 @@ function createQueue(opts = {}) {
 
   function start(j, slot) {
     const attempt = ++j.attempts;
-    j.dispatchedAt = clock(); j.waitMs = j.dispatchedAt - j.arrivedAt;
+    j.dispatchedAt = clock(); j.waitMs = j.timing.dispatched = j.dispatchedAt - j.arrivedAt;
     transition(j, 'running', j.dispatchedAt);
     j.worker = slot.id; j.slot = slot; j.startOrder ??= ++startCount;
     running.add(j); totals.dispatched++;
@@ -226,7 +239,14 @@ function createQueue(opts = {}) {
     const current = () => !j.finished && j.attempts === attempt && running.has(j); // ignore late calls from an old attempt
     const since = () => clock() - j.arrivedAt;
     const ctx = {signal: j.ac.signal,
+      headers() { if (current()) j.timing.headers ??= since(); },
       upstream() { if (current()) j.firstPacketMs ??= since(); }, // first upstream packet, not visible text
+      progress(p) { // how much of the prompt the model has read, if the worker can say
+        if (!current() || !Number.isFinite(p?.total) || !Number.isFinite(p.processed) || j.firstTextMs !== null) return;
+        j.timing.reading ??= since(); j.progress = {processed: p.processed, total: p.total};
+        emit('progress', {id: j.id, ...j.progress});
+      },
+      tokens(n) { if (current() && Number.isInteger(n)) j.outputTokens = n; }, // so far
       text(chunk) {
         if (!current() || typeof chunk !== 'string' || !chunk) return;
         send('text', j.id, {i: j.chunks++, text: chunk});
@@ -240,14 +260,17 @@ function createQueue(opts = {}) {
       usage(u) {
         if (!current() || !plain(u)) return;
         const clean = {};
-        for (const k of ['promptTokens', 'outputTokens', 'loadMs', 'promptEvalMs', 'evalMs']) if (Number.isFinite(u[k]) && u[k] >= 0) clean[k] = u[k];
+        for (const k of ['promptTokens', 'cachedTokens', 'outputTokens', 'loadMs', 'promptEvalMs', 'evalMs']) if (Number.isFinite(u[k]) && u[k] >= 0) clean[k] = u[k];
         if (Number.isInteger(clean.outputTokens)) j.outputTokens = clean.outputTokens;
+        if (u.finishReason === 'stop' || u.finishReason === 'length') clean.finishReason = u.finishReason;
+        j.engine = {...clean}; j.timing.generated ??= since();
         send('usage', j.id, clean);
       }};
     const payload = {id: j.id, inputTokens: j.inputTokens, planKey: j.planKey, model: j.model ?? undefined, maxTokens: j.maxTokens ?? undefined,
-      ...(isMock ? {} : {prompt: j.prompt ?? undefined})};
+      ...(isMock ? {} : {prompt: j.prompt ?? undefined, generation: j.generation})};
     const before = worker.faultState?.().applied;
     slots.run(slot, j.id, () => worker.run(payload, ctx), error => {
+      if (j.attempts === attempt) j.timing.released = since(); // for a cancelled job, minus totalMs, this is how long the worker took to let go
       if (!current()) { // finished earlier: cancelled, timed out or reset. Only now is the slot free.
         breaker(slot)?.abandon(clock());
         if (!slot.quiet) emit('worker', {worker: slot.id, state: accepts(slot) ? 'idle' : 'open', jobId: null, reason: 'stopped'});
@@ -270,14 +293,14 @@ function createQueue(opts = {}) {
   }
   function pump() {
     if (held || closed) return;
-    const take = () => jobs.get(sched.pop(clock()).id);
+    const take = () => { const j = jobs.get(sched.pop(clock()).id); j.timing.decided = clock() - j.arrivedAt; return j; };
     for (let slot; (chosen.length || sched.size) && (slot = freeSlot());) { const j = chosen.shift() ?? take(); if (tooLate(j)) finish(j, 'failed', 'too_late'); else start(j, slot); }
     // The rule decides at the moment a slot is given up, as it always has. Only the worker call waits for the old one.
     while (sched.size && chosen.length < slots.vacating) chosen.push(take());
     armWake();
   }
 
-  function submit({inputTokens, sizeSource = 'declared', tenant, priority, weight = 1, deadlineMs, maxTokens, model, prompt = null}) {
+  function submit({inputTokens, sizeSource = 'declared', tenant, priority, weight = 1, deadlineMs, maxTokens, model, prompt = null, receivedAt = null, ...generation}) {
     tenant ??= 'default'; priority ??= 1; deadlineMs ??= null; maxTokens ??= null; model ??= null;
     int(inputTokens, 'inputTokens', 1, LIMITS.maxInputTokens);
     int(priority, 'priority', 0, LIMITS.maxPriority);
@@ -285,6 +308,7 @@ function createQueue(opts = {}) {
     if (deadlineMs !== null) int(deadlineMs, 'deadlineMs', 1, LIMITS.maxTimeoutMs);
     if (maxTokens !== null) int(maxTokens, 'maxTokens', 1, LIMITS.maxOutputTokens);
     if (model !== null && (typeof model !== 'string' || !/^[\w.:\/-]{1,100}$/.test(model))) throw new HttpError(400, 'invalid_model', 'model must be a model name');
+    generation = checkGeneration(generation);
     if (draining) throw new HttpError(503, 'shutting_down', 'the gateway is shutting down', {'retry-after': '5'});
     const room = held ? 0 : slots.list.filter(s => s.state === 'idle' && accepts(s)).length + slots.vacating - chosen.length;
     if (waitingCount() >= cfg.maxQueue && room <= 0) throw new HttpError(429, 'queue_full', 'waiting queue is full', {'retry-after': '1'});
@@ -296,7 +320,8 @@ function createQueue(opts = {}) {
     const j = {id, n, state: 'queued', inputTokens, sizeSource, tenant, priority, deadlineMs, model, maxTokens, ticket, prompt: isMock ? null : prompt,
       planKey: 'p' + ++planCount, // place in the workload since reset, so that a repeated workload is the same work
       startOrder: null, worker: null, slot: null, arrivedAt, dispatchedAt: null, waitMs: null, firstTextMs: null, firstPacketMs: null, lastTextMs: null,
-      totalMs: null, outputTokens: null, visibleChunks: 0, chunks: 0, attempts: 0, fault: null, error: null, finished: false, lifecycle: [{state: 'queued', t: arrivedAt}]};
+      totalMs: null, outputTokens: null, visibleChunks: 0, chunks: 0, attempts: 0, fault: null, error: null, finished: false,
+      generation, progress: null, engine: null, timing: {received: receivedAt === null ? 0 : receivedAt - arrivedAt}, lifecycle: [{state: 'queued', t: arrivedAt}]};
     jobs.set(id, j);
     sched.push(ticket, arrivedAt);
     totals.submitted++;
@@ -330,6 +355,8 @@ function createQueue(opts = {}) {
     if (held) throw new HttpError(409, 'compare_running', 'a comparison is running; try again when it has finished');
     for (const k of Object.keys(patch)) if (!['policy', 'params', 'cap', 'maxQueue', 'workers', 'timeoutMs', 'dropLate'].includes(k)) throw new HttpError(400, 'invalid_setting', 'unknown setting ' + k.slice(0, 40));
     const next = mergeConfig(cfg, patch);
+    if (worker.maxParallel && next.workers > worker.maxParallel) throw new HttpError(400, 'too_many_workers',
+      `the model server runs ${worker.maxParallel} at once; more workers would only fill a second queue inside it, where no rule applies`);
     if (slots.active > next.workers) throw new HttpError(409, 'busy', 'a stopped call is still finishing; try again in a moment');
     return next;
   }
@@ -400,7 +427,7 @@ function createQueue(opts = {}) {
       busyMs: s.busyTotal + (s.state === 'idle' ? 0 : t - s.busySince), sinceMs: t - s.since, completed: s.completed, failed: s.failed,
       stuck: s.stuck, breaker: breaker(s)?.state(t) ?? 'off'}));
   }
-  const state = () => ({mode: isMock ? 'mock' : 'ollama', modelId: worker.modelId ?? (isMock ? 'mock-worker' : null), ...base(inspectJob),
+  const state = () => ({mode: isMock ? 'mock' : worker.kind ?? 'ollama', modelId: worker.modelId ?? (isMock ? 'mock-worker' : null), ...base(inspectJob),
     queued: waitingJobs().map(inspectJob), running: [...running].map(inspectJob), workers: workers(), held: held && {...held}, draining,
     totals: Object.fromEntries(['submitted', 'done', 'failed', 'cancelled'].map(k => [k, totals[k] - atReset[k]]))}); // since the last reset; summary covers only the jobs still listed
 
@@ -408,7 +435,7 @@ function createQueue(opts = {}) {
     totals: () => ({...totals}), explain: () => sched.explain(clock()),
     get: id => { const j = jobs.get(id); return j ? view(j) : null; },
     inspect: id => { const j = jobs.get(id); return j ? inspectJob(j) : null; },
-    config: publicConfig, eventsSince: n => events.filter(e => e.seq > n),
+    config: publicConfig, clock, eventsSince: n => events.filter(e => e.seq > n),
     subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
     get counts() { return {queued: waitingCount(), running: running.size + chosen.length, events: events.length, jobs: jobs.size, listeners: listeners.size}; },
     close() { reset(); closed = true; clearTimeout(wake); unwatch(); listeners.clear(); }}; // stop everything, release timers and listeners

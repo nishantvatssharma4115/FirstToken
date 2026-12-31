@@ -1,0 +1,67 @@
+const dur = ms => Math.abs(ms) < 999.5 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(1)} s`;
+const count = (n, one, many = one + 's') => `${num(n)} ${n === 1 ? one : many}`;
+const upper = s => s[0].toUpperCase() + s.slice(1);
+const waited = (e, s) => Math.max(0, s.now - e.arrival);
+
+/* ---------- size estimates ---------- */
+
+// In seconds, with the same operand order as engine.take, so floating-point ties break identically there and here.
+const promptSec = (e, s) => e.inputTokens / s.ctx.inputRate;
+const serviceSec = (e, s) => e.inputTokens / s.ctx.inputRate + e.predicted / s.ctx.outputRate;
+const serviceMs = (e, s) => 1000 * serviceSec(e, s);
+// Reading the prompt plus writing one token: the soonest a first token can appear once a worker starts.
+const firstTokenMs = (e, s) => 1000 * (e.inputTokens / s.ctx.inputRate + 1 / s.ctx.outputRate);
+
+const promptText = (e, s) => `${count(e.inputTokens, 'prompt token')}, about ${dur(1000 * promptSec(e, s))} to read`;
+const workText = (e, s) => `${dur(serviceMs(e, s))} of predicted work (${count(e.inputTokens, 'prompt token')}, ` +
+  (e.guessed ? `no prediction so ${num(e.predicted)} output tokens assumed)` : `about ${count(e.predicted, 'output token')})`);
+
+/* ---------- ordering building blocks ---------- */
+
+const byArrival = {
+  pick: () => 0,
+  order: s => s.queue.map((e, i) => ({e, score: i, reason: i === 0
+    ? `Goes next: it arrived first and has waited ${dur(waited(e, s))}.`
+    : `${count(i, 'request')} arrived before it.`})),
+};
+
+// Orders by one number fixed at arrival (e.key), optionally with a bypass limit.
+//
+// Starvation bound with a limit: once a request has been overtaken `limit` times the scan stops at it, so nothing
+// newer can ever pass it again. A request that arrives behind m others is therefore dispatched after at most
+// m + limit other dispatches, whatever arrives later.
+function byKey({key, best, text, limit = () => Infinity, score = e => 1000 * e.key}) {
+  return {
+    key,
+    pick(s) {
+      const {queue} = s, lim = limit(s);
+      let at = 0, min = Infinity;
+      for (let i = 0; i < queue.length; i++) {
+        const e = queue[i];
+        if (e.key < min) { min = e.key; at = i; } // strict, so the older request wins a tie
+        if (e.passed >= lim) break;
+      }
+      return at;
+    },
+    order(s) {
+      const lim = limit(s), stop = s.queue.findIndex(e => e.passed >= lim);
+      return s.queue.map((e, i) => ({e, i, held: stop >= 0 && i > stop}))
+        .sort((a, b) => a.held - b.held || a.e.key - b.e.key || a.i - b.i)
+        .map(({e, held}, place) => {
+          let reason;
+          if (held) reason = `Must wait: ${s.queue[stop].id} has reached the limit of ${count(lim, 'bypass', 'bypasses')}, so nothing newer may go before it.`;
+          else if (place === 0 && stop === 0) reason = `Goes next: it has been overtaken ${count(e.passed, 'time')} and the limit is ${lim}, so nothing newer may pass it.`;
+          else reason = place === 0 ? `Goes next: ${best}, ${text(e, s)}.` : `${upper(text(e, s))}.`;
+          if (!held && place > 0 && lim !== Infinity && e.passed) reason += ` Overtaken ${e.passed} of at most ${count(lim, 'time')}.`;
+          return {e, score: score(e, s), reason};
+        });
+    },
+  };
+}
+
+const capOf = s => s.params.cap;
+const shortestPrompt = {key: promptSec, best: 'the shortest prompt', text: promptText};
+const leastWork = {key: serviceSec, best: 'the least predicted work', text: workText};
+const sizeMode = byKey({...leastWork, limit: capOf});
+
+/* ---------- queue helpers: every list is kept sorted by arrival, then by push order ---------- */

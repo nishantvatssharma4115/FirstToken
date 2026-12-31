@@ -1,0 +1,131 @@
+function checkParams(id, def, given) {
+  if (given === null || typeof given !== 'object' || Array.isArray(given)) throw new TypeError(`Parameters for ${id} must be an object`);
+  const known = Object.keys(def.params), out = {};
+  // A misspelt parameter would otherwise run silently with the default and be reported as if it had been applied.
+  for (const k of Object.keys(given)) if (!known.includes(k)) throw new RangeError(`Unknown parameter "${k}" for ${id}. ${known.length ? 'Known: ' + known.join(', ') : 'It has none'}`);
+  for (const [k, p] of Object.entries(def.params)) {
+    const v = given[k] === undefined ? p.default : given[k];
+    if (typeof v !== 'number' || !(v >= p.min && v <= p.max)) throw new RangeError(`${k} must be a number from ${p.min} to ${p.max}`);
+    if (p.step === 1 && !Number.isInteger(v)) throw new RangeError(`${k} must be a whole number`);
+    out[k] = v;
+  }
+  def.check?.(out);
+  return Object.freeze(out);
+}
+
+function checkCtx(given) {
+  const out = {};
+  for (const [k, fallback] of Object.entries(CTX_DEFAULTS)) {
+    const v = given[k] ?? fallback;
+    if (typeof v !== 'number' || !Number.isFinite(v) || v <= 0) throw new RangeError(`ctx.${k} must be a number above 0`);
+    out[k] = v;
+  }
+  return Object.freeze(out);
+}
+
+// Fields that identify or place a request must be right, so bad ones throw. A prediction is only advice, so an
+// unusable one falls back to the default: a broken estimator must not be able to stop the queue.
+function toEntry(t, seq, ctx) {
+  if (t === null || typeof t !== 'object') throw new TypeError('A ticket must be an object');
+  if (t.id === undefined || t.id === null) throw new TypeError('A ticket needs an id');
+  if (typeof t.arrival !== 'number' || !Number.isFinite(t.arrival)) throw new TypeError(`Ticket ${t.id} needs an arrival time`);
+  if (!usable(t.inputTokens)) throw new TypeError(`Ticket ${t.id} needs inputTokens of 0 or more`);
+  const priority = t.priority ?? 1, weight = t.weight ?? 1;
+  if (!Number.isInteger(priority) || priority < 0) throw new RangeError(`Ticket ${t.id} has a bad priority: use a whole number, 0 is most urgent`);
+  if (!usable(weight) || weight === 0) throw new RangeError(`Ticket ${t.id} has a bad weight: use a number above 0`);
+  const guessed = !usable(t.predictedOutput);
+  return {ticket: t, seq, key: 0, id: t.id, arrival: t.arrival, inputTokens: t.inputTokens,
+    predicted: guessed ? ctx.defaultOutput : t.predictedOutput, guessed,
+    low: usable(t.predictedLow) ? t.predictedLow : null, high: usable(t.predictedHigh) ? t.predictedHigh : null,
+    deadline: typeof t.deadline === 'number' && Number.isFinite(t.deadline) ? t.deadline : null,
+    priority, weight, tenant: String(t.tenant ?? 'default'), passed: Number.isInteger(t.passed) && t.passed > 0 ? t.passed : 0};
+}
+
+/* ---------- scheduler ---------- */
+
+class Scheduler {
+  #id; #impl; #s; #byId = new Map(); #seq = 0;
+
+  constructor(id, params, ctx) {
+    const def = DEFS[id];
+    this.#id = id; this.#impl = def.impl;
+    this.#s = {queue: [], params: checkParams(id, def, params), ctx: checkCtx(ctx), now: 0, state: def.impl.init?.() ?? null};
+  }
+
+  get policy() { return this.#id; }
+  get params() { return this.#s.params; }
+  get size() { return this.#s.queue.length; }
+
+  // A missing clock would silently turn every wait into zero, so it is an error.
+  #at(now) {
+    if (typeof now !== 'number' || !Number.isFinite(now)) throw new TypeError('The current time in ms is required');
+    this.#s.now = now;
+    return this.#s;
+  }
+
+  push(ticket, now = ticket?.arrival) {
+    const e = toEntry(ticket, this.#seq, this.#s.ctx), s = this.#at(now);
+    if (this.#byId.has(e.id)) throw new Error(`Ticket ${e.id} is already waiting`);
+    this.#seq++;
+    if (this.#impl.key) e.key = this.#impl.key(e, s);
+    // A retried or paused request keeps its first arrival time, so it returns to its old place, not to the back.
+    insertByArrival(s.queue, e);
+    this.#byId.set(e.id, e);
+    this.#impl.pushed?.(s, e);
+  }
+
+  // Returns the caller's own object with `passed` brought up to date.
+  pop(now) {
+    const s = this.#at(now);
+    if (!s.queue.length) return null;
+    const i = this.#impl.pick(s), e = s.queue[i];
+    for (let k = 0; k < i; k++) s.queue[k].ticket.passed = ++s.queue[k].passed;
+    this.#take(i, e);
+    this.#impl.popped?.(s, e);
+    return e.ticket;
+  }
+
+  remove(id) {
+    const e = this.#byId.get(id);
+    if (!e) return null;
+    this.#take(indexOf(this.#s.queue, e), e);
+    this.#impl.removed?.(this.#s, e);
+    return e.ticket;
+  }
+
+  #take(i, e) {
+    this.#s.queue.splice(i, 1);
+    this.#byId.delete(e.id);
+    e.ticket.passed = e.passed;
+  }
+
+  peek(now) {
+    const s = this.#at(now);
+    return s.queue.length ? s.queue[this.#impl.pick(s)].id : null;
+  }
+
+  onComplete(ticket, now, feedback) { this.#impl.completed?.(this.#at(now), ticket?.id, feedback); }
+
+  // The id of the running request to pause, or null. Always null for a policy that never pauses work.
+  shouldPreempt(running, now) { return this.#impl.preempt?.(this.#at(now), running) ?? null; }
+
+  explain(now) {
+    const s = this.#at(now);
+    const order = s.queue.length ? this.#impl.order(s).map(({e, score, reason}) => ({id: e.id, score, passed: e.passed, waited: waited(e, s), reason})) : [];
+    return {policy: this.#id, rule: this.#impl.rule(s), chosen: order.length ? order[0].id : null, order};
+  }
+
+  tickets() {
+    return this.#s.queue.map(e => {
+      const out = {id: e.id, arrival: e.arrival, inputTokens: e.inputTokens};
+      if (!e.guessed) out.predictedOutput = e.predicted;
+      if (e.low !== null) out.predictedLow = e.low;
+      if (e.high !== null) out.predictedHigh = e.high;
+      if (e.deadline !== null) out.deadline = e.deadline;
+      return Object.assign(out, {priority: e.priority, tenant: e.tenant, weight: e.weight, passed: e.passed});
+    });
+  }
+}
+
+/* ---------- public API ---------- */
+

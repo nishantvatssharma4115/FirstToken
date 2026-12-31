@@ -17,6 +17,16 @@ function createApi({queue, worker, streams, metrics, experiments, burst, liveRea
   const job = id => queue.inspect(id) ?? (() => { throw missing('job'); })();
   // A comparison ends when the person who asked for it goes away; otherwise live jobs would wait for nobody.
   const whileConnected = res => { const ac = new AbortController(); res.on?.('close', () => { if (!res.writableEnded) ac.abort(); }); return {signal: ac.signal}; };
+  // The size a rule goes by. A worker that has the model's own tokenizer is asked; otherwise, or if that fails, characters / 4.
+  async function measured(b) {
+    const size = sizeFrom(b);
+    if (typeof b.prompt !== 'string' || !worker.countTokens) return size;
+    const n = await worker.countTokens(b.prompt).catch(() => null);
+    if (!n) return size;
+    const room = worker.roomFor?.(b.maxTokens);
+    if (room && n > room) throw new HttpError(400, 'prompt_too_long', `the prompt has ${n} tokens; with this answer limit the model has room for ${Math.max(0, room)}`);
+    return {inputTokens: n, sizeSource: 'tokenizer'};
+  }
   const reports = path.join(root, 'research', 'results');
   const readReport = file => { try { return fs.readFileSync(file, 'utf8'); } catch { return null; } };
 
@@ -39,8 +49,10 @@ function createApi({queue, worker, streams, metrics, experiments, burst, liveRea
       out.onClose(queue.subscribe(ev => out.write(ev.type, ev.id ? {...ev, job: queue.inspect(ev.id)} : ev, ev.seq)));
     }],
     ['POST', '/v1/jobs', async ({req, res}) => {
-      const b = only(await readJson(req), ['prompt', 'inputTokens', 'priority', 'tenant', 'deadlineMs', 'maxTokens', 'model']);
-      const create = () => queue.inspect(queue.submit({...b, ...sizeFrom(b)}).id); // a prompt is kept only for a real model, only until the job ends
+      const receivedAt = queue.clock();
+      const b = only(await readJson(req), ['prompt', 'inputTokens', 'priority', 'tenant', 'deadlineMs', 'maxTokens', 'model', 'temperature', 'seed', 'stop']);
+      const size = await measured(b);
+      const create = () => queue.inspect(queue.submit({...b, ...size, receivedAt}).id); // a prompt is kept only for a real model, only until the job ends
       const key = req.headers['idempotency-key'], r = key === undefined ? {job: create()} : idempotency.once(key, b, create);
       send(res, 202, queue.inspect(r.job.id) ?? r.job, {location: '/v1/jobs/' + r.job.id, ...(r.replayed ? {'idempotency-replayed': 'true'} : {})});
     }],
@@ -81,7 +93,8 @@ function createApi({queue, worker, streams, metrics, experiments, burst, liveRea
     ['GET', '/v1/models', async ({res}) => {
       if (queue.state().mock) return send(res, 200, {mode: 'mock', selected: 'mock-worker', available: [], reason: 'Mock worker. Start with FIRSTTOKEN_WORKER=ollama to use an installed local model.'});
       const {available = [], reason = 'unreachable'} = await worker.listModels?.().catch(() => ({})) ?? {};
-      send(res, 200, {mode: 'ollama', selected: worker.modelId ?? null, available, reason});
+      send(res, 200, {mode: worker.kind ?? 'ollama', selected: worker.modelId ?? null, available, reason,
+        ...(worker.info ? {...worker.info, id: undefined, defaults: worker.defaults, promptCache: worker.cachePrompt, rates: worker.rates ?? null} : {})});
     }],
     ['GET', '/v1/registry', ({res}) => {
       let reg = null; try { reg = JSON.parse(readReport(path.join(modelRoot, 'mlops', 'registry.json'))); } catch { /* the estimator says why */ }

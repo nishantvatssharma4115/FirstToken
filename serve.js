@@ -1,5 +1,7 @@
 'use strict';
 // CLI.  node serve.js          start the gateway on 127.0.0.1:8787 (mock worker, FIFO)
+//       node serve.js --real   the same with a real language model: starts the installed llama-server with the model file in
+//                              .firsttoken/models/ and stops it again on exit. Never downloads anything (docs/REAL_MODEL.md)
 //       node serve.js --smoke  start on a random port, run the 10-job burst once, print a result, exit
 const path = require('node:path');
 const {createGateway, configFromEnv, HOST} = require('./gateway');
@@ -36,6 +38,27 @@ async function healthCheck(port = process.env.FIRSTTOKEN_PORT || 8787, {timeoutM
   } catch (e) { return {ok: false, reason: e.name === 'TimeoutError' ? 'timeout' : 'not reachable'}; }
 }
 
+// The real model. Either a llama-server that is already running (FIRSTTOKEN_LLAMA_URL) or one started here.
+// There is no way back to the mock worker from here: if the model cannot be used, this fails and says why.
+async function realWorker(cfg, env = process.env) {
+  const {createLlamaWorker} = require('./llama-worker'), {startLlamaServer, findModel} = require('./runtime/llama-server'), {sizedPrompt} = require('./ollama-worker');
+  const number = (k, d) => env[k] === undefined || env[k] === '' ? d : Number(env[k]);
+  const context = number('FIRSTTOKEN_LLAMA_CONTEXT', 4096), slots = Math.max(cfg.workers, number('FIRSTTOKEN_LLAMA_SLOTS', 2)), cache = env.FIRSTTOKEN_LLAMA_CACHE === 'on';
+  if (!Number.isInteger(context) || context < 512 || !Number.isInteger(slots) || slots > 8) throw new Error('FIRSTTOKEN_LLAMA_CONTEXT must be at least 512 and FIRSTTOKEN_LLAMA_SLOTS at most 8');
+  let server = null, url = env.FIRSTTOKEN_LLAMA_URL;
+  if (!url) {
+    const model = findModel(path.join(__dirname, '.firsttoken', 'models'), env.FIRSTTOKEN_LLAMA_MODEL);
+    console.log(`Loading ${path.basename(model)} ...`);
+    server = await startLlamaServer({model, parallel: slots, context, cache});
+    console.log(`Model loaded in ${(server.loadMs / 1000).toFixed(1)} s.`);
+  }
+  const worker = createLlamaWorker({baseUrl: url ?? server.url, cachePrompt: cache, promptFor: sizedPrompt, deadlineMs: cfg.timeoutMs});
+  const h = await worker.health();
+  if (!h.ok) { await server?.stop(); throw new Error(`the model server cannot be used (${h.reason})`); }
+  if (worker.maxParallel && cfg.workers > worker.maxParallel) throw new Error(`FIRSTTOKEN_WORKERS is ${cfg.workers}, but the model server runs only ${worker.maxParallel} at once`);
+  return {worker, server};
+}
+
 async function main(argv) {
   if (argv.includes('--health')) {
     const r = await healthCheck();
@@ -50,8 +73,11 @@ async function main(argv) {
     return;
   }
   const cfg = configFromEnv();
-  let extra = {};
-  if (process.env.FIRSTTOKEN_WORKER === 'ollama') { // opt-in; needs an already-installed model, never pulls one
+  const real = argv.includes('--real') || process.env.FIRSTTOKEN_WORKER === 'llama';
+  if (real && process.env.FIRSTTOKEN_TIMEOUT_MS === undefined) cfg.timeoutMs = 120000; // a real answer takes seconds, and the limit covers reading the prompt too
+  let extra = {}, modelServer = null;
+  if (real) ({worker: extra.worker, server: modelServer} = await realWorker(cfg));
+  else if (process.env.FIRSTTOKEN_WORKER === 'ollama') { // opt-in; needs an already-installed model, never pulls one
     const {createOllamaWorker, checkOllama, sizedPrompt} = require('./ollama-worker');
     const model = process.env.FIRSTTOKEN_OLLAMA_MODEL, baseUrl = process.env.FIRSTTOKEN_OLLAMA_URL || undefined;
     const a = await checkOllama({model, baseUrl});
@@ -62,7 +88,7 @@ async function main(argv) {
   const db = process.env.FIRSTTOKEN_DB || path.join(__dirname, '.firsttoken', 'experiments.sqlite');
   const gw = createGateway({...cfg, ...extra, modelRoot: __dirname, dbFile: db === 'off' ? null : db});
   const port = await gw.listen();
-  console.log(`FirstToken (${extra.worker ? 'local Ollama model' : 'MOCK worker, no model is running'}): http://${HOST}:${port}/app/`);
+  console.log(`FirstToken (${real ? 'real local model ' + extra.worker.modelId : extra.worker ? 'local Ollama model' : 'MOCK worker, no model is running'}): http://${HOST}:${port}/app/`);
   console.log(`Policy ${gw.queue.config().policy}. Experiments are kept in ${gw.store.kind === 'sqlite' ? db : 'memory only' + (gw.store.reason ? ` (${db}: ${gw.store.reason})` : '')}. Ctrl-C to stop.`);
   console.log(gw.estimator.source === 'registry' ? `Answer lengths are predicted by ${gw.estimator.id}, the champion in the model registry.`
     : `Answer lengths are NOT predicted, a constant is used instead: ${gw.estimator.reason}.`);
@@ -72,10 +98,10 @@ async function main(argv) {
     if (stopping) process.exit(1); // asked twice: do not wait
     stopping = true;
     console.log('Finishing jobs that are already in (up to 10 s). Press Ctrl-C again to stop now.');
-    gw.shutdown(10000).then(clean => { if (!clean) console.log('Some jobs were dropped.'); process.exit(0); });
+    gw.shutdown(10000).then(async clean => { if (!clean) console.log('Some jobs were dropped.'); await modelServer?.stop(); process.exit(0); });
   };
   process.on('SIGINT', stop); process.on('SIGTERM', stop);
 }
 
 if (require.main === module) main(process.argv.slice(2)).catch(e => { console.error(e.message); process.exit(1); });
-module.exports = {smoke, healthCheck};
+module.exports = {smoke, healthCheck, realWorker};

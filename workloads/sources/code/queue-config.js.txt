@@ -1,0 +1,89 @@
+function checkPolicy(id) {
+  if (typeof id !== 'string' || !Object.hasOwn(DEFS, id)) throw new HttpError(400, 'invalid_policy', 'policy must be one of ' + Object.keys(POLICIES).join(', '));
+  if (liveReason(id)) throw new HttpError(400, 'policy_not_live', liveReason(id));
+  return id;
+}
+const plain = v => v !== null && typeof v === 'object' && !Array.isArray(v);
+const hasCap = policy => Object.hasOwn(DEFS[policy].params, 'cap');
+// rates: how fast the worker reads and writes, in tokens per second, when it knows. Rules that weigh reading a prompt
+// against writing an answer depend on it, and so do the times shown to people.
+function buildScheduler({policy, params, workers}, rates) {
+  const rate = k => Number.isFinite(rates?.[k]) && rates[k] > 0 ? rates[k] : E.defaults[k];
+  try { return createScheduler(policy, params, {inputRate: rate('inputRate'), outputRate: rate('outputRate'), workers, defaultOutput: DEFAULT_OUTPUT}); }
+  catch (e) { throw new HttpError(400, 'invalid_params', e.message); }
+}
+
+// `cap` is the older name for params.cap. It is kept in step so that both APIs describe the same setting.
+function validateConfig(c) {
+  const out = {policy: 'fifo', cap: 3, maxQueue: 64, workers: 1, timeoutMs: 30000, maxEvents: 500, maxDone: 200, maxRetries: 0,
+    retryBaseMs: 200, stopGraceMs: 5000, breakerThreshold: 0, breakerCooldownMs: 5000, dropLate: false, ...c};
+  checkPolicy(out.policy);
+  if (out.params !== undefined && !plain(out.params)) throw new HttpError(400, 'invalid_params', 'params must be an object');
+  out.params = {...out.params};
+  if (hasCap(out.policy)) out.cap = out.params.cap = out.params.cap ?? out.cap;
+  int(out.cap, 'cap', 0, LIMITS.maxCap);
+  int(out.maxQueue, 'maxQueue', 0, LIMITS.maxQueue);
+  int(out.workers, 'workers', 1, LIMITS.maxWorkers);
+  int(out.timeoutMs, 'timeoutMs', 1, LIMITS.maxTimeoutMs);
+  int(out.maxEvents, 'maxEvents', 1, 100000);
+  int(out.maxDone, 'maxDone', 1, 100000);
+  int(out.maxRetries, 'maxRetries', 0, LIMITS.maxRetries);
+  int(out.retryBaseMs, 'retryBaseMs', 1, 60000);
+  int(out.stopGraceMs, 'stopGraceMs', 1, LIMITS.maxTimeoutMs);
+  int(out.breakerThreshold, 'breakerThreshold', 0, 1000); // 0: no breaker. The gateway turns it on
+  int(out.breakerCooldownMs, 'breakerCooldownMs', 1, LIMITS.maxTimeoutMs);
+  if (typeof out.dropLate !== 'boolean') throw new HttpError(400, 'invalid_dropLate', 'dropLate must be true or false');
+  out.params = buildScheduler(out).params ?? out.params; // defaults filled in, bad values refused
+  return out;
+}
+// Settings that are not mentioned stay as they are, except that parameters belong to one policy.
+function mergeConfig(current, patch) {
+  if (patch.params !== undefined && !plain(patch.params)) throw new HttpError(400, 'invalid_params', 'params must be an object');
+  const policy = checkPolicy(patch.policy !== undefined ? patch.policy : current.policy);
+  const params = {...(policy === current.policy ? current.params : {}), ...patch.params};
+  if (patch.cap !== undefined && patch.params?.cap === undefined && hasCap(policy)) params.cap = patch.cap;
+  return validateConfig({...current, ...patch, policy, params});
+}
+
+const median = a => a.length ? a.slice().sort((x, y) => x - y)[Math.floor((a.length - 1) / 2)] : null;
+const SAFE_CODE = /^[\w.-]{1,40}$/;
+
+// worker, job and ctx: docs/INTERFACES.md section 4. Extra options: slots (share a pool with another queue),
+// estimator (runtime/estimator.js), observe(event), and output(type, id, data), which receives generated text.
+// The queue itself never keeps any text.
+function createQueue(opts = {}) {
+  const {worker, now = () => performance.now(), slots: shared = null, estimator = null, output = null, observe = null, ...rest} = opts;
+  if (!worker || typeof worker.run !== 'function') throw new Error('worker.run required');
+  let cfg = validateConfig(rest);
+  const isMock = worker.mock !== false; // only an explicit mock:false worker is treated as non-mock
+  const origin = now();
+  const clock = () => Math.round((now() - origin) * 1000) / 1000;
+  const slots = shared ?? createSlots({size: cfg.workers, clock, stopGraceMs: cfg.stopGraceMs});
+  const breakers = new WeakMap(), listeners = new Set();
+  const newScheduler = () => buildScheduler(cfg, worker.rates);
+  let sched = newScheduler(), jobs = new Map(), running = new Set(), events = [];
+  let seq = 0, nextId = 0, startCount = 0, planCount = 0;
+  let ended = new Set();    // finished jobs that are still listed, in the order they ended
+  let chosen = [];          // already picked by the scheduler, waiting for a slot that is still stopping
+  let backoff = new Map();  // job -> timer, waiting to be retried
+  let held = null, draining = false, closed = false, wake = null;
+  const totals = {submitted: 0, dispatched: 0, retried: 0, done: 0, failed: 0, cancelled: 0, stuck: 0, breakerTrips: 0};
+  let atReset = {...totals};
+
+  function emit(type, data = {}) {
+    const ev = {seq: ++seq, type, t: clock(), ...data};
+    events.push(ev);
+    if (events.length > cfg.maxEvents) events.splice(0, events.length - cfg.maxEvents);
+    try { observe?.(ev); } catch { /* measuring must not stop the queue */ }
+    for (const fn of [...listeners]) { try { fn(ev); } catch { listeners.delete(fn); } }
+    return ev;
+  }
+  const send = (type, id, data) => { try { output?.(type, id, data); } catch { /* neither must streaming */ } };
+
+  const advise = ask => { if (!estimator) return null; try { return ask(estimator); } catch { return null; } }; // a prediction is only advice
+
+  /* ---------- what callers see ---------- */
+
+  const metGoal = j => j.state === 'done' && j.firstTextMs !== null && j.firstTextMs <= E.defaults.target;
+  const inTime = j => j.firstTextMs !== null && j.firstTextMs <= j.deadlineMs;
+  function inspectJob(j) {

@@ -1,0 +1,514 @@
+{
+  "version": "1.0.0",
+  "created": "2026-12-31",
+  "licence": "Prompts and documents were written for this project. Files under sources/code are frozen excerpts of this repository. All people and companies are fictional.",
+  "splits": {
+    "calibration": {
+      "file": "calibration.jsonl",
+      "count": 32,
+      "sha256": "1be73a00ca8f7e1216ca2f3392a77e819162eb6ab5b65108eda4c7937287d110",
+      "shapes": {
+        "SS": 8,
+        "SL": 8,
+        "LS": 8,
+        "LL": 8
+      },
+      "categories": {
+        "factual": 3,
+        "math": 3,
+        "classification": 2,
+        "debugging": 3,
+        "extraction": 3,
+        "rewriting": 3,
+        "json": 2,
+        "code_explanation": 2,
+        "explanation": 2,
+        "code_generation": 2,
+        "multi_step": 3,
+        "summarization": 2,
+        "long_context": 2
+      },
+      "categoryByShape": {
+        "classification": {
+          "SS": 1,
+          "LS": 1
+        },
+        "code_explanation": {
+          "SS": 1,
+          "LL": 1
+        },
+        "code_generation": {
+          "SL": 1,
+          "LL": 1
+        },
+        "debugging": {
+          "SS": 1,
+          "SL": 1,
+          "LS": 1
+        },
+        "explanation": {
+          "SL": 1,
+          "LL": 1
+        },
+        "extraction": {
+          "SS": 1,
+          "LS": 1,
+          "LL": 1
+        },
+        "factual": {
+          "SS": 1,
+          "SL": 1,
+          "LS": 1
+        },
+        "json": {
+          "SS": 1,
+          "LS": 1
+        },
+        "long_context": {
+          "LS": 1,
+          "LL": 1
+        },
+        "math": {
+          "SS": 1,
+          "SL": 1,
+          "LS": 1
+        },
+        "multi_step": {
+          "SL": 1,
+          "LS": 1,
+          "LL": 1
+        },
+        "rewriting": {
+          "SS": 1,
+          "SL": 1,
+          "LL": 1
+        },
+        "summarization": {
+          "SL": 1,
+          "LL": 1
+        }
+      },
+      "promptWords": {
+        "all": {
+          "min": 13,
+          "median": 68,
+          "max": 1534,
+          "maxCharacters": 8791
+        },
+        "short": {
+          "min": 13,
+          "median": 32,
+          "max": 68,
+          "maxCharacters": 425
+        },
+        "long": {
+          "min": 739,
+          "median": 805,
+          "max": 1534,
+          "maxCharacters": 8791
+        }
+      }
+    },
+    "development": {
+      "file": "development.jsonl",
+      "count": 30,
+      "sha256": "7e9020c9445a7863a4a5a4f48b1dc290d0b5b8a142ea23d26fd67f625ebc3662",
+      "shapes": {
+        "SS": 8,
+        "SL": 7,
+        "LS": 8,
+        "LL": 7
+      },
+      "categories": {
+        "factual": 3,
+        "math": 3,
+        "classification": 2,
+        "code_generation": 3,
+        "json": 2,
+        "debugging": 3,
+        "rewriting": 3,
+        "summarization": 2,
+        "explanation": 2,
+        "multi_step": 2,
+        "extraction": 2,
+        "long_context": 2,
+        "code_explanation": 1
+      },
+      "categoryByShape": {
+        "classification": {
+          "SS": 1,
+          "LS": 1
+        },
+        "code_explanation": {
+          "LL": 1
+        },
+        "code_generation": {
+          "SS": 1,
+          "SL": 1,
+          "LL": 1
+        },
+        "debugging": {
+          "SS": 1,
+          "SL": 1,
+          "LS": 1
+        },
+        "explanation": {
+          "SL": 1,
+          "LL": 1
+        },
+        "extraction": {
+          "LS": 1,
+          "LL": 1
+        },
+        "factual": {
+          "SS": 1,
+          "SL": 1,
+          "LS": 1
+        },
+        "json": {
+          "SS": 1,
+          "LS": 1
+        },
+        "long_context": {
+          "LS": 1,
+          "LL": 1
+        },
+        "math": {
+          "SS": 1,
+          "SL": 1,
+          "LS": 1
+        },
+        "multi_step": {
+          "SL": 1,
+          "LS": 1
+        },
+        "rewriting": {
+          "SS": 1,
+          "SL": 1,
+          "LL": 1
+        },
+        "summarization": {
+          "SS": 1,
+          "LL": 1
+        }
+      },
+      "promptWords": {
+        "all": {
+          "min": 12,
+          "median": 64,
+          "max": 1424,
+          "maxCharacters": 8037
+        },
+        "short": {
+          "min": 12,
+          "median": 28,
+          "max": 64,
+          "maxCharacters": 346
+        },
+        "long": {
+          "min": 623,
+          "median": 726,
+          "max": 1424,
+          "maxCharacters": 8037
+        }
+      }
+    },
+    "validation": {
+      "file": "validation.jsonl",
+      "count": 30,
+      "sha256": "52215c4148a59c211fd37f9a44f1409988ef54718088a91edc00a7d107c13d76",
+      "shapes": {
+        "SS": 7,
+        "SL": 8,
+        "LS": 7,
+        "LL": 8
+      },
+      "categories": {
+        "factual": 3,
+        "math": 3,
+        "classification": 2,
+        "code_explanation": 2,
+        "extraction": 2,
+        "json": 2,
+        "multi_step": 3,
+        "explanation": 2,
+        "code_generation": 2,
+        "debugging": 3,
+        "rewriting": 2,
+        "summarization": 2,
+        "long_context": 2
+      },
+      "categoryByShape": {
+        "classification": {
+          "SS": 1,
+          "LS": 1
+        },
+        "code_explanation": {
+          "SS": 1,
+          "LL": 1
+        },
+        "code_generation": {
+          "SL": 1,
+          "LL": 1
+        },
+        "debugging": {
+          "SL": 1,
+          "LS": 1,
+          "LL": 1
+        },
+        "explanation": {
+          "SL": 1,
+          "LL": 1
+        },
+        "extraction": {
+          "SS": 1,
+          "LS": 1
+        },
+        "factual": {
+          "SS": 1,
+          "SL": 1,
+          "LS": 1
+        },
+        "json": {
+          "SS": 1,
+          "LS": 1
+        },
+        "long_context": {
+          "LS": 1,
+          "LL": 1
+        },
+        "math": {
+          "SS": 1,
+          "SL": 1,
+          "LS": 1
+        },
+        "multi_step": {
+          "SS": 1,
+          "SL": 1,
+          "LL": 1
+        },
+        "rewriting": {
+          "SL": 1,
+          "LL": 1
+        },
+        "summarization": {
+          "SL": 1,
+          "LL": 1
+        }
+      },
+      "promptWords": {
+        "all": {
+          "min": 9,
+          "median": 58,
+          "max": 1599,
+          "maxCharacters": 8471
+        },
+        "short": {
+          "min": 9,
+          "median": 25,
+          "max": 58,
+          "maxCharacters": 332
+        },
+        "long": {
+          "min": 628,
+          "median": 761,
+          "max": 1599,
+          "maxCharacters": 8471
+        }
+      }
+    },
+    "evaluation": {
+      "file": "evaluation.jsonl",
+      "count": 100,
+      "sha256": "b6778b6530ca5c18d123d8e103d8d637579aba86be35fc277ad6f1a77e7c60df",
+      "shapes": {
+        "SS": 25,
+        "SL": 25,
+        "LS": 25,
+        "LL": 25
+      },
+      "categories": {
+        "factual": 8,
+        "math": 9,
+        "classification": 8,
+        "debugging": 8,
+        "extraction": 8,
+        "json": 8,
+        "summarization": 8,
+        "rewriting": 7,
+        "code_generation": 7,
+        "code_explanation": 8,
+        "explanation": 9,
+        "multi_step": 8,
+        "long_context": 4
+      },
+      "categoryByShape": {
+        "classification": {
+          "SS": 2,
+          "SL": 2,
+          "LS": 2,
+          "LL": 2
+        },
+        "code_explanation": {
+          "SS": 2,
+          "SL": 2,
+          "LS": 2,
+          "LL": 2
+        },
+        "code_generation": {
+          "SS": 2,
+          "SL": 2,
+          "LS": 1,
+          "LL": 2
+        },
+        "debugging": {
+          "SS": 2,
+          "SL": 2,
+          "LS": 2,
+          "LL": 2
+        },
+        "explanation": {
+          "SS": 2,
+          "SL": 3,
+          "LS": 2,
+          "LL": 2
+        },
+        "extraction": {
+          "SS": 2,
+          "SL": 2,
+          "LS": 2,
+          "LL": 2
+        },
+        "factual": {
+          "SS": 2,
+          "SL": 2,
+          "LS": 3,
+          "LL": 1
+        },
+        "json": {
+          "SS": 2,
+          "SL": 2,
+          "LS": 2,
+          "LL": 2
+        },
+        "long_context": {
+          "LS": 2,
+          "LL": 2
+        },
+        "math": {
+          "SS": 3,
+          "SL": 2,
+          "LS": 2,
+          "LL": 2
+        },
+        "multi_step": {
+          "SS": 2,
+          "SL": 2,
+          "LS": 2,
+          "LL": 2
+        },
+        "rewriting": {
+          "SS": 2,
+          "SL": 2,
+          "LS": 1,
+          "LL": 2
+        },
+        "summarization": {
+          "SS": 2,
+          "SL": 2,
+          "LS": 2,
+          "LL": 2
+        }
+      },
+      "promptWords": {
+        "all": {
+          "min": 10,
+          "median": 86,
+          "max": 1451,
+          "maxCharacters": 8279
+        },
+        "short": {
+          "min": 10,
+          "median": 37,
+          "max": 86,
+          "maxCharacters": 469
+        },
+        "long": {
+          "min": 537,
+          "median": 741,
+          "max": 1451,
+          "maxCharacters": 8279
+        }
+      }
+    }
+  },
+  "smoke": {
+    "file": "smoke.jsonl",
+    "sha256": "f0b2b2daa04b0d67e737dca67edeed6cb8dd18b07f7436332215499599750a41",
+    "ids": [
+      "dev-002",
+      "dev-004",
+      "dev-009",
+      "dev-010",
+      "dev-017",
+      "dev-019",
+      "dev-022",
+      "dev-025",
+      "dev-027",
+      "dev-029"
+    ]
+  },
+  "sourceAssignment": {
+    "calibration": [
+      "code/queue-config.js.txt",
+      "lab-procedure.md",
+      "meeting-transcript.txt"
+    ],
+    "development": [
+      "code/http-helpers.js.txt",
+      "customer-email-thread.txt",
+      "travel-itinerary.md"
+    ],
+    "validation": [
+      "code/history.js.txt",
+      "product-manual.md",
+      "short-story.md"
+    ],
+    "evaluation": [
+      "code/scheduler-class.mjs.txt",
+      "code/scheduler-ordering.mjs.txt",
+      "code/slots.js.txt",
+      "incident-report.md",
+      "policy-memo.md",
+      "rental-agreement.md",
+      "sales-april.csv"
+    ]
+  },
+  "sourceSha256": {
+    "code/history.js.txt": "75dc318c6b338f514851c8a16b5c7649ba8d81364d16af6f778a8c4b1a597c8d",
+    "code/http-helpers.js.txt": "dbb7c57c997605f2008d66dfa5b560b62b512bbfdc3a7d21a90adcad186c0704",
+    "code/queue-config.js.txt": "5e0bac60c23f043e440e091ea3f1727baa16f2322e3caf70c4c2d56387c0cf3d",
+    "code/scheduler-class.mjs.txt": "eb88c2a5a1c091978bd93ac5db2e09dd398b5f79b6b8e5e5b86268830b26eb39",
+    "code/scheduler-ordering.mjs.txt": "8a6778af054dce0a7d641e4fd94415b8aeeeba97215b4c3d72dd75efbee093f1",
+    "code/slots.js.txt": "24cb9fd1c508c38848892661e8fa357862e3313e5110cca3d3696fcd8a38f9f3",
+    "customer-email-thread.txt": "d81f2757747deae6cf2ed9959b0618cc7d05a63c76655b9ab90857cae1da32b3",
+    "incident-report.md": "02fd6fb6fc854c5ec77a4646924333f29a01bd95b2f35ef1595e2fe3699e11eb",
+    "lab-procedure.md": "d1736b0aee3ade3d50ff7381f4138cfa94318885e0d87d220cfeeba3ffc7c501",
+    "meeting-transcript.txt": "e2c654f4ff51245630a6ca1344ccadb466ada8bddd8f9cdb1741181b65f79eeb",
+    "policy-memo.md": "097f8d67a7d7ef10f53bcc8849bde5d7c5cff9bf55feecbbdb1c43d6ba3310b7",
+    "product-manual.md": "2fbc8daa46f2ca4d9caae961b7f4cb601507ab3522232f0deae94729cc25a8f1",
+    "rental-agreement.md": "dec301d8f2754941e32776688054ead35f1495f99fd81e840d2e1d38897916f2",
+    "sales-april.csv": "b7c6895c0d1b5b0b7b8a2d852c5bb60f33a3a5d5cef2924bb513b638bb44c921",
+    "short-story.md": "d90283af5a6b37164372c440aa9d379c4358e9adf78bd33107c41a47665938af",
+    "travel-itinerary.md": "c81fb559d2661f4f38706fe5241da0a1df703a841eecf2cbbb8fe66e2ffe292f"
+  },
+  "rules": {
+    "calibration": "Measure worker speed and fit size estimates. Do not report policy results from it.",
+    "development": "Build and debug the harness and policies. smoke.jsonl is a subset of it for quick checks.",
+    "validation": "Choose between policies and settings.",
+    "evaluation": "Final comparison only. It is frozen before policies are compared. Do not tune anything on it.",
+    "scheduling": "No scheduling rule may read shape, category, constraints or any answer length. shape and category are labels for analysis only.",
+    "maxTokens": "A safety limit, not a target and not a measure of the answer length.",
+    "changes": "Any change to a prompt or source needs a new version number."
+  }
+}

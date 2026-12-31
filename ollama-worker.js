@@ -8,97 +8,16 @@
 // runs more workers than that, it hands over jobs that only move from its own queue, where the policy decides, to
 // Ollama's, where arrival order does. Those jobs report almost no waiting and a slow first token. Keep the gateway's
 // `workers` no higher than the server's parallel limit. test/ollama-stream.test.mjs shows the effect.
-const http = require('node:http');
-const net = require('node:net');
+const {err, checkBase, requestJson, createLineParser, parseObject, streamRequest} = require('./runtime/upstream');
 
 const DEFAULT_URL = 'http://127.0.0.1:11434';
-const LOOPBACK = new Set(['127.0.0.1', 'localhost', '[::1]']);
-const MAX_LINE = 16 * 1024 * 1024, MAX_TAGS_BYTES = 4 * 1024 * 1024, MAX_REFUSAL = 4096;
-
-// Failures that may go away by themselves. Everything else (400, 404, 500, bad JSON, no prompt...) would only repeat:
-// Ollama answers 500 when a model does not fit in memory, for example, and trying again costs another load.
-const TRANSIENT = new Set(['upstream_unreachable', 'connect_timeout', 'first_token_timeout', 'stall_timeout', 'upstream_read_failed',
-  'truncated_stream', 'upstream_http_408', 'upstream_http_429', 'upstream_http_502', 'upstream_http_503', 'upstream_http_504']);
-
-// error.retryable: the cause is transient AND the user has not been shown any text that a second attempt would repeat.
-function err(code, msg, visible = false) {
-  return Object.assign(new Error(msg || code), {code, retryable: TRANSIENT.has(code) && !visible});
-}
-
-function checkBase(baseUrl) {
-  let u;
-  try { u = new URL(baseUrl); } catch { throw err('invalid_url', 'Ollama URL is not a valid URL'); }
-  if (u.protocol !== 'http:' || !LOOPBACK.has(u.hostname)) throw err('not_loopback', 'Ollama URL must be http on loopback');
-  return u.origin;
-}
 
 // Ollama can list models that run on a remote service and forward prompts there. That would break the promise that a
 // prompt never leaves this machine, so such models are neither offered nor run.
 const remoteName = name => /[-:]cloud$/i.test(name);
 const REMOTE_MESSAGE = 'this model runs on a remote service, not on this machine';
 
-// One request on its own connection, so closing it can only affect this job and `closed` really means closed.
-// on: connected(), status(code), data(bytes), end() after a complete body, broken(code), closed() exactly once, last.
-// `connect` exists so tests can supply a socket that never connects. Redirects are not followed.
-function httpExchange({origin, path, method = 'GET', body, connect = net.connect}, on) {
-  const u = new URL(origin), host = u.hostname.replace(/^\[|\]$/g, ''), port = Number(u.port || 80);
-  let reached = false;
-  const socket = connect({host, port});
-  socket.setNoDelay(true);
-  socket.once('connect', () => { reached = true; on.connected(); });
-  socket.once('close', () => setImmediate(on.closed)); // after the response's own last events
-  const lost = () => on.broken(reached ? 'upstream_read_failed' : 'upstream_unreachable');
-  const req = http.request({host, port, path, method, createConnection: () => socket,
-    headers: body === undefined ? {} : {'content-type': 'application/json', 'content-length': Buffer.byteLength(body)}});
-  req.on('error', lost);
-  req.on('response', res => { on.status(res.statusCode); res.on('data', on.data); res.on('end', on.end); res.on('error', lost); });
-  req.end(body);
-  return {destroy() { req.destroy(); socket.destroy(); }};
-}
-
-// The same events from an injected fetch. fetch cannot show when a connection opened, so there is no connect phase.
-function fetchExchange({origin, path, method = 'GET', body, fetchFn}, on) {
-  const ac = new AbortController();
-  let reader = null;
-  (async () => {
-    on.connected();
-    let res;
-    try {
-      res = await fetchFn(origin + path, {method, body, signal: ac.signal, redirect: 'manual', headers: {'content-type': 'application/json'}});
-    } catch { return on.broken('upstream_unreachable'); }
-    on.status(res.status);
-    if (!res.body) return on.broken('upstream_no_body');
-    if (ac.signal.aborted) return;
-    reader = res.body.getReader();
-    try {
-      for (let r = await reader.read(); !r.done; r = await reader.read()) on.data(r.value);
-    } catch { return on.broken('upstream_read_failed'); }
-    on.end();
-  })().finally(() => on.closed());
-  return {destroy() { ac.abort(); reader?.cancel().catch(() => {}); }};
-}
-
 // ---- What is installed, and is it usable -------------------------------------------------------------------------
-
-function getJson(origin, path, timeoutMs) {
-  return new Promise((resolve, reject) => {
-    const parts = [];
-    let size = 0, status = 0, ended = false;
-    const x = httpExchange({origin, path}, {
-      connected() {}, broken() {},
-      status(code) { status = code; },
-      data(bytes) { size += bytes.length; if (size > MAX_TAGS_BYTES) x.destroy(); else parts.push(bytes); },
-      end() { ended = true; },
-      closed() {
-        clearTimeout(timer);
-        if (!ended) return reject(err('upstream_unreachable'));
-        let json = null;
-        try { json = JSON.parse(Buffer.concat(parts).toString('utf8')); } catch { /* reported as bad_response */ }
-        resolve({status, json});
-      }});
-    const timer = setTimeout(() => x.destroy(), timeoutMs);
-  });
-}
 
 // GET /api/tags. Read-only, never pulls. -> {available: [{name, sizeBytes}], reason, remoteExcluded}
 // reason: null when at least one local model can be used, else unreachable | no_models | http_<status> | bad_response | not_loopback.
@@ -110,7 +29,7 @@ async function listModels({baseUrl = DEFAULT_URL, fetchFn, timeoutMs = 2000} = {
     if (fetchFn) {
       const r = await fetchFn(origin + '/api/tags', {signal: AbortSignal.timeout(timeoutMs), redirect: 'manual'});
       status = r.status; json = r.ok ? await r.json() : null;
-    } else ({status, json} = await getJson(origin, '/api/tags', timeoutMs));
+    } else ({status, json} = await requestJson(origin, '/api/tags', {timeoutMs}));
   } catch { return none('unreachable'); }
   if (status !== 200) return none('http_' + status);
   if (!json || (json.models !== null && !Array.isArray(json.models))) return none('bad_response');
@@ -180,29 +99,8 @@ function sizedPrompt(job) {
 
 // ---- Streaming ---------------------------------------------------------------------------------------------------
 
-// Incremental NDJSON parser. Bytes may split inside a JSON line or a UTF-8 character.
-function createNdjsonParser(onObject) {
-  const dec = new TextDecoder('utf-8', {fatal: false}); // stream mode keeps partial code points
-  let buf = '';
-  const line = s => {
-    if (!s.trim()) return;
-    let o;
-    try { o = JSON.parse(s); } catch { throw err('bad_upstream_json'); }
-    if (!o || typeof o !== 'object') throw err('bad_upstream_json');
-    onObject(o);
-  };
-  return {
-    push(bytes) {
-      let from = buf.length; // the part before this holds no newline
-      buf += typeof bytes === 'string' ? bytes : dec.decode(bytes, {stream: true});
-      let start = 0;
-      for (let i; (i = buf.indexOf('\n', from)) >= 0; from = start) { const l = buf.slice(start, i); start = i + 1; line(l); }
-      buf = buf.slice(start);
-      if (buf.length > MAX_LINE) throw err('bad_upstream_json', 'upstream line is too long');
-    },
-    end() { buf += dec.decode(); const l = buf; buf = ''; line(l); },
-  };
-}
+// Incremental NDJSON parser: one JSON object per line.
+const createNdjsonParser = onObject => createLineParser(line => { if (line.trim()) onObject(parseObject(line)); });
 
 const count = v => Number.isFinite(v) && v >= 0 ? v : null;
 const nsToMs = v => count(v) === null ? null : v / 1e6; // Ollama reports durations in nanoseconds
@@ -247,82 +145,31 @@ function createOllamaWorker({model, baseUrl = DEFAULT_URL, fetchFn, promptFor, n
     listModels: opts => health.list(opts),
     health: ({model: name = model, fresh} = {}) => health.check(name, {fresh}),
 
-    // Settles only once the connection is closed: resolved if the final line arrived, otherwise rejected with
-    // {code, retryable}. Closing the connection is how a client tells Ollama to stop generating.
     async run(job, ctx) {
       const body = requestBody(job);
       if (ctx.signal.aborted) throw err('aborted');
-      return new Promise((resolve, reject) => {
-        let exchange = null, failure = null, complete = false, visible = false, status = 0, refusal = '', phase, deadline;
-
-        const stop = code => {
-          if (!failure && !complete) failure = err(code, null, visible);
-          exchange?.destroy();
-        };
-        const limit = (ms, code) => { clearTimeout(phase); if (ms > 0) phase = setTimeout(stop, ms, code); };
-        const onAbort = () => stop('aborted');
-
-        const parser = createNdjsonParser(o => {
-          if (failure || complete) return;
+      return streamRequest({request: {origin, path: '/api/generate', body}, fetchFn, connect, ctx,
+        limits: {connect: connectTimeoutMs, first: firstTokenTimeoutMs, stall: stallTimeoutMs, deadline: deadlineMs},
+        onUnreachable: () => health.forget(), // do not report a stale "healthy"
+        // A missing model answers 404 with a JSON error. Any other 404 means this is not an Ollama server.
+        refusedAs(status, text) {
+          let known = false;
+          if (status === 404) { try { known = typeof JSON.parse(text).error === 'string'; } catch { /* not Ollama's format */ } }
+          return known ? 'model_not_found' : 'upstream_http_' + status;
+        },
+        parser: emit => createNdjsonParser(o => {
+          if (emit.over) return;
           if (o.error) throw err('upstream_error'); // the message may quote the request, so it goes no further
-          // o.thinking is a reasoning model working towards its answer. It proves the server is alive (see data below)
-          // but it is not answer text, so it must neither be shown nor count as the first visible token.
-          if (typeof o.response === 'string' && o.response) {
-            if (o.response.trim()) visible = true;
-            ctx.text(o.response); // blank text is passed on too: it is the spacing of the answer
-          }
+          // o.thinking is a reasoning model working towards its answer. It proves the server is alive, but it is not answer
+          // text, so it must neither be shown nor count as the first visible token.
+          emit.text(o.response);
           if (o.done !== true) return;
-          complete = true;
+          emit.finish();
           // outputTokens counts everything generated, thinking included. Only numbers are taken from the final line;
           // its `context` field encodes the conversation and is ignored.
           ctx.usage?.({promptTokens: count(o.prompt_eval_count), outputTokens: count(o.eval_count), loadMs: nsToMs(o.load_duration),
             promptEvalMs: nsToMs(o.prompt_eval_duration), evalMs: nsToMs(o.eval_duration)});
-          limit(1000, 'done'); // the server should now close; do not hold the slot if it does not
-        });
-        const parse = fn => { try { fn(); } catch (e) { stop(typeof e.code === 'string' ? e.code : 'worker_error'); } };
-        // A missing model answers 404 with a JSON error. Any other 404 means this is not an Ollama server.
-        const refusedAs = () => {
-          let known = false;
-          if (status === 404) { try { known = typeof JSON.parse(refusal).error === 'string'; } catch { /* not Ollama's format */ } }
-          return known ? 'model_not_found' : 'upstream_http_' + status;
-        };
-
-        const on = {
-          connected() { if (!failure) limit(firstTokenTimeoutMs, 'first_token_timeout'); },
-          status(code) {
-            status = code;
-            if (code === 404) limit(1000, 'upstream_http_404'); // wait briefly for the reason
-            else if (code !== 200) stop(refusedAs());
-          },
-          data(bytes) {
-            if (failure || complete) return;
-            if (status !== 200) { refusal += Buffer.from(bytes).toString('latin1'); if (refusal.length > MAX_REFUSAL) stop('upstream_http_' + status); return; }
-            limit(stallTimeoutMs, 'stall_timeout');
-            ctx.upstream?.(); // upstream activity of any kind, before any visible text
-            parse(() => parser.push(bytes));
-          },
-          end() {
-            if (failure || complete) return;
-            if (status !== 200) return stop(refusedAs());
-            parse(() => parser.end());
-            if (!complete) stop('truncated_stream');
-          },
-          broken: stop,
-          closed() {
-            clearTimeout(phase); clearTimeout(deadline);
-            ctx.signal.removeEventListener('abort', onAbort);
-            if (complete) return resolve();
-            failure ??= err('upstream_read_failed', null, visible);
-            if (failure.code === 'upstream_unreachable') health.forget(); // do not report a stale "healthy"
-            reject(failure);
-          },
-        };
-        ctx.signal.addEventListener('abort', onAbort, {once: true});
-        if (deadlineMs > 0) deadline = setTimeout(stop, deadlineMs, 'deadline');
-        limit(connectTimeoutMs, 'connect_timeout');
-        const request = {origin, path: '/api/generate', method: 'POST', body};
-        exchange = fetchFn ? fetchExchange({...request, fetchFn}, on) : httpExchange({...request, connect}, on);
-      });
+        })});
     },
   };
 }

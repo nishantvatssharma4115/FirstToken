@@ -1,0 +1,57 @@
+order_id, date, store, product, category, units, unit_price_gbp, returned
+A1001, 2026-04-02, Ludlow, Wool Socks, Clothing, 4, 11.00, no
+A1002, 2026-04-02, Ludlow, Trail Mug, Kitchen, 5, 9.50, no
+A1003, 2026-04-02, Kendal, Dry Bag 20L, Outdoor, 5, 18.00, no
+A1004, 2026-04-04, Whitby, Trail Mug, Kitchen, 2, 9.50, no
+A1005, 2026-04-04, Ludlow, Trail Mug, Kitchen, 4, 9.50, no
+A1006, 2026-04-04, Ludlow, Rain Cape, Clothing, 2, 35.00, no
+A1007, 2026-04-05, Whitby, Dry Bag 20L, Outdoor, 4, 18.00, yes
+A1008, 2026-04-05, Whitby, Trail Mug, Kitchen, 1, 9.50, no
+A1009, 2026-04-05, Whitby, Camp Stove, Outdoor, 6, 42.00, no
+A1010, 2026-04-07, Ludlow, Water Filter, Outdoor, 5, 29.00, no
+A1011, 2026-04-07, Kendal, Water Filter, Outdoor, 1, 29.00, no
+A1012, 2026-04-07, Ludlow, Camp Stove, Outdoor, 5, 42.00, no
+A1013, 2026-04-08, Kendal, Head Torch, Outdoor, 4, 24.00, no
+A1014, 2026-04-08, Whitby, Head Torch, Outdoor, 1, 24.00, no
+A1015, 2026-04-08, Kendal, Water Filter, Outdoor, 5, 29.00, no
+A1016, 2026-04-10, Ludlow, Head Torch, Outdoor, 5, 24.00, no
+A1017, 2026-04-10, Whitby, Water Filter, Outdoor, 2, 29.00, no
+A1018, 2026-04-10, Ludlow, Wool Socks, Clothing, 5, 11.00, no
+A1019, 2026-04-11, Whitby, Dry Bag 20L, Outdoor, 1, 18.00, no
+A1020, 2026-04-11, Ludlow, Water Filter, Outdoor, 4, 29.00, yes
+A1021, 2026-04-11, Kendal, Field Notebook, Stationery, 3, 4.50, no
+A1022, 2026-04-13, Whitby, Map Case, Stationery, 4, 8.00, no
+A1023, 2026-04-13, Kendal, Wool Socks, Clothing, 2, 11.00, no
+A1024, 2026-04-13, Whitby, Head Torch, Outdoor, 2, 24.00, no
+A1025, 2026-04-14, Whitby, Dry Bag 20L, Outdoor, 3, 18.00, no
+A1026, 2026-04-14, Kendal, Field Notebook, Stationery, 3, 4.50, no
+A1027, 2026-04-14, Kendal, Map Case, Stationery, 5, 8.00, no
+A1028, 2026-04-16, Ludlow, Dry Bag 20L, Outdoor, 5, 18.00, no
+A1029, 2026-04-16, Ludlow, Rain Cape, Clothing, 3, 35.00, no
+A1030, 2026-04-16, Kendal, Head Torch, Outdoor, 4, 24.00, no
+A1031, 2026-04-17, Whitby, Trail Mug, Kitchen, 1, 9.50, no
+A1032, 2026-04-17, Whitby, Field Notebook, Stationery, 3, 4.50, no
+A1033, 2026-04-17, Whitby, Wool Socks, Clothing, 3, 11.00, no
+A1034, 2026-04-19, Kendal, Water Filter, Outdoor, 5, 29.00, yes
+A1035, 2026-04-19, Ludlow, Map Case, Stationery, 1, 8.00, no
+A1036, 2026-04-19, Kendal, Lunch Tin, Kitchen, 6, 12.00, no
+A1037, 2026-04-20, Ludlow, Dry Bag 20L, Outdoor, 6, 18.00, no
+A1038, 2026-04-20, Whitby, Lunch Tin, Kitchen, 5, 12.00, no
+A1039, 2026-04-20, Kendal, Map Case, Stationery, 6, 8.00, no
+A1040, 2026-04-22, Whitby, Rain Cape, Clothing, 3, 35.00, no
+A1041, 2026-04-22, Kendal, Trail Mug, Kitchen, 3, 9.50, no
+A1042, 2026-04-22, Whitby, Head Torch, Outdoor, 1, 24.00, no
+A1043, 2026-04-23, Ludlow, Map Case, Stationery, 2, 8.00, no
+A1044, 2026-04-23, Ludlow, Lunch Tin, Kitchen, 6, 12.00, no
+A1045, 2026-04-23, Kendal, Camp Stove, Outdoor, 4, 42.00, no
+A1046, 2026-04-25, Ludlow, Map Case, Stationery, 2, 8.00, no
+A1047, 2026-04-25, Kendal, Map Case, Stationery, 5, 8.00, no
+A1048, 2026-04-25, Ludlow, Lunch Tin, Kitchen, 4, 12.00, yes
+A1049, 2026-04-26, Kendal, Field Notebook, Stationery, 6, 4.50, no
+A1050, 2026-04-26, Kendal, Rain Cape, Clothing, 6, 35.00, no
+A1051, 2026-04-26, Ludlow, Rain Cape, Clothing, 2, 35.00, no
+A1052, 2026-04-28, Ludlow, Dry Bag 20L, Outdoor, 2, 18.00, no
+A1053, 2026-04-28, Whitby, Camp Stove, Outdoor, 2, 42.00, no
+A1054, 2026-04-28, Kendal, Trail Mug, Kitchen, 5, 9.50, no
+A1055, 2026-04-29, Kendal, Head Torch, Outdoor, 3, 24.00, no
+A1056, 2026-04-29, Ludlow, Trail Mug, Kitchen, 4, 9.50, no
