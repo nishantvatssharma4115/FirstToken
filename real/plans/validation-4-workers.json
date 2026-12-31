@@ -1,0 +1,54 @@
+{
+ "name": "validation-4-workers",
+ "goalMs": 10000,
+ "seed": 20270501,
+ "workload": "validation",
+ "workers": 4,
+ "slots": 4,
+ "count": 24,
+ "policies": [
+  {
+   "name": "fifo",
+   "label": "Arrival order",
+   "policy": "fifo",
+   "params": {}
+  },
+  {
+   "name": "short",
+   "label": "Shortest prompt first",
+   "policy": "short",
+   "params": {}
+  },
+  {
+   "name": "capped",
+   "label": "Shortest first, limit 3",
+   "policy": "simple",
+   "params": {
+    "cap": 3
+   }
+  },
+  {
+   "name": "aging",
+   "label": "Shortest first, credit for waiting",
+   "policy": "aging",
+   "params": {
+    "credit": 0.1,
+    "usePrediction": 0
+   }
+  }
+ ],
+ "conditions": [
+  {
+   "id": "overload",
+   "label": "Overload, 1.3",
+   "load": 1.3,
+   "trials": 1
+  },
+  {
+   "id": "burst",
+   "label": "Everybody at once",
+   "pattern": "burst",
+   "trials": 1
+  }
+ ]
+}

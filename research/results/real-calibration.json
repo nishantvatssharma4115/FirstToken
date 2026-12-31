@@ -1,0 +1,209 @@
+{
+ "kind": "real model",
+ "what": "Speeds of the real model, fitted on the calibration prompts",
+ "environment": {
+  "date": "2026-12-31",
+  "chip": "Apple M3",
+  "cores": 8,
+  "memoryGB": 8,
+  "macos": "27.3.1",
+  "node": "v22.18.0",
+  "power": "battery",
+  "lowPowerMode": false,
+  "runtime": "llama.cpp",
+  "runtimeVersion": "0.7.0 (build 11669, commit 620d2225c)",
+  "model": {
+   "name": "Qwen2.5-1.5B-Instruct",
+   "quantization": "Q4_K_M",
+   "repository": "Qwen/Qwen2.5-1.5B-Instruct-GGUF",
+   "revision": "91cad51170dc346986eccefdc2dd33a9da36ead9",
+   "file": "qwen2.5-1.5b-instruct-q4_k_m.gguf",
+   "sha256": "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e",
+   "bytes": 1117320736,
+   "licence": "apache-2.0"
+  },
+  "serverOptions": [
+   "--host",
+   "127.0.0.1",
+   "--alias",
+   "qwen2.5-1.5b-instruct-q4_k_m",
+   "--parallel",
+   "4",
+   "--ctx-size",
+   "16384",
+   "--no-kv-unified",
+   "--gpu-layers",
+   "99",
+   "--cache-ram",
+   "0",
+   "--no-cache-prompt",
+   "--metrics",
+   "--offline",
+   "--no-ui",
+   "--log-disable"
+  ]
+ },
+ "workers": 4,
+ "prompts": 32,
+ "alone": {
+  "overheadMs": 17.9776,
+  "readMsPerToken": 1.0964,
+  "writeMsPerToken": 14.5237,
+  "meanServiceMs": 3462.8984,
+  "medianServiceMs": 2996.65,
+  "fitErrorMs": 217.1999
+ },
+ "rates": {
+  "inputRate": 912,
+  "outputRate": 68.9
+ },
+ "shared": {
+  "meanServiceMs": 7130.6,
+  "tookMs": 58690,
+  "oneAtATimeTookMs": 110837,
+  "throughputGain": 1.889,
+  "stepBaseMs": 12.534,
+  "stepPerSeqMs": 1.989
+ },
+ "answers": {
+  "meanTokens": 182.3,
+  "spread": 162.3,
+  "byShape": {
+   "SS": 23.5,
+   "SL": 288.5,
+   "LS": 41,
+   "LL": 376
+  },
+  "cutOff": 16
+ },
+ "lengths": [
+  [
+   true,
+   384
+  ],
+  [
+   false,
+   152
+  ],
+  [
+   false,
+   298
+  ],
+  [
+   false,
+   195
+  ],
+  [
+   false,
+   255
+  ],
+  [
+   false,
+   384
+  ],
+  [
+   true,
+   40
+  ],
+  [
+   false,
+   384
+  ],
+  [
+   true,
+   17
+  ],
+  [
+   true,
+   80
+  ],
+  [
+   false,
+   31
+  ],
+  [
+   false,
+   320
+  ],
+  [
+   false,
+   3
+  ],
+  [
+   true,
+   384
+  ],
+  [
+   false,
+   3
+  ],
+  [
+   false,
+   2
+  ],
+  [
+   true,
+   48
+  ],
+  [
+   true,
+   384
+  ],
+  [
+   false,
+   31
+  ],
+  [
+   true,
+   384
+  ],
+  [
+   true,
+   384
+  ],
+  [
+   false,
+   320
+  ],
+  [
+   false,
+   80
+  ],
+  [
+   false,
+   23
+  ],
+  [
+   true,
+   40
+  ],
+  [
+   true,
+   96
+  ],
+  [
+   true,
+   384
+  ],
+  [
+   true,
+   3
+  ],
+  [
+   true,
+   320
+  ],
+  [
+   true,
+   384
+  ],
+  [
+   false,
+   15
+  ],
+  [
+   true,
+   4
+  ]
+ ]
+}

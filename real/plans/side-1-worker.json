@@ -1,0 +1,31 @@
+{
+ "name": "side-1-worker",
+ "goalMs": 10000,
+ "seed": 20270701,
+ "workload": "evaluation",
+ "workers": 1,
+ "slots": 1,
+ "count": 24,
+ "policies": [
+  {
+   "name": "fifo",
+   "label": "Arrival order",
+   "policy": "fifo",
+   "params": {}
+  },
+  {
+   "name": "short",
+   "label": "Shortest prompt first",
+   "policy": "short",
+   "params": {}
+  }
+ ],
+ "conditions": [
+  {
+   "id": "burst",
+   "label": "24 requests at once, 1 worker",
+   "pattern": "burst",
+   "trials": 4
+  }
+ ]
+}

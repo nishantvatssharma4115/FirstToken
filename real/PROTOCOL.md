@@ -43,6 +43,10 @@ the simulator a second time. A separate small study of answer lengths (`lengths.
 - **Main study:** 4 workers, because this machine writes twice as many tokens per second with 4 requests at once as with 1. 32 requests per trial.
   Overload (1.3) 8 trials, busy (0.9) 8 trials, burst (everything within half a second) 4 trials, light (0.5) 4 trials with `fifo` and `short` only.
 - **Side study:** 1 worker, `fifo` and `short`, 4 trials of a burst of 24, and the same trials with 4 workers, for question 4.
+- **What this can find** (`power.mjs`, simulated on development prompts before the first run): with 8 trials, `short` against `fifo` would be noticed in
+  about 93 of 100 studies under overload (expected effect about 18%) and in 30 of 100 under the busy condition (about 7%, less than the 10% that
+  matters here). With everybody at once, 4 trials are enough (about 34%). So "undecided" under the busy condition would be no surprise.
+- The aging credit chosen by the rule above, on development prompts: 0.1.
 - The number of trials is fixed before the first run. The program shows no result of a rule while it runs. An interrupted trial is repeated whole.
 - One model server and one gateway process per session, a warm-up on development prompts that is thrown away, prompt cache off,
   temperature 0, fixed seed, context 4096, and exactly as many places in the model server as workers.

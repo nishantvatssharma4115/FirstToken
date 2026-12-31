@@ -24,7 +24,7 @@ export function serverFrom(cal, workers) {
   return {server: {model: 'batch', workers: 1, maxBatch: workers, kvTokens: 1e9, prefillRate: read, stepBaseMs, stepPerSeqMs}, extra: extra(stepBaseMs + stepPerSeqMs)};
 }
 export function simulateRun(requests, policy, params, {server, extra}) {
-  const rows = requests.map((r, i) => ({id: i, arrival: r.at, input: r.promptTokens + extra, output: Math.max(1, r.answerTokens)}));
+  const rows = requests.map((r, i) => ({id: i, arrival: r.at, input: Math.max(1, Math.round(r.promptTokens + extra)), output: Math.max(1, Math.round(r.answerTokens))}));
   const {results} = simulate({requests: rows, policy: {id: policy, params}, server: {...server, target: 1000}, seed: 1});
   return requests.map((_, i) => results.find(x => x.id === i));
 }
@@ -39,7 +39,7 @@ if (args.tune) {
   for (const credit of [0.02, 0.05, 0.1, 0.2, 0.3, 0.5, 0.75, 1, 2]) {
     const out = [];
     for (let seed = 1; seed <= 40; seed++) for (const load of [0.9, 1.3]) {
-      const r = rng(seed), trial = makeTrial({workload: 'development', count: 24, seed, load, estimate: estimator(cal)});
+      const r = rng(seed), trial = makeTrial({workload: 'development', count: 24, seed, load, estimate: estimator(cal), workers: cal.workers});
       const requests = trial.map(({at, row}) => { const long = row.prompt.length > 1500, pool = lengths.filter(x => x[0] === long); return {at, promptTokens: Math.round(row.prompt.length / 4) + 30, answerTokens: Math.min(row.maxTokens, pool[Math.floor(r() * pool.length)][1])}; });
       const res = simulateRun(requests, 'aging', {credit, usePrediction: 0}, machine), base = simulateRun(requests, 'fifo', {}, machine);
       out.push({first: mean(res.map(x => x.ttft)), worst: Math.max(...res.map(x => x.ttft)), fifo: mean(base.map(x => x.ttft)), fifoWorst: Math.max(...base.map(x => x.ttft))});
@@ -47,6 +47,7 @@ if (args.tune) {
     rows.push({credit, 'mean first text s': round(mean(out.map(x => x.first)) / 1000), 'worst s': round(mean(out.map(x => x.worst)) / 1000), 'fifo mean': round(mean(out.map(x => x.fifo)) / 1000), 'fifo worst': round(mean(out.map(x => x.fifoWorst)) / 1000)});
   }
   console.table(rows);
+  if (Math.max(...rows.map(r => r['mean first text s'])) - Math.min(...rows.map(r => r['mean first text s'])) < 0.05) throw new Error('the credit makes no difference here, so nothing can be chosen: is there a queue at all?');
   // The rule for choosing, written before looking: the smallest credit whose longest wait is at most 25% above that of arrival order.
   console.log('chosen credit:', rows.find(r => r['worst s'] <= 1.25 * r['fifo worst'])?.credit ?? 'none qualifies');
 } else if (args.plan) {
