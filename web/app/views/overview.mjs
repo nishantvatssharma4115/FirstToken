@@ -3,9 +3,9 @@ import {api} from '../lib/api.mjs';
 import {findings} from '../components/findings.mjs';
 
 const TRUTH = [
-  ['simulated', 'Everything on this page, the policy lab and the research.', 'The rules are the real ones, the machine is assumed: it reads 12,000 tokens and writes 100 tokens per second. Good for comparing rules, not for predicting a real machine.'],
-  ['synthetic', 'The live queue and the stored experiments.', 'Queueing, timing, cancelling and failures really happen on this computer. The answers are filler text from a stand-in, so they say nothing about quality or model speed.'],
-  ['real', 'Nothing yet.', 'The connection to Ollama, which runs models on your own computer, has only been tested against an imitation server. No speed shown here was measured on a real model.'],
+  ['simulated', 'Everything on this page, the policy lab and most of the research.', 'The rules are the real ones, the machine is assumed: it reads 12,000 tokens and writes 100 tokens per second. Good for comparing rules, not for predicting a real machine.'],
+  ['synthetic', 'The live queue and the stored experiments, unless a real model is connected.', 'Queueing, timing, cancelling and failures really happen on this computer. The answers are filler text from a stand-in, so they say nothing about quality or model speed.'],
+  ['real', 'The pages Real model and Measured, and whatever else is marked like this.', 'A small language model wrote the answers on one computer. The times hold for that model on that machine. Another model, or another machine, will give other numbers.'],
 ];
 
 export default {mount(root, {navigate}) {

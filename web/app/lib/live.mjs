@@ -27,5 +27,6 @@ export function connect() {
     if (es.readyState === 2) { es.close(); es = null; setTimeout(connect, 3000); } // a refused one is not, so ask again
   });
   es.addEventListener('snapshot', e => { setConn('open'); setState(JSON.parse(e.data)); });
+  es.addEventListener('progress', schedule); // how far a real model has read a prompt: a new snapshot, but not news for an event log
   for (const t of EVENTS) es.addEventListener(t, e => { const ev = JSON.parse(e.data); for (const f of eventFns) f(ev); schedule(); });
 }

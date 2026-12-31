@@ -1,7 +1,8 @@
 import {h, clear, $, announce} from './lib/dom.mjs';
 import {connect, onConn, onState, live} from './lib/live.mjs';
+import {shortModel} from './lib/requests.mjs';
 
-const ROUTES = [['overview', 'Overview'], ['live', 'Live queue'], ['lab', 'Policy lab'], ['experiments', 'Experiments'], ['models', 'Models'], ['failures', 'Failure lab']];
+const ROUTES = [['overview', 'Overview'], ['live', 'Live queue'], ['real', 'Real model'], ['lab', 'Policy lab'], ['experiments', 'Experiments'], ['measured', 'Measured'], ['models', 'Models'], ['failures', 'Failure lab']];
 const view = $('#view'), nav = $('#nav');
 let unmount = null, token = 0;
 for (const [id, label] of ROUTES) nav.append(h('a', {href: '#/' + id, dataset: {id}}, label));
@@ -11,6 +12,7 @@ async function show() {
   if (id === 'view') { view.focus(); return; } // the skip link
   const route = ROUTES.find(r => r[0] === id) || ROUTES[0], mine = ++token;
   for (const a of nav.children) a.dataset.id === route[0] ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
+  const here = nav.querySelector('[aria-current]'); if (here && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = here.offsetLeft - nav.offsetLeft - (nav.clientWidth - here.offsetWidth) / 2; // on a phone the row scrolls
   try { unmount?.(); } catch (e) { console.error(e); }
   unmount = null;
   let mod;
@@ -25,7 +27,7 @@ async function show() {
 addEventListener('hashchange', show);
 
 const mode = $('#mode');
-const paintMode = () => { mode.dataset.conn = live.conn; const s = live.state; mode.textContent = live.conn === 'lost' ? 'Gateway not answering' : !s ? 'Connecting' : s.mock ? 'Synthetic worker' : 'Ollama: ' + s.modelId; };
+const paintMode = () => { mode.dataset.conn = live.conn; const s = live.state, real = s && !s.mock; mode.textContent = live.conn === 'lost' ? 'Gateway not answering' : !s ? 'Connecting' : real ? shortModel(s.modelId) : 'Synthetic worker'; mode.title = live.conn === 'lost' || !s ? '' : real ? `A real model answers: ${s.modelId || 'name not known'}` : 'No model is running. A stand-in writes filler text.'; };
 onConn(paintMode); onState(paintMode);
 
 const root = document.documentElement, saved = localStorage.getItem('theme');

@@ -3,7 +3,7 @@ import {h, clear, setText, reconcile, segmented, announce, source} from '../lib/
 import {ms, int} from '../lib/format.mjs';
 import {api} from '../lib/api.mjs';
 import {live, onState, onConn, serverNow, refresh} from '../lib/live.mjs';
-import {openInspector, jobName, STATE} from '../components/inspector.mjs';
+import {openInspector, jobName, stateText} from '../components/inspector.mjs';
 
 const BURSTS = [['mixed', 'Mixed sizes', 'Two big requests, then eight small ones'], ['long-first', 'Big one first', 'One huge request, everybody else behind it'], ['tenants', 'Two teams', 'One team sends far more than the other'], ['deadlines', 'Deadlines', 'Some requests are due sooner than others']];
 const PRIORITY = ['urgent', 'normal', 'can wait'];
@@ -34,13 +34,14 @@ export default {mount(root, {arg}) {
   const sel = h('select', {onchange: () => pick(sel.value)}), about = h('div', {class: 'live-about small'}), knobs = h('div', {class: 'live-two'}), nw = h('select', {}, [1, 2, 3, 4].map(n => h('option', {value: String(n)}, String(n)))), late = h('input', {type: 'checkbox'}), whyNot = h('p', {class: 'small quiet', id: 'why-not'}), ruleMsg = h('p', {class: 'small live-msg', role: 'alert'});
   const useBtn = h('button', {type: 'button', class: 'btn', 'aria-describedby': 'why-not', onclick: apply}, 'Use this rule'), clearBtn = h('button', {type: 'button', class: 'btn btn-quiet', onclick: () => act(() => api.post('/v1/reset'), 'The queue is empty.')}, 'Empty the queue');
   const bursts = h('div', {class: 'live-bursts'}, BURSTS.map(([id, label, what]) => h('button', {type: 'button', class: 'live-burst', onclick: () => burst(id)}, h('b', {}, label), h('span', {}, what))));
+  const burstNote = h('p', {class: 'small', hidden: true}); let room = null, askedRoom = false; // made up sizes can be larger than what a real model holds
   const recent = h('ol', {class: 'fig-list', 'aria-label': 'Recent requests in the order they arrived'}), recentBox = h('section', {class: 'wrap section', hidden: true}, h('div', {class: 'head'}, h('h2', {}, 'Recent requests'), h('p', {class: 'quiet'}, 'Each strip starts when the request arrived. Choose one to see its times and its output. The number is the time to its first word.')), h('div', {class: 'fig live-fig'}, recent),
     h('p', {class: 'fig-key'}, [['p-wait', 'waiting'], ['p-read', 'reading the prompt'], ['p-write', 'writing the answer']].map(([c, t]) => h('span', {class: 'key'}, h('i', {class: c}), t))));
   // Loaded separately: if the advisor files are missing, the queue itself must still work.
   let advice = null; const adviceBox = h('div', {class: 'wrap live-advice'});
   import('../components/advice.mjs').then(m => { advice = m.advicePanel(id => policies.find(p => p.id === id)?.label || id); adviceBox.append(advice.el); if (live.state) advice.update(live.state); }).catch(e => console.warn('The advice panel is not available.', e.message));
   root.append(h('section', {class: 'wrap live-head'}, h('div', {}, h('h1', {}, 'Live queue'), tag), truth), h('div', {class: 'wrap'}, banner), board,
-    h('section', {class: 'wrap section live-controls'}, h('div', {class: 'stack'}, h('h3', {}, 'Send a request'), form), h('div', {class: 'stack'}, h('h3', {}, 'Send ten at once'), h('p', {class: 'small quiet'}, 'A burst empties the queue first and uses the rule you picked.'), bursts), h('div', {class: 'stack'}, h('h3', {}, 'Choose the rule'), h('label', {class: 'field'}, h('span', {}, 'Rule'), sel), about, knobs, h('label', {class: 'live-check'}, late, h('span', {}, h('b', {}, 'Refuse requests that are already too late'), h('span', {class: 'small quiet'}, 'Only for requests with a deadline, such as the burst with deadlines. Their turn goes to somebody who can still be on time.'))), whyNot, ruleMsg, h('div', {class: 'row'}, useBtn, clearBtn))), recentBox, adviceBox);
+    h('section', {class: 'wrap section live-controls'}, h('div', {class: 'stack'}, h('h3', {}, 'Send a request'), form), h('div', {class: 'stack'}, h('h3', {}, 'Send ten at once'), h('p', {class: 'small quiet'}, 'A burst empties the queue first and uses the rule you picked.'), burstNote, bursts), h('div', {class: 'stack'}, h('h3', {}, 'Choose the rule'), h('label', {class: 'field'}, h('span', {}, 'Rule'), sel), about, knobs, h('label', {class: 'live-check'}, late, h('span', {}, h('b', {}, 'Refuse requests that are already too late'), h('span', {class: 'small quiet'}, 'Only for requests with a deadline, such as the burst with deadlines. Their turn goes to somebody who can still be on time.'))), whyNot, ruleMsg, h('div', {class: 'row'}, useBtn, clearBtn))), recentBox, adviceBox);
 
   // ---- actions ----
   async function act(fn, done, msg = ruleMsg) { if (sending) return; sending = true; setText(msg, ''); gate(); try { const r = await fn(); if (done) announce(done); return r; } catch (e) { setText(msg, e.message); } finally { sending = false; gate(); refresh(); } }
@@ -62,7 +63,12 @@ export default {mount(root, {arg}) {
     clear(knobs).append(h('label', {class: 'field'}, h('span', {}, 'Workers'), nw), ...Object.entries(p.params || {}).map(([k, d]) => h('label', {class: 'field'}, h('span', {}, d.label || k), h('input', {type: 'number', min: String(d.min), max: String(d.max), step: String(d.step || 1), value: String(params[k] ?? d.default), onchange: e => { params[k] = Number(e.target.value); }}))));
     gate();
   }
-  function paintHint() { const real = live.state?.mock === false; setText(hint, kind === 'size' ? 'A made up request of this size. 100 tokens are about 75 words.' : `About ${plural(Math.max(1, Math.ceil(text.value.length / 4)), 'token')}. ` + (real ? 'The local model will answer it.' : 'The synthetic worker uses only its length and answers with filler text.')); }
+  function paintHint() { const real = live.state?.mock === false; setText(hint, kind === 'size' ? (real ? `The gateway fills a prompt of about this size with made up words, and the model answers it.${room ? ` Prompt and answer together must fit in ${int(room)} tokens.` : ''}` : 'A made up request of this size. 100 tokens are about 75 words.') : `About ${plural(Math.max(1, Math.ceil(text.value.length / 4)), 'token')}. ` + (real ? 'The local model will answer it.' : 'The synthetic worker uses only its length and answers with filler text.')); }
+  async function paintBursts(real) {
+    burstNote.hidden = !real; if (!real) return;
+    clear(burstNote).append('These are made up sizes, filled with made up words. ', room ? `The model holds ${int(room)} tokens for each request, and larger ones will fail. ` : 'Some are larger than a small model can hold, and those will fail. ', 'For real prompts, use the page ', h('a', {href: '#/real'}, 'Real model'), '.');
+    if (!askedRoom) { askedRoom = true; try { room = (await api.get('/v1/models')).contextPerSlot || null; } catch { return; } if (room) { paintBursts(live.state?.mock === false); paintHint(); } }
+  }
   function gate() {
     const s = live.state, n = s ? s.queued.length + s.running.length : 0, offline = live.conn !== 'open';
     useBtn.disabled = offline || sending || n > 0 || !picked; clearBtn.disabled = offline || sending || !n; sendBtn.disabled = offline || sending;
@@ -78,7 +84,7 @@ export default {mount(root, {arg}) {
   function fillLane(li, w) {
     const c = refs.get(li), s = live.state, j = w.jobId ? s.running.find(q => q.id === w.jobId) || s.jobs.find(q => q.id === w.jobId) : null; li.dataset.state = j ? j.state : w.state;
     if (c.job?.id !== j?.id) { clear(c.slot); if (j) c.slot.append(nameBtn(j.id)); } c.job = j || null;
-    setText(c.what, w.state === 'open' ? 'resting after repeated failures' : w.state === 'stopping' ? 'stopping its last job' : j ? STATE[j.state] : 'free'); setText(c.size, j ? plural(j.inputTokens, 'token') : ''); c.btn.hidden = !j || w.state === 'stopping'; if (j) c.btn.setAttribute('aria-label', 'Cancel ' + jobName(j.id));
+    setText(c.what, w.state === 'open' ? 'resting after repeated failures' : w.state === 'stopping' ? 'stopping its last job' : j ? stateText(j) : 'free'); setText(c.size, j ? plural(j.inputTokens, 'token') : ''); c.btn.hidden = !j || w.state === 'stopping'; if (j) c.btn.setAttribute('aria-label', 'Cancel ' + jobName(j.id));
   }
   function makeRecent(j) { const c = {job: j, w: h('i', {class: 'p-wait'}), r: h('i', {class: 'p-read'}), o: h('i', {class: 'p-write'}), num: h('span', {class: 'fig-num'}), size: h('small', {})}; const li = h('li', {class: 'fig-row'}, h('span', {class: 'fig-name'}, nameBtn(j.id), c.size), h('div', {class: 'fig-strip', 'aria-hidden': 'true'}, c.w, c.r, c.o), c.num); refs.set(li, c); return li; }
 
@@ -92,8 +98,8 @@ export default {mount(root, {arg}) {
     setText(rule, s.config.policyLabel || s.config.policy); setText(nWait, q.length); setText(nBusy, `${s.running.length} of ${n}`);
     reconcile(lanes, ws, w => w.id, makeLane, fillLane); reconcile(rows, q, j => j.id, makeRow, fillRow, {move: true}); nobody.hidden = q.length > 0; board.classList.toggle('is-empty', !q.length);
     const last = s.jobs.slice().sort((a, b) => a.arrivedAt - b.arrivedAt).slice(-14); recentBox.hidden = !last.length; reconcile(recent, last, j => j.id, makeRecent, (li, j) => { refs.get(li).job = j; });
-    const real = s.mock === false; if (tag.dataset.k !== String(real)) { tag.dataset.k = String(real); clear(tag).append(source(real ? 'real' : 'synthetic')); paintHint(); }
-    setText(truth, real ? `Answers on this page are written by ${s.modelId || 'a local model'} on this computer.` : 'The queue and its timing are real. The answers are not: a synthetic worker stands in for the model and writes filler text.');
+    const real = s.mock === false; if (tag.dataset.k !== String(real)) { tag.dataset.k = String(real); clear(tag).append(source(real ? 'real' : 'synthetic')); paintHint(); paintBursts(real); }
+    setText(truth, real ? `The queue, its timing and the answers are real. They are written by ${s.modelId || 'a local model'} on this computer.` : 'The queue and its timing are real. The answers are not: a synthetic worker stands in for the model and writes filler text.');
     const idle = !q.length && !s.running.length; if (idle && !wasIdle) announce(`The queue is empty. ${plural((s.totals ?? s.summary)?.done ?? 0, 'request')} finished.`); wasIdle = idle;
     if (insp) insp.update(s.jobs.find(j => j.id === insp.id)); gate(); tick();
   }

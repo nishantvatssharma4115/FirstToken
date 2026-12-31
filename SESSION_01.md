@@ -26,6 +26,9 @@ Goal: find out whether the scheduling results, so far simulated, survive a real 
 - An independent review of the method, before any comparison, found 12 problems. All fixed. The two worst: the list of runs was nested, so nothing would
   have run; and the live aging rule used 12,000 tokens/s instead of the measured speed, which made it arrival order.
 - 22:45 The user switched Low Power Mode off. The first hardware results are kept as `real-hardware-low-power.json`; everything else is measured in the new state.
+- Failure tests done (`test/llama-worker.test.mjs`, `test/llama-gateway.test.mjs`, 37 tests): ten defects found and fixed. Known and left: jobs submitted while the
+  model is still loading use up their retries in under a second; if the model server comes back with fewer places than workers, nothing lowers the
+  number of workers; if the gateway is killed with SIGKILL, the model server stays.
 
 ## Next steps, in this order
 
