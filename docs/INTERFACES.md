@@ -50,7 +50,7 @@ Policy ids: `fifo`, `short`, `simple` (capped shortest prompt, param `cap`), `sj
 (sjf + cap), `srpt` (preemptive, simulation only), `aging`, `priority`, `edf`, `wfq`, `robust` (uses the prediction
 interval), `adaptive`. The first three must choose exactly what `engine.take` chooses.
 
-A policy with `requires.preemption` is refused by the live gateway: neither the mock worker nor Ollama can pause and
+A policy with `requires.preemption` is refused by the live gateway: neither the mock worker nor the adapters for Ollama and llama.cpp can pause and
 resume a running generation.
 
 ## 3. Simulator (`sim/index.mjs`)

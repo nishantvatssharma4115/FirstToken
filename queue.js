@@ -16,7 +16,7 @@ const OLD_LABELS = {fifo: 'Arrival order', short: 'Shortest prompt', simple: 'Ca
 
 // Why a policy cannot run live, or null when it can.
 const liveReason = id => DEFS[id]?.requires.preemption ? `${DEFS[id].label} needs to pause a running request and resume it later. ` +
-  'Neither the mock worker nor Ollama can do that, so it runs in the simulator only.' : null;
+  'Neither the mock worker nor the adapters for Ollama and llama.cpp can do that, so it runs in the simulator only.' : null;
 const POLICIES = Object.fromEntries(Object.values(DEFS).filter(d => !liveReason(d.id)).map(d => [d.id, OLD_LABELS[d.id] ?? d.label]));
 
 function checkPolicy(id) {
@@ -83,7 +83,7 @@ const REQUEST_FAULTS = new Set(['model_not_found', 'context_exceeded', 'no_promp
 // estimator (runtime/estimator.js), observe(event), and output(type, id, data), which receives generated text.
 // The queue itself never keeps any text.
 function createQueue(opts = {}) {
-  const {worker, now = () => performance.now(), slots: shared = null, estimator = null, output = null, observe = null, ...rest} = opts;
+  const {worker, now = () => performance.now(), slots: shared = null, estimator = null, output = null, observe = null, goalMs = E.defaults.target, ...rest} = opts;
   if (!worker || typeof worker.run !== 'function') throw new Error('worker.run required');
   let cfg = validateConfig(rest);
   const isMock = worker.mock !== false; // only an explicit mock:false worker is treated as non-mock
@@ -115,7 +115,7 @@ function createQueue(opts = {}) {
 
   /* ---------- what callers see ---------- */
 
-  const metGoal = j => j.state === 'done' && j.firstTextMs !== null && j.firstTextMs <= E.defaults.target;
+  const metGoal = j => j.state === 'done' && j.firstTextMs !== null && j.firstTextMs <= goalMs;
   const inTime = j => j.firstTextMs !== null && j.firstTextMs <= j.deadlineMs;
   function inspectJob(j) {
     const gaps = (j.outputTokens ?? 0) - 1;
@@ -414,7 +414,7 @@ function createQueue(opts = {}) {
     const due = all.filter(j => j.deadlineMs !== null && j.finished);
     return {jobs: all.length, done: done.length, failed: all.filter(j => j.state === 'failed').length,
       cancelled: all.filter(j => j.state === 'cancelled').length, doneWithoutVisibleText: done.length - withText.length,
-      metFirstTokenGoal: all.filter(metGoal).length, goalMs: E.defaults.target,
+      metFirstTokenGoal: all.filter(metGoal).length, goalMs,
       medianWaitMs: median(all.filter(j => j.waitMs !== null).map(j => j.waitMs)), medianFirstTextMs: median(withText.map(j => j.firstTextMs)),
       maxBypassed: all.reduce((m, j) => Math.max(m, j.ticket.passed), 0), retries: all.reduce((n, j) => n + Math.max(0, j.attempts - 1), 0),
       deadlines: due.length, deadlinesMet: due.filter(inTime).length, note: 'small sample; no percentile claims'};

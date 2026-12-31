@@ -296,3 +296,15 @@ test('the older /jobs route also gives the model the prompt that was sent, not g
     assert.equal(gw.queue.get(job.id).outputTokens, 3);
   } finally { await gw.close(); await fake.close(); }
 });
+
+test('a demo burst fits into the room the real model has, and the on-time goal can be set', async () => {
+  const fake = await startFakeLlama({context: 4096, slots: 2, readMsPerToken: 0.001, tokenMs: 1}), worker = createLlamaWorker({baseUrl: fake.url, promptFor: j => 'x '.repeat(Math.max(1, j.inputTokens - 40)) + 'ANSWER:2'}); await worker.health();
+  const gw = createGateway({port: 0, worker, workers: 2, goalMs: 10000}), base = 'http://127.0.0.1:' + await gw.listen();
+  try {
+    const {ids} = await fetch(base + '/v1/demo/burst', {method: 'POST', body: JSON.stringify({scenario: 'long-first'})}).then(r => r.json());
+    for (const end = Date.now() + 8000; ids.some(i => !['done', 'failed'].includes(gw.queue.get(i).state)) && Date.now() < end;) await new Promise(r => setTimeout(r, 10));
+    assert.deepEqual([...new Set(ids.map(i => gw.queue.get(i).state))], ['done']);
+    assert.ok(Math.max(...ids.map(i => gw.queue.get(i).inputTokens)) <= worker.roomFor());
+    const {summary} = gw.queue.snapshot(); assert.equal(summary.goalMs, 10000); assert.equal(summary.metFirstTokenGoal, ids.length);
+  } finally { await gw.close(); await fake.close(); }
+});

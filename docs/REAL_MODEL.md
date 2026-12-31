@@ -41,7 +41,7 @@ both. If the model cannot be used, the program says why and stops. It never fall
 | `FIRSTTOKEN_LLAMA_URL` | use a llama-server that already runs, on this machine | start one |
 | `FIRSTTOKEN_TIMEOUT_MS` | longest time for one request once it has started | 120000 |
 
-More places cost memory even when unused: about 115 MB each with this model and 4096 tokens.
+More places cost memory even when unused: about 117 MB each with this model and 4096 tokens.
 
 ## Why these server options
 

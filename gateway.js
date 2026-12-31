@@ -59,7 +59,9 @@ function createGateway(opts = {}) {
     if (work.length > next.maxQueue + next.workers) throw new HttpError(409, 'queue_too_small', 'maxQueue too small for the burst');
     queue.reset(); // fresh run so results never mix
     if (Object.keys(patch).length) queue.configure(patch);
-    const ids = work.map(j => queue.submit({...j, sizeSource: 'declared'}).id), s = queue.snapshot();
+    // The sizes were made up for the mock worker. A real model has a fixed amount of room, so the whole set is scaled down to fit it.
+    const room = worker.roomFor?.(), largest = Math.max(...work.map(j => j.inputTokens)), k = Number.isFinite(room) && largest > room * 0.9 ? room * 0.9 / largest : 1;
+    const ids = work.map(j => queue.submit({...j, inputTokens: Math.max(1, Math.round(j.inputTokens * k)), sizeSource: 'declared'}).id), s = queue.snapshot();
     return {mock: s.mock, policy: s.config.policy, scenario, ids};
   }
   const experiments = createExperiments({queue, worker, now, store, champion});

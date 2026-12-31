@@ -91,7 +91,7 @@ function createApi({queue, worker, streams, metrics, experiments, burst, liveRea
         {'content-type': (format === 'csv' ? 'text/csv' : 'application/json') + '; charset=utf-8', 'content-disposition': `attachment; filename="${e.id}.${format}"`});
     }],
     ['GET', '/v1/models', async ({res}) => {
-      if (queue.state().mock) return send(res, 200, {mode: 'mock', selected: 'mock-worker', available: [], reason: 'Mock worker. Start with FIRSTTOKEN_WORKER=ollama to use an installed local model.'});
+      if (queue.state().mock) return send(res, 200, {mode: 'mock', selected: 'mock-worker', available: [], reason: 'Mock worker. Start with node serve.js --real to use llama.cpp and a downloaded model, or with FIRSTTOKEN_WORKER=ollama for an installed Ollama model.'});
       const {available = [], reason = 'unreachable'} = await worker.listModels?.().catch(() => ({})) ?? {};
       send(res, 200, {mode: worker.kind ?? 'ollama', selected: worker.modelId ?? null, available, reason,
         ...(worker.info ? {...worker.info, id: undefined, defaults: worker.defaults, promptCache: worker.cachePrompt, rates: worker.rates ?? null} : {})});
