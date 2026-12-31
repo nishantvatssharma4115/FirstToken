@@ -29,6 +29,10 @@ Goal: find out whether the scheduling results, so far simulated, survive a real 
 - Failure tests done (`test/llama-worker.test.mjs`, `test/llama-gateway.test.mjs`, 37 tests): ten defects found and fixed. Known and left: jobs submitted while the
   model is still loading use up their retries in under a second; if the model server comes back with fewer places than workers, nothing lowers the
   number of workers; if the gateway is killed with SIGKILL, the model server stays.
+- 22:57 Hardware measured again at normal power (`real-hardware.json`): reading 824 tokens/s, writing 75 alone, 110 in total with four at once against 52 with one
+  (whole workload). Under steady load writing falls by a quarter within 150 seconds, so the machine warms up. Four workers confirmed.
+- 23:07 First calibration thrown away: the lid was closed and the Mac slept 410 seconds inside it. The code had saved it without a word. Now a pause is
+  detected in calibration and experiment; the calibration refuses to save, and the experiment repeats the whole trial.
 
 ## Next steps, in this order
 

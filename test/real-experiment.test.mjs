@@ -7,6 +7,7 @@ import {analyse, pairedInterval, jain, aloneFrom} from '../real/analyze.mjs';
 import {serverFrom, simulateRun, agreement} from '../real/simulate.mjs';
 import {leastSquares} from '../real/client.mjs';
 import {facts} from '../real/lengths.mjs';
+import {watchPauses} from '../real/system.mjs';
 import {startFakeLlama} from '../testing/fake-llama.mjs';
 const require = createRequire(import.meta.url), {createGateway} = require('../gateway.js'), {createLlamaWorker} = require('../llama-worker.js');
 
@@ -86,6 +87,13 @@ test('the runner sends real prompts through the gateway, hides the labels, and r
     for (const b of fake.state.bodies) assert.deepEqual(Object.keys(b).filter(k => !allowed.includes(k)), []);
     assert.ok(!JSON.stringify(gw.queue.state()).includes(trial[0].row.prompt.slice(0, 40)), 'no prompt text in the state');
   } finally { await gw.close(); await fake.close(); }
+});
+
+test('a computer that slept during a run is noticed, once', async () => {
+  const p = watchPauses({every: 10, limit: 100}), wait = ms => new Promise(r => setTimeout(r, ms));
+  await wait(40); assert.equal(p.longest(), 0);
+  for (const end = performance.now() + 200; performance.now() < end;); // nothing runs, as when the lid is closed
+  await wait(20); assert.ok(p.longest() >= 150); assert.equal(p.longest(), 0); p.stop();
 });
 
 test('facts about a prompt come from its text alone', () => {

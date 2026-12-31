@@ -51,3 +51,12 @@ export async function environment({server, model} = {}) {
     ...power, runtime: 'llama.cpp', runtimeVersion: version,
     model: source && model?.endsWith(source.file) ? source : null, serverOptions: server?.args.filter((a, i, all) => !['--model', '--port'].includes(a) && !['--model', '--port'].includes(all[i - 1])) ?? null};
 }
+
+// Closing the lid puts a laptop to sleep whatever a program asks for, and the clock runs on. A timer that comes back much too late shows it.
+// longest() is the longest such pause in ms since the last call, or 0.
+export function watchPauses({every = 250, limit = 2000} = {}) {
+  let last = performance.now(), worst = 0;
+  const tick = () => { const now = performance.now(), gap = now - last - every; last = now; if (gap > limit) worst = Math.max(worst, gap); };
+  const timer = setInterval(tick, every); timer.unref();
+  return {longest() { tick(); const w = worst; worst = 0; return Math.round(w); }, stop() { clearInterval(timer); }};
+}

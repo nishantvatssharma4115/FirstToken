@@ -12,7 +12,7 @@ import {fileURLToPath} from 'node:url';
 import fs from 'node:fs';
 import http from 'node:http';
 import net from 'node:net';
-import {createSampler, environment, powerState} from './system.mjs';
+import {createSampler, environment, powerState, watchPauses} from './system.mjs';
 import {sleep, rng, shuffle, readWorkload, round, mean, median} from './client.mjs';
 const require = createRequire(import.meta.url);
 const {startLlamaServer, findModel} = require('../runtime/llama-server.js');
@@ -138,24 +138,37 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     // the analysis names it if it changed.
     const {lowPowerMode} = await powerState();
     if (lowPowerMode !== cal.environment.lowPowerMode) throw new Error('Low Power Mode is not as it was during calibration. Calibrate again.');
-    const sys = await startSystem({slots: plan.slots, workers: plan.workers, rates: cal.rates}), sampler = createSampler({pid: sys.server.pid}).start(), env = await environment({server: sys.server, model: sys.model}), session = Date.now().toString(36);
+    const sys = await startSystem({slots: plan.slots, workers: plan.workers, rates: cal.rates}), sampler = createSampler({pid: sys.server.pid}).start(), pauses = watchPauses(), env = await environment({server: sys.server, model: sys.model}), session = Date.now().toString(36);
     let stop = false; process.on('SIGINT', () => { stop = true; console.log('stopping after this run'); }); process.on('SIGTERM', () => { stop = true; });
     try {
       const rates = (await call(sys.port, 'GET', '/v1/models')).json.rates;
       if (rates?.inputRate !== cal.rates.inputRate) throw new Error('the gateway does not use the calibrated speeds, so rules that weigh them would decide wrongly');
       // Warm-up on development prompts, thrown away: the first requests after loading are not typical.
       await runOnce({port: sys.port, trial: makeTrial({workload: 'smoke', seed: 1, pattern: 'burst'}), policy: 'fifo', workers: plan.workers});
-      for (const s of todo) {
-        if (stop) break;
-        const c = plan.conditions.find(x => x.id === s.condition), trial = makeTrial({...c, workload: plan.workload, count: c.count ?? plan.count, seed: s.seed, estimate, workers: plan.workers});
-        const {begin, end, rows} = await runOnce({port: sys.port, trial, policy: s.policy.policy, params: s.policy.params, dropLate: s.policy.dropLate, deadlineMs: plan.deadlineMs, workers: plan.workers});
-        const after = await powerState(); if (after.lowPowerMode !== lowPowerMode) { console.log('Low Power Mode was switched. This run is thrown away and the experiment stops here.'); break; }
-        const machine = Object.fromEntries(Object.entries(sampler.between(begin, end)).map(([k, v]) => [k, Array.isArray(v) ? v : round(v, 2)]));
-        fs.appendFileSync(file, JSON.stringify({key: s.key, planHash, condition: s.condition, trial: s.trial, seed: s.seed, policy: s.policy.name, position: s.position, session, ...after, startedAt: new Date().toISOString().slice(0, 19), tookMs: round(end - begin, 0), corpus: corpus.version, rates, environment: env, machine, requests: rows}) + '\n');
-        const f = rows.map(x => x.clientFirst).filter(Number.isFinite), bad = rows.filter(x => x.state !== 'done').length;
-        console.log(`${s.key.padEnd(28)} ${((end - begin) / 1000).toFixed(0).padStart(4)} s${bad ? `  NOT DONE: ${bad}` : ''}  free memory ${machine.memoryFreeMin}%  writing ${round(median(rows.filter(x => x.answerTokens > 20).map(x => x.writeMs / x.answerTokens)), 1)} ms per token`); // no result of a rule is shown while the experiment runs
-        if (machine.memoryFreeMin !== null && machine.memoryFreeMin < 8) { console.log('Memory is almost used up. Stopping here to protect the machine; run the same command to continue.'); break; }
+      const warmUp = () => runOnce({port: sys.port, trial: makeTrial({workload: 'smoke', seed: 1, pattern: 'burst'}), policy: 'fifo', workers: plan.workers});
+      const append = (to, records) => records.length && fs.appendFileSync(to, records.map(r => JSON.stringify(r) + '\n').join(''));
+      const trials = [...Map.groupBy(todo, s => s.condition + '/' + s.trial).values()];
+      for (let n = 0; n < trials.length && !stop;) {
+        const records = []; let slept = 0;
+        for (const s of trials[n]) {
+          if (stop) break;
+          const c = plan.conditions.find(x => x.id === s.condition), trial = makeTrial({...c, workload: plan.workload, count: c.count ?? plan.count, seed: s.seed, estimate, workers: plan.workers});
+          pauses.longest();
+          const {begin, end, rows} = await runOnce({port: sys.port, trial, policy: s.policy.policy, params: s.policy.params, dropLate: s.policy.dropLate, deadlineMs: plan.deadlineMs, workers: plan.workers});
+          slept = pauses.longest();
+          const after = await powerState(); if (after.lowPowerMode !== lowPowerMode) { console.log('Low Power Mode was switched. This trial is set aside and the experiment stops here.'); stop = true; break; }
+          const machine = Object.fromEntries(Object.entries(sampler.between(begin, end)).map(([k, v]) => [k, Array.isArray(v) ? v : round(v, 2)]));
+          records.push({key: s.key, planHash, condition: s.condition, trial: s.trial, seed: s.seed, policy: s.policy.name, position: s.position, session, ...after, ...(slept ? {sleptMs: slept} : {}), startedAt: new Date().toISOString().slice(0, 19), tookMs: round(end - begin, 0), corpus: corpus.version, rates, environment: env, machine, requests: rows});
+          if (slept) break;
+          const bad = rows.filter(x => x.state !== 'done').length; // no result of a rule is shown while the experiment runs
+          console.log(`${s.key.padEnd(28)} ${((end - begin) / 1000).toFixed(0).padStart(4)} s${bad ? `  NOT DONE: ${bad}` : ''}  free memory ${machine.memoryFreeMin}%  writing ${round(median(rows.filter(x => x.answerTokens > 20).map(x => x.writeMs / x.answerTokens)), 1)} ms per token`);
+          if (machine.memoryFreeMin !== null && machine.memoryFreeMin < 8) { console.log('Memory is almost used up. Stopping here to protect the machine; run the same command to continue.'); stop = true; }
+        }
+        // Only whole trials count. Everything else is kept in its own file, so that nothing disappears.
+        if (!slept && records.length === trials[n].length) { append(file, records); n++; continue; }
+        append(file.replace('.jsonl', '.set-aside.jsonl'), records);
+        if (slept && !stop) { console.log(`The computer slept for ${Math.round(slept / 1000)} s. This trial is set aside and starts again.`); await warmUp(); }
       }
-    } finally { sampler.stop(); agent.destroy(); await sys.stop(); }
+    } finally { sampler.stop(); pauses.stop(); agent.destroy(); await sys.stop(); }
   }
 }
