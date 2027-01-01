@@ -10,10 +10,10 @@ Local work only. No push without the user's permission. Nothing here is merged i
 | Part | Designed | Written | Tested | Reviewed |
 |---|---|---|---|---|
 | Contract `docs/FLEET.md` | yes, version 2 | yes | | yes, 15 faults found and answered |
-| `fleet/protocol.js`, `router.js`, `registry.js` | yes | yes | never run | |
-| `fleet/store.js`, journal and restore in `queue.js` | yes | yes | never run | |
-| `fleet/fleet.js`, `agent.js`, `worker.mjs`, `coordinator.js` | yes | yes | never run | |
-| `fleet/launcher.mjs`, `fleet/demos.mjs` | yes | yes, never run | | |
+| `fleet/protocol.js`, `router.js`, `registry.js` | yes | yes | never run | by reading, repaired |
+| `fleet/store.js`, journal and restore in `queue.js` | yes | yes | never run | by reading, repaired |
+| `fleet/fleet.js`, `agent.js`, `worker.mjs`, `coordinator.js` | yes | yes | never run | by reading, repaired |
+| `fleet/launcher.mjs`, `fleet/demos.mjs` | yes | yes | never run | by reading, repaired |
 | Pages: `#/fleet`, `#/failures/fleet` | yes | yes | never run, never seen | |
 | Metrics, experiments | yes | | | |
 | `docs/LEARN_DISTRIBUTED_SYSTEMS.md` | yes | draft, 10 results missing | | |
@@ -38,11 +38,12 @@ Each file has one owner at a time. `queue.js` belongs to B, then to nobody but t
 
 - 22:59 Protocol, registry, router, store, queue, fleet, agent and worker written by three engineers and wired into `gateway.js`, `serve.js --fleet`, `runtime/api-v1.js`, `runtime/metrics.js`. About 150 KB of code and tests that have only passed `node --check`. Pages still in work.
 - 23:05 Pages written. Independent review of the code by reading, and a draft of the learning chapter, started while the measurements go on.
+- 23:13 Independent code review (reading only): 8 findings, all repaired in the text. The worst: a real fleet refused every real worker; an unconfirmed start kept its job for up to 30 s. The reviewer also found that no test used the launcher, the coordinator process or the API. `test/fleet-system.test.mjs` now does, for scenarios 17 to 23, 25, a real fleet on a fake model server, orphans and the three demonstrations. Not run yet.
 
 ## Next, for the integrator
 
 1. After the measurements: Session 1 analysis and baseline in `../FirstToken` first.
-2. Then here, in this order: `node --test test/scheduler-can.test.mjs test/fleet-store.test.mjs test/fleet-queue.test.mjs`; `test/fleet-protocol`, `-router`, `-registry`; `test/fleet-agent`; `test/fleet-processes`; the old suite; `node fleet/launcher.mjs --demo all`.
+2. Then here, in this order: `node --test test/scheduler-can.test.mjs test/fleet-store.test.mjs test/fleet-queue.test.mjs`; `test/fleet-protocol`, `-router`, `-registry`; `test/fleet-agent`; `test/fleet-processes`; `test/fleet-system`; the old suite; `node fleet/launcher.mjs --demo all`.
 3. `scheduler/index.mjs` changed, so the fingerprint of the frozen research is stale: run it again and confirm that only the fingerprint differs.
 
 ## Known gaps to settle
@@ -50,8 +51,7 @@ Each file has one owner at a time. `queue.js` belongs to B, then to nobody but t
 - Just after a coordinator restart, a shared model server can get more work than its places until the old workers have registered again (at most one lease).
 - A start that is confirmed later than 3 s can run twice for a moment. Fencing keeps the result single.
 - A llama worker states its model only when it registers.
-- After a lease ends on a shared backend, the job waits 2 s more, not only the place.
-- Times of the fleet cannot be set from `serve.js`.
+- A worker that is frozen while the launcher is killed with SIGKILL may stay stopped for ever: only the launcher would have woken it.
 - A backend is known by host and port. Two machines that both say 127.0.0.1 would share one budget.
 - `KNOWN_LIMITATIONS.md` must be brought up to date (real model, several processes).
 - Not known yet: whether `performance.now()` advances while the Mac sleeps; what `synchronous=FULL` costs per request.
