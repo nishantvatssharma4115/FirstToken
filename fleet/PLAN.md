@@ -15,3 +15,11 @@ The unit of repetition is the trial. Rules are compared inside a trial, on the s
 | `overload` | How long does the queue need to recover from too much work, and what does a lost worker change? | Load 0.5, then 1.8 for 5 s, then 0.5 again. With arrival order, with shortest first, and with one of four workers killed in the overload. 5 trials | The extra work is about 4 s of everybody's time and half of the machine is free to catch up, so about 8 s. Shortest first empties the queue in the same time, but fewer people wait long. With a lost worker clearly longer |
 
 Main measure: time from the arrival of a request until its first text, by the clock of the coordinator. Also the longest such time, the time until the last answer, and Jain's index over (time needed alone on a worker of average speed / time taken).
+
+## Added after a rehearsal with one trial, before the first run that counts
+
+The rehearsal of `overhead`, `scaling`, `recovery` and `overload` served to find mistakes in the program. Its numbers are not used. It showed that 200 tiny requests on 8 places are decided by the waiting of the workers, so they cannot show where the coordinator itself becomes the limit.
+
+| Study | Question | Design | Expected |
+|---|---|---|---|
+| `capacity` | How many requests per second can one coordinator hand out and finish? | 400 requests at once, each about 35 ms long, on 8, 16, 32 and 64 places (1, 2, 4 and 8 processes with 8 places), 4 trials | Almost double from 8 to 16 places, then less and less. Somewhere at a few hundred requests per second the coordinator is the limit |

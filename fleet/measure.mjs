@@ -1,6 +1,6 @@
 // Measures the fleet with SYNTHETIC workers: real processes, messages, store and clocks, but no model and no computing. The plan, with what was
 // expected, is fleet/PLAN.md. Nothing here says how fast several machines would be.
-//   node fleet/measure.mjs overhead|scaling|routing|recovery|overload [--save] [--trials N]
+//   node fleet/measure.mjs overhead|scaling|capacity|routing|recovery|overload [--save] [--trials N]
 import fs from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
@@ -9,6 +9,7 @@ import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import {createLauncher} from './launcher.mjs';
 import {pairedInterval, jain} from '../real/analyze.mjs';
+import {watchPauses} from '../real/system.mjs';
 
 const wait = ms => new Promise(r => setTimeout(r, ms)), root = fileURLToPath(new URL('..', import.meta.url)), round = (v, d = 1) => Math.round(v * 10 ** d) / 10 ** d;
 const mean = a => a.reduce((x, y) => x + y, 0) / a.length, sorted = a => [...a].sort((x, y) => x - y), quantile = (a, q) => { const s = sorted(a), p = (s.length - 1) * q, i = Math.floor(p); return s[i] + (s[Math.min(i + 1, s.length - 1)] - s[i]) * (p - i); };
@@ -83,6 +84,21 @@ const STUDIES = {
     const of = n => rows.filter(x => x.setup === n), base = of('1 process');
     return {rows, times: Object.fromEntries(Object.keys(setups).map(n => [n, {makespanMs: round(mean(of(n).map(x => x.makespanMs))), speedup: round(mean(of(n).map((x, i) => base[i].makespanMs / x.makespanMs)), 2)}]))};
   },
+  async capacity(trials = 4) { // speed 10, so a request takes about 35 ms and the coordinator has to hurry
+    const rows = [], n = 400;
+    for (const processes of [1, 2, 4, 8]) {
+      const s = await pool({speeds: Array(processes).fill(10), places: 8}); await play(s.base, Array(40).fill(1));
+      for (let t = 0; t < trials; t++) {
+        await reset(s.base); const t0 = performance.now();
+        const ids = await Promise.all(Array.from({length: n}, async () => (await call(s.base, 'POST', '/v1/jobs', {inputTokens: 1})).id)), accepted = performance.now() - t0;
+        await until('everything to end', 60000, async () => { const x = await call(s.base, 'GET', '/v1/state'); return !x.queued.length && x.workers.every(w => w.state === 'idle'); }, 10); const took = performance.now() - t0;
+        const jobs = []; for (const id of ids) jobs.push(await jobOf(s.base, id));
+        rows.push({processes, places: 8 * processes, trial: t, done: jobs.filter(j => j.state === 'done').length, acceptedMs: round(accepted), tookMs: round(took), perSecond: round(1000 * n / took), serviceMs: round(mean(jobs.map(j => j.totalMs - j.waitMs).filter(Number.isFinite)))}); console.log(rows.at(-1));
+      }
+      await s.stop();
+    }
+    return {rows, table: [1, 2, 4, 8].map(k => { const g = rows.filter(x => x.processes === k); return {processes: k, places: 8 * k, perSecond: round(mean(g.map(x => x.perSecond))), lowest: Math.min(...g.map(x => x.perSecond)), highest: Math.max(...g.map(x => x.perSecond)), done: g.reduce((a, x) => a + x.done, 0), requests: n * g.length}; })};
+  },
   async routing(trials = 6) {
     const POOLS = {equal: [2, 2, 2, 2], unequal: [4, 2, 1, 1]}, LOADS = {light: 0.4, busy: 0.85, burst: null}, rules = ['round_robin', 'weighted_round_robin', 'least_outstanding', 'least_work', 'power_of_two'], rows = [];
     for (const [pn, speeds] of Object.entries(POOLS)) {
@@ -136,10 +152,10 @@ const STUDIES = {
 
 const name = process.argv[2], value = k => { const i = process.argv.indexOf('--' + k); return i < 0 ? undefined : process.argv[i + 1]; };
 if (!Object.hasOwn(STUDIES, name)) throw new Error('which study? ' + Object.keys(STUDIES).join(', '));
-const began = performance.now(), out = await STUDIES[name](value('trials') ? Number(value('trials')) : undefined);
+const pauses = watchPauses(), began = performance.now(), out = await STUDIES[name](value('trials') ? Number(value('trials')) : undefined);
 if (!quitting) {
   const code = createHash('sha256'); for (const f of ['fleet/agent.js', 'fleet/coordinator.js', 'fleet/fleet.js', 'fleet/protocol.js', 'fleet/registry.js', 'fleet/router.js', 'fleet/store.js', 'fleet/worker.mjs', 'fleet/measure.mjs', 'queue.js', 'gateway.js', 'mock-worker.js']) code.update(fs.readFileSync(new URL('../' + f, import.meta.url)));
-  const report = {kind: 'synthetic workers, real processes', what: `Fleet study "${name}"`, warning: 'The workers wait instead of computing. This measures coordination on one laptop, not computing power.', environment: {at: new Date().toISOString(), cpu: os.cpus()[0].model, node: process.version, loadAverage: os.loadavg().map(x => round(x, 2)), codeSha256: code.digest('hex').slice(0, 16)}, tookSeconds: round((performance.now() - began) / 1000, 0), ...out};
+  const report = {kind: 'synthetic workers, real processes', what: `Fleet study "${name}"`, warning: 'The workers wait instead of computing. This measures coordination on one laptop, not computing power.', environment: {at: new Date().toISOString(), cpu: os.cpus()[0].model, node: process.version, loadAverage: os.loadavg().map(x => round(x, 2)), longestPauseMs: pauses.longest(), codeSha256: code.digest('hex').slice(0, 16)}, tookSeconds: round((performance.now() - began) / 1000, 0), ...out};
   const {rows, ...rest} = out; console.log(JSON.stringify(rest, (k, v) => typeof v === 'number' ? round(v, 3) : v, 1));
   if (process.argv.includes('--save')) { fs.writeFileSync(new URL(`../research/results/fleet-${name}.json`, import.meta.url), JSON.stringify(report, null, 1) + '\n'); console.log(`saved research/results/fleet-${name}.json`); }
 }
