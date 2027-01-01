@@ -5,18 +5,15 @@ Local work only. No push without the user's permission. Nothing here is merged i
 
 **While `../FirstToken/.firsttoken/measuring` exists: write only. No tests, no servers, no browser, no node programs except `node --check`.**
 
-## Where it stands, 2 January 2027, 00:50. Read this first
+## Where it stands, 2 January 2027. Read this first
 
-The fleet is merged into `main` (local only), runs, and is tested: 570 of 570 tests. Two independent code reviews are worked in. The tables and the order of work further down are history.
+Done on one computer with synthetic workers, and measured. In `main`, local only, nothing pushed. Results: [SESSION_02_FINAL_REPORT.md](SESSION_02_FINAL_REPORT.md). The tables and the order of work further down are history.
 
-**Running or open, in this order:**
+Open:
 
-1. Six measurements were started at 00:47 in the background: `capacity`, `scaling`, `recovery`, `routing`, `overhead`, `overload`, about one hour. Each saves `research/results/fleet-NAME.json`. If one is missing: `node fleet/measure.mjs NAME --save`, with nothing heavy beside it. All six must come from the same code (`codeSha256`), or `research/fleet-report.mjs` must be told why not.
-2. `node research/fleet-report.mjs` writes `research/FLEET.md`. It stops if one of its sentences is not true. Then correct the sentence, not the data. This program has never run on real results.
-3. Fill every OPEN in `SESSION_02_FINAL_REPORT.md`, the three RESULT marks in `docs/LEARN_DISTRIBUTED_SYSTEMS.md` that these data answer, answer 30 in `docs/INTERVIEW.md`, and add the fleet to `VERIFIED_RESULTS.md` (still 346 tests there) and `ACTIVE_BACKLOG.md`.
-4. `node ops/verify.mjs`, all 6 steps, then commit. No push without the user's permission.
-5. With the charger connected: the side study of Session 1, steps in [SESSION_01.md](SESSION_01.md). Never at the same time as 1.
-6. Not done: a real model in a worker process, the fleet pages with the keyboard alone.
+1. With the charger connected: the side study of Session 1, steps in [SESSION_01.md](SESSION_01.md).
+2. A real model in a worker process.
+3. The fleet pages with the keyboard alone.
 
 ## State
 

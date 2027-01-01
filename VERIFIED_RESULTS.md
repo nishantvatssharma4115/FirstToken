@@ -7,7 +7,7 @@ Only results that were produced by running something, with the command that repe
 | Check | Result |
 |---|---|
 | Offline page matches its sources | passed |
-| Tests | 346 of 346 passed, none skipped |
+| Tests | 570 of 570 passed, none skipped |
 | Original benchmark, recalculated | 60 results in 12 conditions match `results/benchmark.json` |
 | Stored research was made by the current code | passed, 6 experiments |
 | Model files, evaluations and registry | 13 of 13 checks passed |
@@ -87,3 +87,16 @@ All six pages against the real gateway at 1280 pixels, and at 375 pixels for ove
 Not looked at: a screen reader, browsers other than Chromium, and every combination of settings.
 
 What was never verified at all is in [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md).
+
+## Measured with several worker processes
+
+**Synthetic workers on one laptop.** They wait instead of computing. Repeat one study with `node fleet/measure.mjs routing`, and the tables with `node research/fleet-report.mjs`. All of them: [research/FLEET.md](research/FLEET.md).
+
+| What | Result |
+|---|---|
+| Cost of a process of its own | 5.0 ms [4.9, 5.1] until the first text |
+| Worker killed, request runs again | after 5.5 s (5.2 to 6.1), 10 trials |
+| Coordinator killed, request runs again | after 0.43 s (0.41 to 0.51), 10 trials, started again at once |
+| One coordinator | about 1,000 very short requests per second |
+| Choice of the worker | no useful difference with equal workers. A hint of 0.09 s for `least_work` with unequal ones at low load |
+| Three demonstrations, `node fleet/launcher.mjs --demo all` | everything as announced, no process left |

@@ -103,7 +103,7 @@ It stops after five seconds without an answer, one second before the coordinator
 Only with synthetic workers that wait. That shows that coordination is not the limit. On one laptop with one graphics chip, four processes do not make the model faster, and I do not claim it.
 
 **30. What does the routing rule bring?**
-It decides only when several places are free, because a request is handed over only then. With every place busy, the order of the requests matters and the choice of the worker does not. The measured numbers will be in [research/FLEET.md](../research/FLEET.md).
+It decides only when several places are free, because a request is handed over only then. With every place busy, the order of the requests matters and the choice of the worker does not. Measured with synthetic workers: nothing useful when all are equally fast. With unequal ones and little load, 0.09 s of 0.33 s, and that is a hint, not a proof ([research/FLEET.md](../research/FLEET.md)).
 
 More of these, from easy to hard, are in [LEARN_DISTRIBUTED_SYSTEMS.md](LEARN_DISTRIBUTED_SYSTEMS.md).
 

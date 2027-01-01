@@ -166,7 +166,7 @@ The job also has its own time limit, `timeoutMs` in the queue. It must be longer
 
 **The trade-off.** A short lease notices death fast, and it also kills healthy workers that were only slow. A long lease is patient, and the user waits longer after a real death.
 
-<!-- RESULT: measured time from killing a worker process to the start of the second attempt -->
+**Measured.** In 10 trials, the second attempt started 5.5 s after the worker was killed (5.2 to 6.1). The lease is 6 s, counted from the last sign of life. That sign is up to one second old when the worker dies, so 5 to 6 s is what you should expect.
 
 **Rejected.** One timeout only, on the coordinator side. Then the worker would never stop by itself, and it would go on computing work that was already given away. The times can be set in code, but `serve.js` does not read them from the command line or the environment.
 
@@ -425,7 +425,7 @@ sequenceDiagram
 
 **One gap to know.** Just after a restart the new coordinator does not yet know which old requests still run in a shared model server. Until the old workers have registered, at most one lease, that server can get more work than its places. [SESSION_02.md](../SESSION_02.md) lists this.
 
-<!-- RESULT: time from killing the coordinator to the first restarted job, and what happened to each job -->
+**Measured.** The launcher started a new coordinator at once. The request was running again 0.43 s after the kill (0.41 to 0.51, 10 trials), and all 10 finished on their second attempt. This is much faster than after the death of a worker, because nobody has to wait for silence.
 
 **Rejected.** Letting the new coordinator adopt running attempts. It would need the lost text, which was never stored.
 
@@ -553,7 +553,7 @@ Ties go to the worker that was used longest ago.
 
 **Where speeds come from.** First the speeds the worker has observed, then the ones it stated, then the average of the others. Only things known before the run are used. A real answer length is never used.
 
-<!-- RESULT: comparison of the five strategies on the same workload with workers of different speed -->
+**Measured.** Four synthetic workers, 6 trials of 40 requests for each rule. With equal workers the five rules were the same for all practical purposes. With speeds 4, 2, 1 and 1 and load 0.4, `least_work` brought the first text 0.09 s [0.02, 0.16] sooner than `round_robin`, of 0.33 s. With 24 comparisons, one or two look clear by chance, and this one does not pass a strict correction. So call it a hint. At higher load nothing could be shown, because there is rarely a choice.
 
 ### Late binding
 
@@ -819,7 +819,7 @@ I would replicate the decisions with a consensus protocol such as Raft on at lea
 | [fleet/demos.mjs](../fleet/demos.mjs) | three failures, each with its expected outcome stated first |
 | [test/fleet-processes.test.mjs](../test/fleet-processes.test.mjs) | tests with real processes that are killed and frozen |
 
-<!-- RESULT: time the coordinator adds to one request compared with single-process mode -->
-<!-- RESULT: throughput and first-token time with one and with two worker processes on the same llama-server -->
+**Measured cost.** A worker process of its own adds 5.0 ms [4.9, 5.1] until the first text. All measurements: [research/FLEET.md](../research/FLEET.md).
+**Not measured.** One or two worker processes in front of a real model server. Nobody knows that result yet.
 
 **One last exercise.** For each arrow in the diagram of section 32, ask: what if the sender dies just before it, and just after it? If you can answer all of them from the code, you can defend the project.

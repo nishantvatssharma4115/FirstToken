@@ -1,7 +1,5 @@
 # Session 2, final report: independent worker processes
 
-**DRAFT, not finished.** The measurements were started on 2 January 2027 at 00:47 and their results are not in this text yet. Every place marked OPEN waits for them or for a check that was not done. Where the text says "measured" or speaks of the runs, it describes the plan, not a result.
-
 2 January 2027. Everything is local, nothing was pushed. Code: `fleet/`, contract: [docs/FLEET.md](docs/FLEET.md), measurements: [research/FLEET.md](research/FLEET.md).
 
 Words used for the state of a thing: **designed**, **implemented**, **tested** (an automatic test fails without it), **reviewed** (by somebody who did not write it), **measured**.
@@ -10,7 +8,13 @@ Words used for the state of a thing: **designed**, **implemented**, **tested** (
 
 FirstToken was one process. Now a coordinator can keep the queue while separate worker processes do the work. Each of them can be killed, frozen or cut off. The request then goes to another worker, or it fails with a clear reason if the person had already read part of the answer. Waiting requests are stored and survive a crash of the coordinator.
 
-OPEN (summary).
+Measured with synthetic workers:
+
+- A process of its own costs 5.0 ms [4.9, 5.1] per request until the first text.
+- A killed worker's request runs again after 5.5 s (middle of 10 trials, 5.2 to 6.1). That is almost all waiting for the lease to end.
+- After a crash of the coordinator, work goes on within 0.4 to 0.5 s, if it is started again at once.
+- Which worker gets a request hardly matters here. With equal workers there is no useful difference. With unequal workers and little load, `least_work` was 0.09 s [0.02, 0.16] sooner than taking turns, which is a hint and not a proof.
+- Which request goes first matters far more: after too much work, shortest first cut the mean wait from 1.21 to 0.66 s and raised the longest from 5.6 to 12.0 s.
 
 **What this is not.** All workers in the measurements are synthetic: real processes that wait instead of computing. Everything ran on one laptop with 8 GB. It says nothing about the speed of several computers or graphics chips, and it is not ready for production.
 
@@ -67,7 +71,7 @@ launcher: starts and stops all of these, and signals only its own children
 
 A request is handed over only when a place is free ("late binding"). So a worker never has a queue of its own, the order of the rule is kept, and a dead worker holds only what it was running. The price: with every place busy, there is nothing left to choose.
 
-OPEN (routing).
+Measured, 7,200 requests: with equal workers no useful difference between the five. With workers of speed 4, 2, 1 and 1 and load 0.4, `least_work` was 0.09 s [0.02, 0.16] sooner than `round_robin`, of 0.33 s. That was expected beforehand, but it does not survive a strict correction for 24 comparisons. At load 0.85 and with everybody at once, nothing could be shown. So `least_work` stays the default because it was never clearly worse, not because a large gain was shown. Waiting, longest wait, total time and fairness for every rule are in `research/results/fleet-routing.json`.
 
 ## 7. Recovery when a worker fails
 
@@ -108,21 +112,42 @@ Not promised: survival of a power cut. A write takes 0.04 ms. Forcing the drive 
 - The rules get fixed nominal speeds, never live ones. Otherwise the order would change whenever a worker dies.
 - Live comparisons of rules are refused in this mode, because they need a fixed machine.
 
-OPEN (interaction).
+The measurement agrees with the design: where there is a queue, the order of the requests decides, and the choice of the worker adds nothing that could be shown.
 
 ## 10. How it was measured
 
 Plan, expectations and program were written and committed before the runs ([fleet/PLAN.md](fleet/PLAN.md)). Every rule gets the same requests in the same order, and the program stops if their answers differ. The order of rules and setups changes from trial to trial. The unit is the trial, intervals are 95% Student t over paired differences. No run was removed. An independent reviewer checked the program first and found faults that would have spoiled two studies. They are listed in the plan. A first series of 2 minutes was thrown away for that reason.
 
-OPEN: power state and conditions of the runs.
+All runs were made on battery power on 2 January 2027, 00:47 to 01:39, with nothing heavy beside them. Writing and committing text files went on during the first minutes.
 
 ## 11. Results
 
-OPEN (results).
+| Question | Expected | Measured |
+|---|---|---|
+| Cost of a process of its own, first text | below 10 ms | 5.0 ms [4.9, 5.1], end of the answer 5.8 ms [5.4, 6.3], 6 pairs |
+| 200 requests at once on 8 places, one process against two | | same time within 1% |
+| 40 requests on 1, 2, 4 processes | almost 2 and 4 times | 1.97 and 3.69 times. One process with 4 places: 3.71 |
+| Requests per second through one coordinator | limit at a few hundred | 233, 445, 848, 998 with 1, 2, 4, 8 processes of 8 places |
+| Equal workers, five rules | no clear difference | none of practical size |
+| Unequal workers, load 0.4 | `least_work` clearly better | 0.09 s sooner, a hint only |
+| Queue empty again after 5 s of load 1.8 | about 8 s | 9.4 s. Shortest first 0.7 s sooner. With one of four workers lost 25.6 s |
+| First text, mean, in the same trials | fewer wait long with shortest first | 1.21 s, shortest first 0.66 s, one worker lost 2.54 s |
+| Longest wait, same trials | | 5.6 s, shortest first 12.0 s, one worker lost 8.4 s |
+
+**More processes do not compute more.** The synthetic workers only wait, and waiting can be done many times in parallel. One process with 4 places is as fast as 4 processes. All tables: [research/FLEET.md](research/FLEET.md).
 
 ## 12. Reliability
 
-OPEN (reliability).
+| What fails | Noticed after | The request runs again after |
+|---|---|---|
+| Worker killed | 5.43 s (5.13 to 5.95) | 5.54 s (5.17 to 6.08) |
+| Worker frozen | 5.35 s (5.13 to 5.80) | 5.45 s (5.32 to 5.95) |
+| Coordinator killed | 0.22 s (0.17 to 0.27), both workers back | 0.43 s (0.41 to 0.51) |
+
+Middle, lowest and highest of 10 trials. All 30 requests finished on the second attempt. The coordinator was started again at once; the launcher normally waits 0.5 s first. It was expected to take longer.
+
+In the overload study, 5 workers were killed under load. 3 had shown text, and those requests failed with `interrupted_after_output`. 2 had not, and another worker finished them. No other request was lost in any study.
+
 
 - Ten faults were planted in a copy of the code, one at a time. The tests noticed eight. One of the other two now has a test. The last one, "acknowledge before storing", is still not noticed by any test.
 - Every new repair was checked the same way: its test fails when the repair is taken out.
@@ -130,15 +155,15 @@ OPEN (reliability).
 
 ## 13. What it costs
 
-OPEN (cost).
+Per request 5.0 ms until the first text, with three stored writes before it and four in all (0.04 ms each). Near 1,000 requests per second, coordinator, client and workers together have no more room on this laptop. The real model finishes about one request per second here, so coordination is not its limit.
 
-Memory: one look while the measurements ran showed about 63 MB for the coordinator and 51 MB for each synthetic worker process.
+Memory: one look while the measurements ran: about 63 MB for the coordinator and 51 MB for each synthetic worker process.
 
 ## 14. Pages
 
 **Worker fleet** (`#/fleet`): every process with its state, its places, its running request and its last sign of life, the log of events, and why a request waits or why it got its worker. **Failure lab, worker processes** (`#/failures/fleet`): three guided experiments that state what should happen, then act, then compare, and nine controls. Everything shown comes from real events.
 
-Seen in a browser with real processes, light and dark, at six widths from 375 to 1280 pixels. All three experiments ended as expected. That found four faults which the tests had not: a table that showed one row three times, an experiment whose request was too short, a menu that overlapped, and workers in changing order. OPEN: using the pages with the keyboard alone was not checked.
+Seen in a browser with real processes, light and dark, at six widths from 375 to 1280 pixels. All three experiments ended as expected. That found four faults which the tests had not: a table that showed one row three times, an experiment whose request was too short, a menu that overlapped, and workers in changing order. Using the pages with the keyboard alone was not checked.
 
 ## 15. Limits
 
@@ -218,9 +243,9 @@ Answers to the first five are in [docs/INTERVIEW.md](docs/INTERVIEW.md), 26 to 3
 | Level | State | Evidence |
 |---|---|---|
 | 1. Separate processes | Reached with synthetic workers | Tests start, kill and freeze real processes. One worker process with a real model: never run with a real model, only against a synthetic model server |
-| 2. Intelligent routing | Reached: five strategies, visible reasons, measured | OPEN (level2). |
+| 2. Intelligent routing | Reached: five strategies, visible reasons, measured | 7,200 requests. The benefit shown is small, and only with unequal workers |
 | 3. Fault tolerance | Reached for the 25 named cases on one computer | Tests and three demonstrations |
 | 4. Observability and demonstration | Reached in the application. Prometheus and Grafana never connected | Pages seen in a browser, launcher, `/metrics`, event log |
-| 5. Engineering quality | Reached, with one known gap in the tests | 570 of 570 tests passed on 2 January, 00:47 (4 of the 6 steps of the complete check; the last complete one was before the second review, with 565 tests), two independent code reviews, CI extended but not yet run on GitHub because nothing was pushed |
+| 5. Engineering quality | Reached, with one known gap in the tests | 570 of 570 tests, 6 of 6 steps of the complete check, two independent code reviews, CI extended but not yet run on GitHub because nothing was pushed |
 
 Not reached, and not claimed: several computers, more speed from more hardware, production.
