@@ -9,6 +9,7 @@
 !sim
 !advisor
 !runtime
+!fleet
 !ml
 ml/*
 !ml/runtime.mjs
