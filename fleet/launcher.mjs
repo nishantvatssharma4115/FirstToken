@@ -176,6 +176,6 @@ async function main(argv) {
   }
   launcher = createLauncher({...common, workers: Number(get('workers', 3)), places: Number(get('places', 1)), speeds, db: get('db', null)});
   await launcher.start();
-  console.log(`\nWorker fleet: ${launcher.url}/app/#/fleet\nFailure lab:  ${launcher.url}/app/#/lab\nSynthetic workers, no model is running. Ctrl-C stops everything.`);
+  console.log(`\nWorker fleet: ${launcher.url}/app/#/fleet\nFailure lab:  ${launcher.url}/app/#/failures/fleet\nSynthetic workers, no model is running. Ctrl-C stops everything.`);
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main(process.argv.slice(2)).catch(e => { console.error(e.message); process.exit(1); });

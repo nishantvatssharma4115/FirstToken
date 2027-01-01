@@ -204,7 +204,8 @@ CommonJS for `.js`, modules for `.mjs`. No dependencies. Every clock, random sou
 | `fleet/worker.mjs` | command line: `--kind synthetic --id w1 --places 2 --speed 1 --fail 0 --models a,b`, `--kind llama --url http://127.0.0.1:PORT` |
 | `fleet/launcher.mjs` | starts coordinator and demo workers, kills only its own children, one command per demonstration |
 | `queue.js`, `scheduler/`, `serve.js`, `runtime/api-v1.js`, `runtime/metrics.js` | the extensions of section 1, routes, metrics |
-| `web/app/views/fleet.mjs`, `web/app/views/lab.mjs` | pages |
+| `web/app/views/fleet.mjs` (`#/fleet`), `web/app/views/failures.mjs` with `web/app/components/fleet-lab.mjs` (`#/failures/fleet`) | pages |
+| `fleet/coordinator.js` | puts store, registry, router and fleet together for `gateway.js`, and speaks to the launcher |
 
 `run(job, ctx)` of the fleet settles only when the place is really free by the rules above, like every worker here. Its error carries `{code, retryable, charged, lostWorker}`.
 

@@ -14,7 +14,7 @@ Local work only. No push without the user's permission. Nothing here is merged i
 | `fleet/store.js`, journal and restore in `queue.js` | yes | yes | never run | |
 | `fleet/fleet.js`, `agent.js`, `worker.mjs`, `coordinator.js` | yes | yes | never run | |
 | `fleet/launcher.mjs`, `fleet/demos.mjs` | yes | yes, never run | | |
-| Pages fleet and lab | yes | | | |
+| Pages: `#/fleet`, `#/failures/fleet` | yes | yes | never run, never seen | |
 | Metrics, experiments | yes | | | |
 | `docs/LEARN_DISTRIBUTED_SYSTEMS.md` | | | | |
 
@@ -36,7 +36,8 @@ Each file has one owner at a time. `queue.js` belongs to B, then to nobody but t
 - 22:42 Four builders at work, each with its own files: protocol/router/registry; store/queue/scheduler; fleet/agent/worker; pages.
 - 22:44 Launcher and three demonstrations written by the integrator. Only the syntax has been checked.
 
-- 23:01 Protocol, registry, router, store, queue, fleet, agent and worker written by three engineers and wired into `gateway.js`, `serve.js --fleet`, `runtime/api-v1.js`, `runtime/metrics.js`. About 150 KB of code and tests that have only passed `node --check`. Pages still in work.
+- 22:59 Protocol, registry, router, store, queue, fleet, agent and worker written by three engineers and wired into `gateway.js`, `serve.js --fleet`, `runtime/api-v1.js`, `runtime/metrics.js`. About 150 KB of code and tests that have only passed `node --check`. Pages still in work.
+- 23:05 Pages written. Independent review of the code by reading, and a draft of the learning chapter, started while the measurements go on.
 
 ## Next, for the integrator
 

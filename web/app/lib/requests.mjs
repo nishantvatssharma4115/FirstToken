@@ -3,6 +3,7 @@ import {ms, int, dec, tokens} from './format.mjs';
 
 export const isOver = j => ['done', 'failed', 'cancelled'].includes(j?.state);
 export const ordinal = n => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+export const jobName = id => { const m = /(\d+)$/.exec(id || ''); return m ? 'No. ' + Number(m[1]) : String(id); };
 const plural = (n, w) => `${int(n)} ${w}${n === 1 ? '' : 's'}`;
 
 /* ---------- problems ---------- */
@@ -19,6 +20,13 @@ const WORDS = {
   busy: 'This can only change when the queue is empty. Wait until every request has finished, or cancel the ones that are left.', compare_running: 'An experiment is using the model right now. Try again when it has finished.',
   too_many_workers: 'The model server cannot run that many at once. The rest would wait in a second queue inside it, where no rule applies.',
   shutting_down: 'The gateway is shutting down and takes no new requests.', gone: 'The queue was emptied, so this request no longer exists.',
+  interrupted_after_output: 'Its worker was lost after text had been shown. It is not started again, because a second answer could say something else.',
+  attempts_exhausted: 'Every attempt was lost or failed before any text was shown, and no attempt is left.', resubmit_required: 'The coordinator was started again and had not stored the text of this request. Send it again.',
+  store_unavailable: 'The coordinator could not write to its store, so it stopped rather than promise something it might forget.', unknown_model: 'No worker process offers this model.',
+  not_in_fleet_mode: 'This is not available while requests run in separate worker processes, because it needs a machine that does not change.', no_launcher: 'The worker processes were started by hand, so the page cannot start or stop them.',
+  unknown_worker: 'No worker process with this name can be reached. It may have ended.', no_answer: 'The launcher did not answer in time, so it is not known whether this was done.',
+  coordinator_stopped: 'The coordinator was stopped. The request is kept and goes on after the next start.', tenant_queue_full: 'This team has as many requests waiting as it may have.',
+  output_backlog: 'The worker could not pass on its text fast enough and gave up.',
 };
 export function errorText(code) {
   if (!code) return ''; if (Object.hasOwn(WORDS, code)) return WORDS[code];

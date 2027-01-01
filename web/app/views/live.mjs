@@ -4,6 +4,8 @@ import {ms, int} from '../lib/format.mjs';
 import {api} from '../lib/api.mjs';
 import {live, onState, onConn, serverNow, refresh} from '../lib/live.mjs';
 import {openInspector, jobName, stateText} from '../components/inspector.mjs';
+import {fleet, isFleet, onFleet} from '../lib/fleet-live.mjs';
+import {placesOf} from '../lib/fleet.mjs';
 
 const BURSTS = [['mixed', 'Mixed sizes', 'Two big requests, then eight small ones'], ['long-first', 'Big one first', 'One huge request, everybody else behind it'], ['tenants', 'Two teams', 'One team sends far more than the other'], ['deadlines', 'Deadlines', 'Some requests are due sooner than others']];
 const PRIORITY = ['urgent', 'normal', 'can wait'];
@@ -38,15 +40,16 @@ export default {mount(root, {arg}) {
   const recent = h('ol', {class: 'fig-list', 'aria-label': 'Recent requests in the order they arrived'}), recentBox = h('section', {class: 'wrap section', hidden: true}, h('div', {class: 'head'}, h('h2', {}, 'Recent requests'), h('p', {class: 'quiet'}, 'Each strip starts when the request arrived. Choose one to see its times and its output. The number is the time to its first word.')), h('div', {class: 'fig live-fig'}, recent),
     h('p', {class: 'fig-key'}, [['p-wait', 'waiting'], ['p-read', 'reading the prompt'], ['p-write', 'writing the answer']].map(([c, t]) => h('span', {class: 'key'}, h('i', {class: c}), t))));
   // Loaded separately: if the advisor files are missing, the queue itself must still work.
+  const fleetNote = h('p', {class: 'small quiet', hidden: true}, 'The requests run in separate worker processes, and each row above is one place in one of them. See ', h('a', {href: '#/fleet'}, 'Worker fleet'), '.');
   let advice = null; const adviceBox = h('div', {class: 'wrap live-advice'});
   import('../components/advice.mjs').then(m => { advice = m.advicePanel(id => policies.find(p => p.id === id)?.label || id); adviceBox.append(advice.el); if (live.state) advice.update(live.state); }).catch(e => console.warn('The advice panel is not available.', e.message));
   root.append(h('section', {class: 'wrap live-head'}, h('div', {}, h('h1', {}, 'Live queue'), tag), truth), h('div', {class: 'wrap'}, banner), board,
-    h('section', {class: 'wrap section live-controls'}, h('div', {class: 'stack'}, h('h3', {}, 'Send a request'), form), h('div', {class: 'stack'}, h('h3', {}, 'Send ten at once'), h('p', {class: 'small quiet'}, 'A burst empties the queue first and uses the rule you picked.'), burstNote, bursts), h('div', {class: 'stack'}, h('h3', {}, 'Choose the rule'), h('label', {class: 'field'}, h('span', {}, 'Rule'), sel), about, knobs, h('label', {class: 'live-check'}, late, h('span', {}, h('b', {}, 'Refuse requests that are already too late'), h('span', {class: 'small quiet'}, 'Only for requests with a deadline, such as the burst with deadlines. Their turn goes to somebody who can still be on time.'))), whyNot, ruleMsg, h('div', {class: 'row'}, useBtn, clearBtn))), recentBox, adviceBox);
+    h('section', {class: 'wrap section live-controls'}, h('div', {class: 'stack'}, h('h3', {}, 'Send a request'), form), h('div', {class: 'stack'}, h('h3', {}, 'Send ten at once'), h('p', {class: 'small quiet'}, 'A burst empties the queue first and uses the rule you picked.'), burstNote, bursts), h('div', {class: 'stack'}, h('h3', {}, 'Choose the rule'), fleetNote, h('label', {class: 'field'}, h('span', {}, 'Rule'), sel), about, knobs, h('label', {class: 'live-check'}, late, h('span', {}, h('b', {}, 'Refuse requests that are already too late'), h('span', {class: 'small quiet'}, 'Only for requests with a deadline, such as the burst with deadlines. Their turn goes to somebody who can still be on time.'))), whyNot, ruleMsg, h('div', {class: 'row'}, useBtn, clearBtn))), recentBox, adviceBox);
 
   // ---- actions ----
   async function act(fn, done, msg = ruleMsg) { if (sending) return; sending = true; setText(msg, ''); gate(); try { const r = await fn(); if (done) announce(done); return r; } catch (e) { setText(msg, e.message); } finally { sending = false; gate(); refresh(); } }
   function burst(scenario) { act(() => api.post('/v1/demo/burst', {scenario, dropLate: late.checked, ...(picked ? {policy: picked, params} : {})}), 'Ten requests joined the queue.').then(r => { if (r) board.scrollIntoView({block: 'nearest'}); }); }
-  function apply() { act(() => api.post('/v1/config', {policy: picked, params, workers: Number(nw.value), dropLate: late.checked}), 'The queue now uses the new rule.'); }
+  function apply() { act(() => api.post('/v1/config', {policy: picked, params, ...(isFleet() ? {} : {workers: Number(nw.value)}), dropLate: late.checked}), 'The queue now uses the new rule.'); }
   async function cancel(id) { try { await api.del('/v1/jobs/' + encodeURIComponent(id)); announce(jobName(id) + ' was cancelled.'); } catch (e) { announce(e.status === 409 ? jobName(id) + ' had already finished.' : e.message); } await refresh(); if (document.activeElement === document.body) (rows.querySelector('button') || waitHead).focus({preventScroll: true}); }
   function send(e) {
     e.preventDefault(); const body = {priority: Number(prio.value), tenant: team.value.trim() || 'default'}, n = Number(size.value);
@@ -60,7 +63,7 @@ export default {mount(root, {arg}) {
     const p = policies.find(q => q.id === id); if (!p) return; picked = id; sel.value = id;
     if (!keep) params = Object.fromEntries(Object.entries(p.params || {}).map(([k, d]) => [k, d.default]));
     clear(about).append(h('p', {}, p.summary), h('p', {class: 'quiet'}, 'Works well: ' + p.goodWhen), h('p', {class: 'quiet'}, 'Works badly: ' + p.badWhen));
-    clear(knobs).append(h('label', {class: 'field'}, h('span', {}, 'Workers'), nw), ...Object.entries(p.params || {}).map(([k, d]) => h('label', {class: 'field'}, h('span', {}, d.label || k), h('input', {type: 'number', min: String(d.min), max: String(d.max), step: String(d.step || 1), value: String(params[k] ?? d.default), onchange: e => { params[k] = Number(e.target.value); }}))));
+    clear(knobs).append(...(isFleet() ? [] : [h('label', {class: 'field'}, h('span', {}, 'Workers'), nw)]), ...Object.entries(p.params || {}).map(([k, d]) => h('label', {class: 'field'}, h('span', {}, d.label || k), h('input', {type: 'number', min: String(d.min), max: String(d.max), step: String(d.step || 1), value: String(params[k] ?? d.default), onchange: e => { params[k] = Number(e.target.value); }}))));
     gate();
   }
   function paintHint() { const real = live.state?.mock === false; setText(hint, kind === 'size' ? (real ? `The gateway fills a prompt of about this size with made up words, and the model answers it.${room ? ` Prompt and answer together must fit in ${int(room)} tokens.` : ''}` : 'A made up request of this size. 100 tokens are about 75 words.') : `About ${plural(Math.max(1, Math.ceil(text.value.length / 4)), 'token')}. ` + (real ? 'The local model will answer it.' : 'The synthetic worker uses only its length and answers with filler text.')); }
@@ -80,11 +83,11 @@ export default {mount(root, {arg}) {
   const refs = new WeakMap(), nameBtn = id => h('button', {type: 'button', class: 'lb-name', title: 'Show times and output', onclick: () => inspect(id)}, jobName(id)), goal = () => live.state?.summary?.goalMs || 1000;
   function makeRow(j) { const c = {place: h('span', {class: 'lb-place'}), size: h('span', {class: 'lb-size'}), wait: h('span', {class: 'lb-time'}), passed: h('span', {class: 'lb-passed'}), who: h('span', {class: 'lb-who'})}; const li = h('li', {class: 'lb-row'}, c.place, nameBtn(j.id), c.size, c.wait, c.passed, c.who, h('button', {type: 'button', class: 'btn lb-btn', 'aria-label': 'Cancel ' + jobName(j.id), onclick: () => cancel(j.id)}, 'Cancel')); refs.set(li, c); return li; }
   function fillRow(li, j, i) { const c = refs.get(li); c.job = j; setText(c.place, i + 1); setText(c.size, plural(j.inputTokens, 'token')); setText(c.passed, j.bypassed ? int(j.bypassed) + ' newer' : 'nobody'); setText(c.who, [j.tenant && j.tenant !== 'default' ? j.tenant : '', j.priority != null && j.priority !== 1 ? PRIORITY[j.priority] || 'priority ' + j.priority : ''].filter(Boolean).join(', ')); li.classList.toggle('is-next', i === 0); }
-  function makeLane(w) { const c = {what: h('span', {class: 'lb-what'}), size: h('span', {class: 'lb-size'}), time: h('span', {class: 'lb-time'}), slot: h('span', {}), btn: h('button', {type: 'button', class: 'btn lb-btn', onclick: () => c.job && cancel(c.job.id)}, 'Cancel')}; const li = h('li', {class: 'lb-lane'}, h('b', {}, workerName(w.id)), c.slot, c.what, c.size, c.time, c.btn); refs.set(li, c); return li; }
+  function makeLane(w) { const c = {what: h('span', {class: 'lb-what'}), size: h('span', {class: 'lb-size'}), time: h('span', {class: 'lb-time'}), slot: h('span', {}), btn: h('button', {type: 'button', class: 'btn lb-btn', onclick: () => c.job && cancel(c.job.id)}, 'Cancel')}; const li = h('li', {class: 'lb-lane'}, h('b', {}, w.name ?? workerName(w.id)), c.slot, c.what, c.size, c.time, c.btn); refs.set(li, c); return li; }
   function fillLane(li, w) {
     const c = refs.get(li), s = live.state, j = w.jobId ? s.running.find(q => q.id === w.jobId) || s.jobs.find(q => q.id === w.jobId) : null; li.dataset.state = j ? j.state : w.state;
     if (c.job?.id !== j?.id) { clear(c.slot); if (j) c.slot.append(nameBtn(j.id)); } c.job = j || null;
-    setText(c.what, w.state === 'open' ? 'resting after repeated failures' : w.state === 'stopping' ? 'stopping its last job' : j ? stateText(j) : 'free'); setText(c.size, j ? plural(j.inputTokens, 'token') : ''); c.btn.hidden = !j || w.state === 'stopping'; if (j) c.btn.setAttribute('aria-label', 'Cancel ' + jobName(j.id));
+    setText(c.what, w.note ? w.note : w.state === 'open' ? 'resting after repeated failures' : w.state === 'stopping' ? 'stopping its last job' : j ? stateText(j) : 'free'); setText(c.size, j ? plural(j.inputTokens, 'token') : ''); c.btn.hidden = !j || w.state === 'stopping'; if (j) c.btn.setAttribute('aria-label', 'Cancel ' + jobName(j.id));
   }
   function makeRecent(j) { const c = {job: j, w: h('i', {class: 'p-wait'}), r: h('i', {class: 'p-read'}), o: h('i', {class: 'p-write'}), num: h('span', {class: 'fig-num'}), size: h('small', {})}; const li = h('li', {class: 'fig-row'}, h('span', {class: 'fig-name'}, nameBtn(j.id), c.size), h('div', {class: 'fig-strip', 'aria-hidden': 'true'}, c.w, c.r, c.o), c.num); refs.set(li, c); return li; }
 
@@ -92,8 +95,8 @@ export default {mount(root, {arg}) {
   async function askWhy() { if (asking) return; asking = true; try { why = await api.get('/v1/explain'); } catch { why = null; } asking = false; render(); }
   function render() {
     const s = live.state; if (!s || hold) return;
-    const q = order(s), n = s.config.workers || 1, first = q[0], reason = first && why?.order?.find(o => o.id === first.id)?.reason;
-    const ws = Array.isArray(s.workers) ? s.workers : Array.from({length: n}, (_, i) => ({id: i, state: s.running[i] ? 'busy' : 'idle', jobId: s.running[i]?.id}));
+    const places = isFleet() ? placesOf(fleet.state) : null, q = order(s), n = places ? places.length : s.config.workers || 1, first = q[0], reason = first && why?.order?.find(o => o.id === first.id)?.reason;
+    const ws = places ?? (Array.isArray(s.workers) ? s.workers : Array.from({length: n}, (_, i) => ({id: i, state: s.running[i] ? 'busy' : 'idle', jobId: s.running[i]?.id})));
     setText(next, first ? jobName(first.id) : 'Nobody'); setText(because, !first ? (s.running.length ? 'Everyone who asked is already being served.' : 'The queue is empty.') : reason ? cap1(reason.replace(/^Goes next: /, '')) : `It is ${plural(first.inputTokens, 'token')} long.`);
     setText(rule, s.config.policyLabel || s.config.policy); setText(nWait, q.length); setText(nBusy, `${s.running.length} of ${n}`);
     reconcile(lanes, ws, w => w.id, makeLane, fillLane); reconcile(rows, q, j => j.id, makeRow, fillRow, {move: true}); nobody.hidden = q.length > 0; board.classList.toggle('is-empty', !q.length);
@@ -134,7 +137,7 @@ export default {mount(root, {arg}) {
     clear(sel).append(...policies.map(p => h('option', {value: p.id, disabled: p.live === false, title: p.liveReason || undefined}, p.label + (p.live === false ? ' (simulation only)' : ''))));
     const c = live.state?.config; if (c?.workers) nw.value = String(c.workers); late.checked = c?.dropLate === true; params = {...(c?.params || {})}; pick(c?.policy || policies[0]?.id, true); if (live.state) advice?.update(live.state);
   }
-  paintHint(); gate(); off.push(onConn(paintConn), onState(s => { render(); advice?.update(s); if (s.queued.length) askWhy(); else why = null; }));
+  paintHint(); gate(); off.push(onConn(paintConn), onState(s => { render(); advice?.update(s); if (s.queued.length) askWhy(); else why = null; }), onFleet(f => { if (f?.mode !== 'fleet') return; if (!fleetNote.hidden) return render(); fleetNote.hidden = false; if (picked) pick(picked, true); render(); }));
   const timer = setInterval(tick, 100); if (arg) inspect(arg);
   return () => { clearInterval(timer); off.forEach(f => f()); insp?.close(); };
 }};

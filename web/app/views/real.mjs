@@ -3,6 +3,7 @@ import {h, clear, setText, reconcile, announce, source} from '../lib/dom.mjs';
 import {ms, int} from '../lib/format.mjs';
 import {api} from '../lib/api.mjs';
 import {live, onState, onConn, serverNow, refresh} from '../lib/live.mjs';
+import {isFleet, refreshFleet} from '../lib/fleet-live.mjs';
 import {timeTicks, clock} from '../lib/charts.mjs';
 import {createAnswers, streamOrder} from '../lib/answers.mjs';
 import {MIXED_SET, wordCount} from '../lib/prompts.mjs';
@@ -89,7 +90,7 @@ export default {mount(root) {
   /* ---------- the rule ---------- */
   const queued = () => live.state ? live.state.queued.length + live.state.running.length : 0, defaults = id => Object.fromEntries(Object.entries(defs[id]?.params || {}).map(([k, d]) => [k, d.default])), nameOf = (id, p) => ruleName(defs[id]?.label || id, p, defs[id]?.params);
   async function loadPolicies() {
-    try { policies = (await api.get('/v1/policies')).policies || []; } catch { return; } if (!alive) return; defs = Object.fromEntries(policies.map(p => [p.id, p]));
+    try { policies = (await api.get('/v1/policies')).policies || []; } catch { return; } await refreshFleet(); if (!alive) return; defs = Object.fromEntries(policies.map(p => [p.id, p]));
     const options = () => policies.map(p => h('option', {value: p.id, disabled: p.live === false, title: p.liveReason || undefined}, p.label + (p.live === false ? ' (simulation only)' : '')));
     clear(sel).append(...options()); clear(nextRule).append(...options()); configKey = ''; followConfig(); suggest();
   }
@@ -98,10 +99,10 @@ export default {mount(root) {
     picked = c.policy; params = {...defaults(picked), ...c.params}; sel.value = picked; atOnce.value = String(c.workers); const p = defs[picked]; if (!p) return;
     clear(about).append(h('p', {}, p.summary), h('p', {class: 'quiet'}, 'Works badly: ' + p.badWhen));
     const had = knobs.contains(document.activeElement) ? document.activeElement.dataset.k : null;
-    clear(knobs).append(h('label', {class: 'field'}, h('span', {}, 'At the same time'), atOnce), ...Object.entries(p.params || {}).map(([k, d]) => h('label', {class: 'field'}, h('span', {}, (d.label || k).replace(/ \(.*/, '')), h('input', {type: 'number', dataset: {k}, min: String(d.min), max: String(d.max), step: String(d.step || 1), value: String(params[k]), onchange: e => { params[k] = Number(e.target.value); applyRule(); }}))));
+    clear(knobs).append(...(isFleet() ? [] : [h('label', {class: 'field'}, h('span', {}, 'At the same time'), atOnce)]), ...Object.entries(p.params || {}).map(([k, d]) => h('label', {class: 'field'}, h('span', {}, (d.label || k).replace(/ \(.*/, '')), h('input', {type: 'number', dataset: {k}, min: String(d.min), max: String(d.max), step: String(d.step || 1), value: String(params[k]), onchange: e => { params[k] = Number(e.target.value); applyRule(); }}))));
     if (had) knobs.querySelector(`[data-k="${had}"]`)?.focus(); paintFacts();
   }
-  const configure = (policy, p) => api.post('/v1/config', {policy, params: p, workers: Number(atOnce.value) || live.state?.config.workers || 1});
+  const configure = (policy, p) => api.post('/v1/config', {policy, params: p, ...(isFleet() ? {} : {workers: Number(atOnce.value) || live.state?.config.workers || 1})});
   async function applyRule() {
     if (applying) return; applying = true; setText(ruleMsg, ''); gate();
     try { await configure(picked, {...defaults(picked), ...params}); announce('The queue now uses ' + nameOf(picked, params) + '.'); } catch (e) { setText(ruleMsg, problem(e)); }

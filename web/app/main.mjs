@@ -1,8 +1,9 @@
 import {h, clear, $, announce} from './lib/dom.mjs';
 import {connect, onConn, onState, live} from './lib/live.mjs';
 import {shortModel} from './lib/requests.mjs';
+import './lib/fleet-live.mjs'; // begins to listen at once, so that the page Worker fleet knows what happened before it was opened
 
-const ROUTES = [['overview', 'Overview'], ['live', 'Live queue'], ['real', 'Real model'], ['lab', 'Policy lab'], ['experiments', 'Experiments'], ['measured', 'Measured'], ['models', 'Models'], ['failures', 'Failure lab']];
+const ROUTES = [['overview', 'Overview'], ['live', 'Live queue'], ['fleet', 'Worker fleet'], ['real', 'Real model'], ['lab', 'Policy lab'], ['experiments', 'Experiments'], ['measured', 'Measured'], ['models', 'Models'], ['failures', 'Failure lab']];
 const view = $('#view'), nav = $('#nav');
 let unmount = null, token = 0;
 for (const [id, label] of ROUTES) nav.append(h('a', {href: '#/' + id, dataset: {id}}, label));

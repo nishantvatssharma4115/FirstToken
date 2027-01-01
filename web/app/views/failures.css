@@ -8,3 +8,16 @@
 .fail-log { list-style: none; padding: 0; margin: 0; height: 340px; overflow-y: auto; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); font-size: var(--t-s); } .fail-log li { display: grid; grid-template-columns: 76px 1fr; gap: var(--s2); padding: 5px 0; border-bottom: 1px solid var(--rule); color: var(--ink-2); } .fail-log li.quiet { display: block; } .fail-log li.loud { color: var(--ink); font-weight: 600; } .fail-log li.bad { color: var(--now); font-weight: 700; }
 @media (max-width: 1100px) { .fail-row { grid-template-columns: minmax(0, 1fr); } .fail-row .btn { width: auto; justify-self: start; } }
 @media (max-width: 820px) { .fail { grid-template-columns: minmax(0, 1fr); } .fail-side { position: static; } .fail-counts { grid-template-columns: 1fr 1fr; } .fail-workers li { grid-template-columns: 80px 1fr; } .fail-workers li > :last-child { grid-column: 2; } }
+
+/* the part that breaks worker processes. Lists, marks and the log come from fleet.css and from above */
+.fl-banner { margin-block: var(--s4); } .fl-left { display: grid; gap: var(--s7); }
+.fl-exp { display: grid; gap: var(--s3); border-top: 2px solid var(--rule-strong); padding: var(--s3) 0 var(--s5); } .fl-expect { display: grid; gap: var(--s2); } .fl-status { min-height: 1.5em; font-weight: 600; } .fl-status:empty { display: none; }
+.fl-exp h4, .fl-control h4 { font-size: var(--t-m); font-weight: 700; } .fl-verdict { font-size: var(--t-l); font-weight: 700; } .fl-verdict[data-ok="false"] { color: var(--now); }
+.fl-judge, .fl-numbers { font-size: var(--t-s); } .fl-judge tbody th, .fl-numbers tbody th { font-size: var(--t-s); font-weight: 500; } .fl-judge [data-ok="true"] b { color: var(--good); } .fl-judge [data-ok="false"] b { color: var(--now); } .fl-judge [data-ok="null"] b { color: var(--ink-2); font-weight: 500; } .fl-judge td:last-child { white-space: nowrap; }
+.fl-control .stack { gap: var(--s2); justify-items: start; } .fl-control .seg button { min-height: 44px; padding-inline: var(--s3); font-size: var(--t-s); } .fl-got { margin-top: var(--s2); font-weight: 600; } .fl-got[data-ok="false"] { color: var(--now); }
+.fl-members li { grid-template-columns: 124px minmax(0, 1fr) auto; } .fl-member { display: inline-flex; align-items: center; gap: var(--s2); } .fl-members li[data-state="suspect"], .fl-members li[data-state="unhealthy"], .fl-members li[data-state="draining"] { border-left-color: var(--phase-wait); } .fl-members li[data-state="unreachable"] { border-left-color: var(--now); } .fl-members li[data-state="left"] { border-left-style: dashed; }
+@media (max-width: 760px) {
+  .fl-judge thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .fl-judge tr { display: grid; padding: var(--s2) 0; border-bottom: 1px solid var(--rule); } .fl-judge tbody th, .fl-judge td { display: block; border: 0; padding: 2px 0; } .fl-judge tbody th { font-weight: 700; } .fl-judge td::before { content: attr(data-label) ": "; color: var(--ink-2); }
+  .fl-members li { grid-template-columns: 110px minmax(0, 1fr); }
+}
+.fl-control .btn[aria-disabled="true"] { opacity: .45; cursor: not-allowed; } .fl-status:focus { outline-offset: 4px; }

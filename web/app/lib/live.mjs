@@ -1,7 +1,8 @@
 // One shared connection to the live queue. Events say that something changed; the snapshot says what is true now.
 // Reading the snapshot after a burst of events (at most once per 90 ms) means a missed event can never leave the page wrong.
 import {api} from './api.mjs';
-const EVENTS = ['arrival', 'dispatch', 'first_text', 'completion', 'cancellation', 'job_error', 'retry', 'worker', 'fault', 'config', 'reset'];
+const EVENTS = ['arrival', 'dispatch', 'first_text', 'completion', 'cancellation', 'job_error', 'retry', 'worker', 'fault', 'config', 'reset',
+  'assigned', 'attempt_lost', 'fleet_worker', 'stale', 'recovered', 'coordinator_paused']; // these six only with worker processes (docs/FLEET.md)
 export const live = {state: null, conn: 'connecting', receivedAt: 0};
 const stateFns = new Set(), eventFns = new Set(), connFns = new Set();
 let es, timer, busy = false, again = false;

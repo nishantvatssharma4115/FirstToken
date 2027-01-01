@@ -7,8 +7,9 @@ export function createAnswers({max = 3, onText, onEnd, open = id => new EventSou
   function start(id) {
     const a = of(id), es = open(id); live.set(id, es);
     es.addEventListener('text', e => { const d = JSON.parse(e.data); if (d.i < a.next) return; a.next = d.i + 1; a.text += d.text; a.failed = 0; onText?.(id, d.text, a); }); // a reopened stream starts from the beginning
-    es.addEventListener('end', e => { a.end = JSON.parse(e.data); stop(id); onEnd?.(id, a); });
-    es.addEventListener('error', () => { if (a.end) return; a.failed++; a.retryAt = Date.now() + Math.min(8000, 500 * 2 ** a.failed); stop(id); });
+    const later = () => { a.failed++; a.retryAt = Date.now() + Math.min(8000, 500 * 2 ** a.failed); stop(id); };
+    es.addEventListener('end', e => { const end = JSON.parse(e.data); if (end.state === 'open') return later(); a.end = end; stop(id); onEnd?.(id, a); }); // open: the coordinator stops, and the request goes on after its next start
+    es.addEventListener('error', () => { if (!a.end) later(); });
   }
   return {
     get: id => of(id), isOpen: id => live.has(id), get openCount() { return live.size; },
