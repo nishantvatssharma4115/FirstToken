@@ -734,8 +734,12 @@ Say this without being asked. It makes everything else more believable.
 
 **About the rules on the real model:**
 
-<!-- RESULT: what may be claimed about the rules on the real model, and what may not -->
-The comparison of the rules on the real model is described in `research/REAL_MODEL.md`.
+- On one laptop with a small model, at 1.3 times the demand it can serve, all three rules that prefer short prompts brought the first word sooner in the mean. Shortest first saved 2.6 s of 8.0 s, with a 95% interval from 1.1 to 4.0 s.
+- The same rule made the longest wait in a run 17 s longer on average. With a limit of three overtakes no such growth could be shown.
+- At 0.9 of what the machine can serve, the differences were too uncertain to decide. Say "undecided", not "no effect".
+- The calibrated simulator predicted the order of the rules, but not the times as exactly as demanded in advance.
+
+You may not say that the rules always help, or that the sizes hold for another machine. The whole study is in [research/REAL_MODEL.md](research/REAL_MODEL.md).
 
 **You cannot say:**
 
