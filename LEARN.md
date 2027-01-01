@@ -729,15 +729,15 @@ Say this without being asked. It makes everything else more believable.
 - The policies were compared on recorded arrivals of a real service, in a simulation with assumed speeds.
 - The live server really queues, cancels and times jobs, with a synthetic worker.
 - The same server has run a small real model on one laptop. There, reading and writing speed and the effect of batching were measured.
-- Unlimited shortest first helps many small requests and harms the large ones. A bypass limit protects them and gives back most of the gain.
+- Unlimited shortest first helps many small requests and harms the large ones. In the simulation, a bypass limit protects them and gives back most of the gain.
 - On this data, simple estimators did not beat a constant.
 
 **About the rules on the real model:**
 
 - On one laptop with a small model, at 1.3 times the demand it can serve, all three rules that prefer short prompts brought the first word sooner in the mean. Shortest first saved 2.6 s of 8.0 s, with a 95% interval from 1.1 to 4.0 s.
-- The same rule made the longest wait in a run 17 s longer on average. With a limit of three overtakes no such growth could be shown.
+- The same rule made the longest wait in a run 17 s longer on average. With a limit of three overtakes, the longest wait was 16 s shorter than that, and a small growth against arrival order is likely but not shown.
 - At 0.9 of what the machine can serve, the differences were too uncertain to decide. Say "undecided", not "no effect".
-- The calibrated simulator predicted the order of the rules, but not the times as exactly as demanded in advance.
+- The calibrated simulator predicted the direction of every clear difference, but not the times as exactly as demanded in advance.
 
 You may not say that the rules always help, or that the sizes hold for another machine. The whole study is in [research/REAL_MODEL.md](research/REAL_MODEL.md).
 

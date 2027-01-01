@@ -16,7 +16,7 @@ Answer this one honestly and in your own words. AI coding agents wrote most of t
 **4. The speeds are made up. Why should I believe the results?**
 In the original simulation they are assumed. Do not believe its absolute times. Believe the comparisons, within limits. Every rule gets the same requests on the same assumed machine, so a difference comes from the rule. The study also changes the machine model to see which conclusions survive. Some did not, and the report says which. I then measured a real model on my laptop, calibrated the simulator with those speeds, and planned a comparison on the real model.
 
-The result: under overload the real model confirmed the direction. Shortest first brought the first word 2.6 s sooner [1.1, 4.0], and the largest wait grew. The calibrated simulator had the order of the rules right in all 10 clear cases. But 4 of 14 average times were more than 15% off, and I had written down 15% as the limit before measuring. So I use the simulator to choose what to measure, not to promise times. The study is in [research/REAL_MODEL.md](../research/REAL_MODEL.md).
+The result: under overload the real model confirmed the direction. Shortest first brought the first word 2.6 s sooner [1.1, 4.0], and the largest wait grew. The calibrated simulator had the direction right in all 10 clear cases. But 4 of 14 average times were more than 15% off, and I had written down 15% as the limit before measuring. So I use the simulator to choose what to measure, not to promise times. The study is in [research/REAL_MODEL.md](../research/REAL_MODEL.md).
 
 **5. Why care about the first token and not the total time?**
 People watch the answer appear. Silence feels broken, and a slow stream does not. The time to the first token is the wait, the reading and one token. The scheduler can change only the wait, so it is the right number to judge a scheduler by. The project tracks completion time too, so a gain is not paid for there.
@@ -104,7 +104,7 @@ About real models, claim only what was measured: one small model on one laptop. 
 
 About the rules on the real model:
 
-- Compared four scheduling rules on 2,816 real model requests with a plan fixed in advance: under overload, shortest first cut the mean time to first token by 32% (95% interval 1.1 to 4.0 s of 8.0 s), at the price of a longer worst wait, which a limit of three overtakes avoided.
+- Compared four scheduling rules on 2,816 real model requests with a plan fixed in advance: under overload, shortest first cut the mean time to first token by 32% (95% interval 1.1 to 4.0 s of 8.0 s), at the price of a longer worst wait, most of which a limit of three overtakes avoided.
 
 Never give the 32% without "under overload" and "on one laptop". At normal load the result was undecided. The study is in [research/REAL_MODEL.md](../research/REAL_MODEL.md).
 

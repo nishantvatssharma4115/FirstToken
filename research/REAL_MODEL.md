@@ -7,8 +7,8 @@ The study is exploratory: one laptop, one model, one set of prompts.
 
 FirstToken puts a queue in front of a local language model and decides who is served next. We ran 2,816 real requests to a model with 1.5 billion parameters on a laptop with 8 GB of memory, under four levels of demand.
 When more was asked than the machine can do, all three rules that prefer short prompts brought the first word sooner than arrival order: shortest prompt first by 2.6 s of 8.0 s (interval −2.6 [−4.0, −1.1]), shortest first, credit for waiting by 2.4 s and shortest first, limit 3 by 1.8 s.
-The price is paid by a few: with shortest prompt first the longest wait in a run rose by 17.0 s on average. With the limit of 3 no such rise could be shown. At 0.9 of the capacity and below, no effect could be shown.
-A simulator calibrated on other prompts put the rules in the right order but missed the accuracy we had demanded in advance. The results hold for one machine, one model and prompts written for this study.
+The price is paid by a few: with shortest prompt first the longest wait in a run rose by 17.0 s on average. With the limit of 3 the longest wait was 16.1 s shorter than that, and a rise against arrival order could not be shown, though a small one is likely. At 0.9 of the capacity and below, no effect could be shown.
+A simulator calibrated on other prompts predicted the direction of every clear difference but missed the accuracy we had demanded in advance. The results hold for one machine, one model and prompts written for this study.
 
 ## 2. Problem statement
 
@@ -58,7 +58,7 @@ The gateway never sends more requests than the server has places. Otherwise a se
 ## 7. Why this model
 
 It is small enough for 8 GB of memory that is already in use, its licence is free, and it answers directly instead of thinking in hidden text first. Its attention is ordinary, so the cost of reading grows evenly with length.
-A model of twice the size would have pushed the machine into swapping, and the study would have measured the disk. A small model answers less well, which does not matter here: the study measures waiting, not quality.
+The machine was already using 1 to 6.6 GB of swap for other programs during the runs, and at least 15% of its memory stayed free. A model of twice the size would probably have been too much for it. A small model answers less well, which does not matter here: the study measures waiting, not quality.
 
 ## 8. Workload
 
@@ -111,7 +111,7 @@ Calibration on other prompts: reading 912 tokens per second, writing 69 alone, a
 
 8 trials of 32 requests, load really reached 1.35 (1.25 to 1.43) counted with the real answer lengths. Uneven trials: 1.
 
-| Rule | First text, mean s | Median s | 90th percentile s | Long prompts s | Short prompts s | Longest wait in a run, mean s | On time % | Finished |
+| Rule | First text, mean s | Median s (mean of the trials) | 90th percentile s (all requests) | Long prompts s | Short prompts s | Longest wait in a run, mean s | On time % | Finished |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | Arrival order | 8.0 | 8.0 | 13.7 | 8.4 | 7.5 | 15.1 | 69.5 | 256/256 |
 | Shortest prompt first | 5.4 | 2.5 | 14.7 | 9.1 | 1.7 | 32.1 | 83.6 | 256/256 |
@@ -130,7 +130,7 @@ Against arrival order, mean of the differences per trial with 95% interval, in s
 
 8 trials of 32 requests, load really reached 0.90 (0.87 to 0.95) counted with the real answer lengths. Uneven trials: 0.
 
-| Rule | First text, mean s | Median s | 90th percentile s | Long prompts s | Short prompts s | Longest wait in a run, mean s | On time % | Finished |
+| Rule | First text, mean s | Median s (mean of the trials) | 90th percentile s (all requests) | Long prompts s | Short prompts s | Longest wait in a run, mean s | On time % | Finished |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | Arrival order | 2.3 | 2.0 | 4.9 | 2.9 | 1.7 | 8.1 | 99.6 | 256/256 |
 | Shortest prompt first | 1.8 | 1.4 | 3.9 | 2.8 | 0.9 | 8.2 | 99.2 | 256/256 |
@@ -149,7 +149,7 @@ Against arrival order, mean of the differences per trial with 95% interval, in s
 
 4 trials of 32 requests. Uneven trials: 3.
 
-| Rule | First text, mean s | Median s | 90th percentile s | Long prompts s | Short prompts s | Longest wait in a run, mean s | On time % | Finished |
+| Rule | First text, mean s | Median s (mean of the trials) | 90th percentile s (all requests) | Long prompts s | Short prompts s | Longest wait in a run, mean s | On time % | Finished |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | Arrival order | 25.7 | 24.5 | 47.6 | 26.7 | 24.7 | 53.2 | 20.3 | 128/128 |
 | Shortest prompt first | 21.0 | 17.4 | 43.7 | 31.1 | 10.9 | 52.7 | 22.7 | 128/128 |
@@ -168,7 +168,7 @@ Against arrival order, mean of the differences per trial with 95% interval, in s
 
 4 trials of 32 requests, load really reached 0.52 (0.52 to 0.53) counted with the real answer lengths. Uneven trials: 0.
 
-| Rule | First text, mean s | Median s | 90th percentile s | Long prompts s | Short prompts s | Longest wait in a run, mean s | On time % | Finished |
+| Rule | First text, mean s | Median s (mean of the trials) | 90th percentile s (all requests) | Long prompts s | Short prompts s | Longest wait in a run, mean s | On time % | Finished |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | Arrival order | 1.2 | 1.1 | 3.1 | 2.0 | 0.4 | 4.5 | 100.0 | 128/128 |
 | Shortest prompt first | 1.1 | 1.0 | 2.6 | 2.0 | 0.3 | 5.3 | 100.0 | 128/128 |
@@ -179,11 +179,11 @@ Against arrival order, mean of the differences per trial with 95% interval, in s
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | Shortest prompt first | −0.0 [−0.2, 0.1] | −4 | −0.0 [−0.2, 0.1] | −0.1 [−0.2, 0.1] | +0.7 [−1.4, 2.9] | 21 / 9 / 98 | **undecided** | same |
 
-**Overload.** Every rule is better than arrival order in the mean, also without the uneven trials. Short prompts gain 5.8 s with shortest prompt first. Long prompts lose 0.7 s in the mean, but that interval includes zero. All trials point the same way, those on mains power and those on battery.
+**Overload.** Every rule is better than arrival order in the mean, also without the uneven trials. Short prompts gain 5.8 s with shortest prompt first. Long prompts lose 0.7 s in the mean, but that interval includes zero. All trials point the same way, those on mains power and those on battery. How much is saved differs a lot between trials. The draw of prompts is one reason, the power state may be another, and the two cannot be separated here.
 
 **Busy.** All three differences point towards sooner, and all three intervals include zero. That is undecided. It is not evidence that the rules do nothing.
 
-**Everybody at once.** Over all trials two rules look clearly sooner. But 3 of the 4 trials were uneven, and a rule added while the first trial was running, before any result had been looked at, says that such a conclusion must survive without them. It cannot, so it counts as undecided.
+**Everybody at once.** Over all trials two rules look clearly sooner. But 3 of the 4 trials were uneven, and a rule added while the first trial was running, before any result had been looked at, says that such a conclusion must survive without them. It cannot, so it counts as undecided. In these trials the limit of 3 made 86 requests later and only 32 sooner, and long prompts waited +2.4 [0.6, 4.1] s longer. So the limit is not free when everybody comes at once.
 
 **Light.** The queue is almost always empty, so there is nothing to reorder.
 
@@ -221,8 +221,8 @@ Three kinds of numbers: measured, a simulation **calibrated** on this machine wi
 
 Ranking of the rules, Kendall's tau between measured and simulated (1 is the same order, −1 the opposite): Overload 1.00 calibrated, 0.17 original; Busy 0.67 calibrated, 0.00 original; Everybody at once 0.67 calibrated, 0.67 original; Light 0.00 calibrated, 0.00 original.
 
-The criterion, written before measuring, was: every mean within 15%, and the same order of two rules wherever the measured difference between them is clear. **It is not met.** The order is right in 10 of 10 clear pairs (original simulation: 6). But 4 of 14 means are more than 15% off, the worst being busy in arrival order with −24%.
-All means err in the same direction: the simulation is too optimistic (bias −0.78 s). It was calibrated on battery power, and the machine was slower during the trials on mains. This is a likely cause, not a proven one. The simulator was not adjusted afterwards, because fitting it to these results would make the comparison worthless.
+The criterion, written before measuring, was: every mean within 15%, and the same order of two rules wherever the measured difference between them is clear. **It is not met.** The direction is right in 10 of 10 clear pairs (original simulation: 6). But 4 of 14 means are more than 15% off, the worst being busy in arrival order with −24%.
+All means err in the same direction: the simulation is too optimistic (bias −0.78 s). It was calibrated on battery power, and there it fits: the means are off by +2% (overload) and −5% (busy) in the trials on battery, against −19% and −29% on mains, where the machine was slower. This split was made after seeing the results, so it explains the miss and does not excuse it. Kendall's tau above is below 1 for two conditions, because rules that are close together swap places. The simulator was not adjusted afterwards, because fitting it to these results would make the comparison worthless.
 It may be used to choose which rules are worth measuring. It should not be used to promise a waiting time.
 
 ## 15. Fairness
@@ -246,7 +246,11 @@ Jain's index compares (time a request needs alone / time it took). 1 means that 
 | Light | Arrival order | 0.902 |  | 1.9× | 0 | 4.5 |
 | Light | Shortest prompt first | 0.902 | 0.000 [−0.017, 0.017] | 1.8× | 1 | 5.3 |
 
-Under overload, Jain's index rises with every rule, because the short requests, half of all, no longer wait behind long ones. That hides who pays. With shortest prompt first one request was overtaken 24 times, and the longest wait per run grew by +17.0 [9.5, 24.4] s. The credit for waiting softens this to +5.7 [3.6, 7.8] s. With the limit of 3 the change is +0.9 [−1.4, 3.1] s, which includes zero, and it still keeps 69% of the gain.
+Under overload, Jain's index rises with every rule, because the short requests, half of all, no longer wait behind long ones. That hides who pays. With shortest prompt first one request was overtaken 24 times, and the longest wait per run grew by +17.0 [9.5, 24.4] s. The credit for waiting softens this to +5.7 [3.6, 7.8] s. With the limit of 3 the change is +0.9 [−1.4, 3.1] s. That includes zero, but the longest wait rose in 6 of 8 trials, so a small rise is likely. What is clear is the comparison with the other two: the longest wait is −16.1 [−24.9, −7.3] s against shortest prompt first and −4.9 [−7.9, −1.9] s against shortest first, credit for waiting. The limit keeps 69% of the gain.
+
+The credit for waiting was chosen in the simulator so that the longest wait should rise by 25% at most. On the real machine it rose by 38%.
+
+"Longest wait" means the longest time to the first text in a run, reading included.
 
 ## 16. Uncertainty
 
@@ -261,7 +265,7 @@ Under overload, Jain's index rises with every rule, because the short requests, 
 ## 17. Failure analysis
 
 Real answers asked for and recorded one by one: **3,148**, finished 3,148, not finished 0. Set aside after an interruption: 48. Another 682 were asked by hardware tests, calibrations and warm-ups, which store summaries only.
-Every recorded answer arrived completely. That says nothing about failures of the system, because nothing was broken on purpose in this study. Three things went wrong around it:
+Every recorded request finished. 47% of the answers in the main study stopped at the token limit that we had set, so many of them end in the middle of a thought. This is the same for every rule and keeps the work fixed, but it is not how people use a model. It also says nothing about failures of the system, because nothing was broken on purpose in this study. Three things went wrong around it:
 
 - The first attempt at the main study stood still for almost a day without serving one request, because of a mistake in the script that starts it. Nothing had been measured yet. The script was repaired, and the study started from the beginning.
 - One calibration was thrown away because the computer had slept during it. Since then the scripts notice sleep.
@@ -269,11 +273,11 @@ Every recorded answer arrived completely. That says nothing about failures of th
 
 ## 18. Threats to validity
 
-- **The prompts were written for this project.** Their answer limits fit the expected answer, and short and long are clearly apart. Real traffic is messier.
+- **The prompts were written for this project.** Each has an answer limit, and almost half of the answers reached it. Short and long are clearly apart. Real traffic is messier.
 - **The client, the gateway and the model share one laptop.** macOS does its own work in between.
 - **Waves, not a steady state.** Every run starts from an empty queue.
 - **The same few trials.** A different draw could give other sizes of effect.
-- **The people who chose the rules also ran the study.** The protocol, the plans and the analysis were committed first, and a second reviewer looked for mistakes, but nobody outside repeated it.
+- **The people who chose the rules also ran the study.** The protocol and the plans were committed before the first run. Two things changed while the study was running, before we looked at any comparison: the rule about uneven trials was added just after the first run, and seven runs in, a code review led to corrections in the analysis (the load figure, the drift table, and how the conclusion and the simulator criterion are computed). Git shows the times. It cannot show that nobody had looked. Afterwards a second reviewer recomputed the tables from the raw records with separate code and found the same numbers.
 
 ## 19. Limitations
 
@@ -295,15 +299,15 @@ The raw records of every request are in `real/data/`, without any prompt or answ
 ## 21. Conclusions
 
 1. **Yes, under overload.** Shortest prompt first lowers the mean time to the first word by 2.6 s [1.1, 4.0], or 32%. At busy load the same question stays undecided.
-2. **A few requests pay with a much longer wait, and a limit repairs that.** If one rule has to be chosen for a small machine, we recommend shortest first, limit 3. It is not the fastest in the mean, but the only one of the three without a proven rise of the longest wait.
+2. **A few requests pay with a much longer wait, and a limit avoids most of that.** If one rule has to be chosen for a small machine, we would take shortest first, limit 3: it keeps 69% of the gain, and its longest wait is 16.1 s [7.3, 24.9] shorter than with shortest prompt first. This is a judgement made after seeing the results. No rule for choosing had been written down.
 3. **No difference could be shown when the machine is mostly idle.** Arrival order is fine there, and simpler.
 4. Whether the rule or the number of workers matters more is **open**, because the side study is not finished.
-5. **The calibrated simulator gets the order right and the times only roughly.** Its mean absolute error is 20% of the measured mean, against 84% for the original simulation with assumed speeds. On the validation prompts it had been 13%, so its accuracy did not carry over fully.
+5. **The calibrated simulator gets the direction of clear differences right and the times only roughly.** Its mean absolute error is 20% of the measured mean, against 84% for the original simulation with assumed speeds. On the validation prompts it had been 13%, so its accuracy did not carry over fully.
 
 ## 22. Future work
 
 - Finish the side study with one and four workers.
 - Repeat busy and burst with more trials and in one power state, because they are undecided, not answered.
-- **Predict the length of the answer.** From the words of the request, two requests can be put in the right order of work in 85% of the pairs, against 77% from prompt length alone. In the simulator this brings little under overload (4.91 s to 4.85 s, and 4.69 s with perfect knowledge), so it is not the most urgent step.
+- **Predict the length of the answer.** From the words of the request, two requests can be put in the right order of work in 85% of the pairs, against 73% from prompt length alone, which is what the rules use today. In the simulator this brings little under overload (4.91 s to 4.85 s, and 4.69 s with perfect knowledge), so it is not the most urgent step.
 - Measure with the prompt cache on and with conversations, where the order changes the cost of reading.
 - Repeat the study on a second machine.

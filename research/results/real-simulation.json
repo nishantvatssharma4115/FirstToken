@@ -395,6 +395,72 @@
    }
   }
  },
+ "meansByPower": [
+  {
+   "power": "mains",
+   "condition": "overload",
+   "requests": 384,
+   "measuredFirstMs": 8005,
+   "simulatedFirstMs": 6495,
+   "percent": -18.9
+  },
+  {
+   "power": "mains",
+   "condition": "busy",
+   "requests": 384,
+   "measuredFirstMs": 2309,
+   "simulatedFirstMs": 1639,
+   "percent": -29
+  },
+  {
+   "power": "mains",
+   "condition": "burst",
+   "requests": 320,
+   "measuredFirstMs": 23614,
+   "simulatedFirstMs": 20103,
+   "percent": -14.9
+  },
+  {
+   "power": "mains",
+   "condition": "light",
+   "requests": 128,
+   "measuredFirstMs": 1254,
+   "simulatedFirstMs": 981,
+   "percent": -21.8
+  },
+  {
+   "power": "battery",
+   "condition": "overload",
+   "requests": 640,
+   "measuredFirstMs": 5245,
+   "simulatedFirstMs": 5370,
+   "percent": 2.4
+  },
+  {
+   "power": "battery",
+   "condition": "busy",
+   "requests": 640,
+   "measuredFirstMs": 1804,
+   "simulatedFirstMs": 1707,
+   "percent": -5.4
+  },
+  {
+   "power": "battery",
+   "condition": "burst",
+   "requests": 192,
+   "measuredFirstMs": 21426,
+   "simulatedFirstMs": 20318,
+   "percent": -5.2
+  },
+  {
+   "power": "battery",
+   "condition": "light",
+   "requests": 128,
+   "measuredFirstMs": 1065,
+   "simulatedFirstMs": 1042,
+   "percent": -2.2
+  }
+ ],
  "note": "The simulator was given the measured answer lengths, because it has to know how long the machine is busy. The simulated rules did not see them.",
  "criterion": {
   "what": "Written before measuring: every mean within 15%, and the same ranking wherever the measured difference between two rules is clear",

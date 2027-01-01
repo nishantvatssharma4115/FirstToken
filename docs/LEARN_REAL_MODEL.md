@@ -484,9 +484,9 @@ This part reads the finished study in [research/REAL_MODEL.md](../research/REAL_
 
 **Step 2. Ask how sure that is.** The unit is the trial, and there were 8. The 95% interval is 1.14 to 4.01 s. Zero is not inside, so the conclusion is "sooner". But the real size may well be half of 2.58 s, or one and a half times as much. Say the interval, not only the 32%.
 
-**Step 3. Ask who pays.** The mean hides this. Look at the longest wait in each run: it grew by 17.0 s (9.5 to 24.4). One request was overtaken 24 times. With a limit of 3 overtakes, the longest wait changed by 0.9 s, with an interval from -1.4 to 3.1. Zero is inside, so no growth could be shown.
+**Step 3. Ask who pays.** The mean hides this. Look at the longest wait in each run: it grew by 17.0 s (9.5 to 24.4). One request was overtaken 24 times. With a limit of 3 overtakes, the longest wait changed by 0.9 s, with an interval from -1.4 to 3.1. Zero is inside, so a growth is not shown. It is not excluded either: the longest wait rose in 6 of the 8 trials. Now compare the two rules directly. With the limit, the longest wait is 16.1 s shorter than with shortest first (7.3 to 24.9). That is clear. A direct comparison often answers more than two comparisons with a third.
 
-**Step 4. Weigh it.** The limit still saves 1.77 s of the 2.58 s, which is 69%. You give up a third of the gain, and nobody is left behind. For a small machine that is a good bargain. This is a judgement, not a measurement.
+**Step 4. Weigh it.** The limit still saves 1.77 s of the 2.58 s, which is 69%. You give up a third of the gain and avoid most of the long waits. For a small machine that seems a good bargain. This is a judgement made after seeing the results, not a measurement.
 
 **Step 5. Look at what was not decided.**
 
@@ -498,21 +498,21 @@ This part reads the finished study in [research/REAL_MODEL.md](../research/REAL_
 
 The second row is the most instructive. The result looked good, and the rule against it had been written down before anybody saw it. Without that rule, it would have been tempting to report it.
 
-**Step 6. Ask whether something else explains it.** The charger was unplugged in the middle of the study. Does that spoil the comparison? Every trial runs all rules one after the other, and only one trial was split by the change. In the overload trials on mains, shortest first saved 3.2 to 6.0 s, on battery 0.4 to 2.6 s. The size depends on the state of the machine. The direction does not.
+**Step 6. Ask whether something else explains it.** The charger was unplugged in the middle of the study. Does that spoil the comparison? Every trial runs all rules one after the other, and only one trial was split by the change. In the overload trials on mains, shortest first saved 3.2 to 6.0 s, on battery 0.4 to 2.6 s. The direction is the same. The size differs, but be careful with the reason. The trials on mains also had other prompts and other arrival times. The simulator, whose speed never changes, shows a difference between these trials as well. So the power state may have contributed, and this study cannot say how much. Here the draw of the trial is a confounder (chapter 13).
 
 **Step 7. Test the simulator.** The promise before measuring: every mean within 15%, and the right order wherever the difference is clear.
 
-- Order: right in 10 of 10 clear pairs.
+- Direction: right in 10 of 10 clear pairs. Rules that lie close together sometimes swapped places.
 - Means: 10 of 14 within 15%. The worst was 24% too low.
 
-So the test is **failed**, although the order was perfect. The simulator can tell which rule to try. It cannot promise a time. On the validation prompts it had been closer, 13% mean error against 20% here. Only new data showed the difference, and that is why chapter 16 keeps them apart.
+So the test is **failed**, although every clear difference had the right direction. The simulator can tell which rule to try. It cannot promise a time. On the validation prompts it had been closer, 13% mean error against 20% here. Only new data showed the difference, and that is why chapter 16 keeps them apart.
 
 **What is still open.** Whether the rule or the number of workers matters more. The battery ran low and stopped that side study.
 
 **Three sentences that you can defend:**
 
 1. "On my laptop, when demand was 1.3 times what it could serve, shortest first brought the first word 2.6 s sooner on average, with an interval from 1.1 to 4.0 s."
-2. "The price was a much longer worst wait, and a limit of three overtakes avoided it."
+2. "The price was a much longer worst wait, and a limit of three overtakes avoided most of it."
 3. "At normal demand I could not decide it, and my simulator missed the accuracy that I had set beforehand."
 
 ## Answers

@@ -2,7 +2,7 @@
 
 2 January 2027. A real language model behind FirstToken, and an honest test of whether scheduling rules help.
 
-**In short.** With more demand than the laptop can serve, all three rules that prefer short prompts bring the first word sooner than arrival order. Shortest first saves 2.6 s of 8.0 s. A few people pay with a wait that is 17 s longer, and a limit of three overtakes avoids a provable rise. At lower demand the study could not decide. The simulator ranks the rules correctly but misses the accuracy that was demanded in advance. **One planned study is not finished:** the comparison of one worker with four was stopped by the battery guard.
+**In short.** With more demand than the laptop can serve, all three rules that prefer short prompts bring the first word sooner than arrival order. Shortest first saves 2.6 s of 8.0 s. A few people pay with a wait that is 17 s longer, and a limit of three overtakes avoids most of that and keeps 69% of the gain. At lower demand the study could not decide. The simulator gets the direction right but misses the accuracy that was demanded in advance. **One planned study is not finished:** the comparison of one worker with four was stopped by the battery guard.
 
 Each statement below is marked: **measured** (real model, stored record), **simulated**, **tested** (an automatic test that can fail), or **looked at** (by eye or by reading).
 
@@ -53,7 +53,7 @@ From tests that store only summaries, so the number follows from the program:
 | calibration in use | 74 | the 32 alone finished; for the rest no count was kept |
 | warm-ups of the experiments, thrown away | 20 | no count was kept |
 
-Not counted: requests sent by hand, listed in the file. "Cut at the answer limit" means that the answer reached the length that was asked for. The limits were chosen short on purpose.
+Not counted: requests sent by hand, listed in the file. "Cut at the answer limit" means that the answer reached the length that was asked for. The limits were set on purpose, to keep the work the same. So 47% of the answers in the main study end at their limit.
 
 ## 5. Hardware (**measured**)
 
@@ -121,9 +121,9 @@ The rule or the number of workers? **Not answered.** See point 13.
 | Light | Arrival order | 0.902 |  | 4.5 |  | 0 |
 | Light | Shortest prompt first | 0.902 | 0.000 [−0.017, 0.017] | 5.3 | +0.7 [−1.4, 2.9] | 1 |
 
-Jain's index compares how much each request was slowed down. 1 is perfectly even. It rises with every rule under overload, and the longest wait rises too with two of them. So "fairer" depends on the meaning. The limit of three is the only rule without a provable rise of the longest wait, and it keeps 69% of the gain.
+Jain's index compares how much each request was slowed down. 1 is perfectly even. It rises with every rule under overload, and the longest wait rises too with two of them. So "fairer" depends on the meaning. With the limit of three, the longest wait is 16.1 s [7.3, 24.9] shorter than with shortest first and 4.9 s [1.9, 7.9] shorter than with the credit. Against arrival order a small rise is likely (6 of 8 trials) but not shown. It keeps 69% of the gain. Preferring it is a judgement made after seeing the results.
 
-The charger was unplugged at about 23:04. 38 runs were on mains, 50 on battery. Every trial compares its rules within itself, and one trial contains both states. Under overload shortest first saved 3.2 to 6.0 s in the trials on mains and 0.4 to 2.6 s in those on battery. The direction is the same in all eight. The size is not.
+The charger was unplugged at about 23:04. 38 runs were on mains, 50 on battery. Every trial compares its rules within itself, and one trial contains both states. Under overload shortest first saved 3.2 to 6.0 s in the trials on mains and 0.4 to 2.6 s in those on battery. The direction is the same in all eight. The size is not, but the trials also differ in their prompts, so the power state cannot be named as the reason.
 
 ## 8. Simulation before and after calibration
 
@@ -151,7 +151,7 @@ The charger was unplugged at about 23:04. 38 runs were on mains, 50 on battery. 
 | light | fifo | −14.4% | −94.2% |
 | light | short | −11.2% | −94.0% |
 
-The criterion was written down before measuring: every mean within 15%, and the right order wherever the measured difference is clear. **It is not met.** The order is right in 10 of 10 clear pairs, but 4 of 14 means are more than 15% off. All errors point the same way: the simulator is too optimistic. It was not adjusted afterwards. Data: [real-simulation.json](research/results/real-simulation.json), [real-simulation-validation.json](research/results/real-simulation-validation.json).
+The criterion was written down before measuring: every mean within 15%, and the right order wherever the measured difference is clear. **It is not met.** The direction is right in 10 of 10 clear pairs, but 4 of 14 means are more than 15% off. All errors point the same way: the simulator is too optimistic. It was not adjusted afterwards. Looked at later: it had been calibrated on battery, and for the trials on battery its means are off by only +2% (overload) and −5% (busy), on mains by −19% and −29%. Data: [real-simulation.json](research/results/real-simulation.json), [real-simulation-validation.json](research/results/real-simulation-validation.json).
 
 ## 9. Defects
 
@@ -169,6 +169,7 @@ The criterion was written down before measuring: every mean within 15%, and the 
 | 10 | The runner kept the runs of an unfinished trial in memory, and two runners could have run at once | Fixed today, tested |
 | 11 | An unknown `FIRSTTOKEN_WORKER` started the mock without a word | Fixed today, tested |
 | 12 | The results page said "on mains power" for a study that was mostly on battery | Fixed today |
+| 13 | An independent reviewer recomputed every table from the raw records with separate code. **The numbers agree.** 8 sentences claimed more than the data shows, for example that the limit "avoids" the longer wait, and that every answer arrived completely | Corrected in the report and in 7 documents |
 
 Known and left: requests that arrive while the model still loads use up their retries quickly. If the model server returns with fewer places, nothing lowers the number of workers. If the gateway is killed with SIGKILL, the model server stays.
 

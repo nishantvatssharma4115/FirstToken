@@ -14,8 +14,9 @@ What this project does not do, has not checked, or cannot claim.
 
 - **The real study has few trials:** 8 under overload and at busy load, 4 in the other two conditions. Only the overload result is decided. Part of it ran on mains power, part on battery.
 - **The prompts were written for the study**, half short and half long. Real traffic is messier. Each run starts with an empty queue.
+- **Almost half of the answers in the study were cut at a token limit** that we had set, to keep the work the same for every rule.
 - **The prompt cache was off.** With it on, the order of the requests changes the cost of reading.
-- **The calibrated simulator predicts the order of the rules, not waiting times.** 4 of 14 means were more than 15% off, always too optimistic.
+- **The calibrated simulator predicts the direction of clear differences, not waiting times.** 4 of 14 means were more than 15% off, always too optimistic.
 - **Simulated latencies come from assumed speeds**, not from hardware measurements. They support comparisons between scheduling rules on identical workloads. They do not predict the latency of a real deployment.
 - **The Azure trace has no text**, only arrival times and token counts. No estimator here can learn from what a request says.
 - **The test split is not pristine.** Earlier work on this project looked at it before this session. New choices were made on training and validation rows or on synthetic workloads.

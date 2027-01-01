@@ -57,7 +57,7 @@ if (args.tune) {
     if (run.requests.some(r => r.state !== 'done')) { console.log(`${run.key} left out: not every request finished, so its answer lengths are unknown`); continue; }
     const p = plan.policies.find(x => x.name === run.policy), s = simulateRun(run.requests, p.policy, p.params, machine), o = simulateRun(run.requests, p.policy, p.params, original);
     const order = s.map((x, i) => [x.start, i]).sort((a, b) => a[0] - b[0]).map(([, i]) => i), rankOf = []; order.forEach((i, n) => { rankOf[i] = n + 1; });
-    run.requests.forEach((r, i) => pairs.push({condition: run.condition, trial: run.trial, policy: run.policy, category: category[r.id], long: isLong(r), sameOrder: r.order === null ? null : Math.abs(rankOf[i] - r.order + Math.min(...run.requests.map(x => x.order)) - 1) < 0.5,
+    run.requests.forEach((r, i) => pairs.push({power: run.power, condition: run.condition, trial: run.trial, policy: run.policy, category: category[r.id], long: isLong(r), sameOrder: r.order === null ? null : Math.abs(rankOf[i] - r.order + Math.min(...run.requests.map(x => x.order)) - 1) < 0.5,
       first: r.clientFirst, simFirst: s[i].ttft, originalFirst: o[i].ttft, wait: r.wait, simWait: s[i].wait, end: r.clientEnd, simEnd: s[i].total}));
   }
   const errors = (list, a = 'first', b = 'simFirst') => { const d = list.map(x => x[b] - x[a]); return {n: d.length, meanAbsoluteMs: round(mean(d.map(Math.abs)), 0), rmseMs: round(Math.sqrt(mean(d.map(x => x * x))), 0), biasMs: round(mean(d), 0), measuredMeanMs: round(mean(list.map(x => x[a])), 0), percent: round(100 * mean(d.map(Math.abs)) / mean(list.map(x => x[a])), 1)}; };
@@ -68,6 +68,7 @@ if (args.tune) {
   });
   const report = {kind: 'real model', what: 'Simulated against measured time to the first text', workload: plan.workload, calibratedOn: 'calibration', workers: plan.workers, conditions,
     errors: {...errors(pairs), wait: errors(pairs, 'wait', 'simWait'), finished: errors(pairs, 'end', 'simEnd'), original: errors(pairs, 'first', 'originalFirst'), sameOrderShare: round(mean(pairs.filter(x => x.sameOrder !== null).map(x => +x.sameOrder)), 3), byCondition: group('condition'), byPolicy: group('policy'), byCategory: group('category')},
+    meansByPower: [...new Set(pairs.map(x => x.power))].flatMap(power => conditions.map(c => { const g = pairs.filter(x => x.power === power && x.condition === c.id), a = mean(g.map(x => x.first)), b = mean(g.map(x => x.simFirst)); return g.length ? {power, condition: c.id, requests: g.length, measuredFirstMs: round(a, 0), simulatedFirstMs: round(b, 0), percent: round(100 * (b / a - 1), 1)} : null; })).filter(Boolean),
     note: 'The simulator was given the measured answer lengths, because it has to know how long the machine is busy. The simulated rules did not see them.'};
   // The criterion of the protocol: the same ranking wherever the measured difference is clear, and every mean within 15%.
   const cells = conditions.flatMap(c => Object.entries(c.policies).map(([name, p]) => ({condition: c.id, policy: name, percent: round(100 * (p.simulatedFirstMs / p.measuredFirstMs - 1), 1), original: round(100 * (p.originalSimulationFirstMs / p.measuredFirstMs - 1), 1)})));

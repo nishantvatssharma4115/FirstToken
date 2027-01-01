@@ -24,7 +24,7 @@ export function buildRealReport() {
 
 ${c.trials} trials of ${c.requestsPerRun} requests${c.loadReached ? `, load really reached ${n(c.loadReached.mean, 2)} (${n(c.loadReached.lowest, 2)} to ${n(c.loadReached.highest, 2)}) counted with the real answer lengths` : ''}. Uneven trials: ${unevenIn(c)}.
 
-${table(['Rule', 'First text, mean s', 'Median s', '90th percentile s', 'Long prompts s', 'Short prompts s', 'Longest wait in a run, mean s', 'On time %', 'Finished'], names(c).map(k => { const p = c.policies[k]; return [p.label, s(p.firstMeanMs), s(p.firstMedianMs), s(p.firstP90Ms), s(p.longFirstMeanMs), s(p.shortFirstMeanMs), s(p.worstMs), n(100 * p.onTimeRate), `${p.done}/${p.requests}`]; }))}
+${table(['Rule', 'First text, mean s', 'Median s (mean of the trials)', '90th percentile s (all requests)', 'Long prompts s', 'Short prompts s', 'Longest wait in a run, mean s', 'On time %', 'Finished'], names(c).map(k => { const p = c.policies[k]; return [p.label, s(p.firstMeanMs), s(p.firstMedianMs), s(p.firstP90Ms), s(p.longFirstMeanMs), s(p.shortFirstMeanMs), s(p.worstMs), n(100 * p.onTimeRate), `${p.done}/${p.requests}`]; }))}
 
 Against arrival order, mean of the differences per trial with 95% interval, in seconds:
 
@@ -84,7 +84,7 @@ ${table(['Item', 'Value'], [['Chip, memory', `${env.chip}, ${env.cores} processo
 ## 7. Why this model
 
 It is small enough for 8 GB of memory that is already in use, its licence is free, and it answers directly instead of thinking in hidden text first. Its attention is ordinary, so the cost of reading grows evenly with length.
-A model of twice the size would have pushed the machine into swapping, and the study would have measured the disk. A small model answers less well, which does not matter here: the study measures waiting, not quality.
+The machine was already using 1 to 6.6 GB of swap for other programs during the runs, and at least 15% of its memory stayed free. A model of twice the size would probably have been too much for it. A small model answers less well, which does not matter here: the study measures waiting, not quality.
 
 ## 8. Workload
 
@@ -162,11 +162,11 @@ ${say.failures}
 
 ## 18. Threats to validity
 
-- **The prompts were written for this project.** Their answer limits fit the expected answer, and short and long are clearly apart. Real traffic is messier.
+- **The prompts were written for this project.** Each has an answer limit, and almost half of the answers reached it. Short and long are clearly apart. Real traffic is messier.
 - **The client, the gateway and the model share one laptop.** macOS does its own work in between.
 - **Waves, not a steady state.** Every run starts from an empty queue.
 - **The same few trials.** A different draw could give other sizes of effect.
-- **The people who chose the rules also ran the study.** The protocol, the plans and the analysis were committed first, and a second reviewer looked for mistakes, but nobody outside repeated it.
+- **The people who chose the rules also ran the study.** The protocol and the plans were committed before the first run. Two things changed while the study was running, before we looked at any comparison: the rule about uneven trials was added just after the first run, and seven runs in, a code review led to corrections in the analysis (the load figure, the drift table, and how the conclusion and the simulator criterion are computed). Git shows the times. It cannot show that nobody had looked. Afterwards a second reviewer recomputed the tables from the raw records with separate code and found the same numbers.
 
 ## 19. Limitations
 

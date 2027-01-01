@@ -55,7 +55,7 @@ export function analyse(plan, runs, {alone, shared = 1, calibratedOn = null, cat
       const all = trials.flatMap(t => at(t, n).requests), avg = k => mean(m[n].map(x => x[k])), firsts = all.map(r => r.clientFirst).filter(Number.isFinite);
       return [n, {label: plan.policies.find(p => p.name === n).label, requests: all.length, done: all.filter(r => r.state === 'done').length, refused: all.filter(r => r.state !== 'done').length,
         firstMeanMs: avg('firstMeanMs'), firstMedianMs: avg('firstMedianMs'), firstP90Ms: quantile(firsts, 0.9), worstMs: avg('worstMs'), onTimeRate: avg('onTimeRate'), longFirstMeanMs: avg('longFirstMeanMs'), shortFirstMeanMs: avg('shortFirstMeanMs'),
-        totalMeanMs: avg('totalMeanMs'), maxPassed: Math.max(...m[n].map(x => x.maxPassed)), jain: avg('jain'), slowdownMean: avg('slowdownMean'), answerTokens: avg('answerTokens'), tookMs: avg('tookMs'), perTrialFirstMeanMs: m[n].map(x => round(x.firstMeanMs, 0))}];
+        totalMeanMs: avg('totalMeanMs'), maxPassed: Math.max(...m[n].map(x => x.maxPassed)), jain: avg('jain'), slowdownMean: avg('slowdownMean'), answerTokens: avg('answerTokens'), tookMs: avg('tookMs'), perTrialFirstMeanMs: m[n].map(x => round(x.firstMeanMs, 0)), perTrialWorstMs: m[n].map(x => round(x.worstMs, 0))}];
     }));
     const versusFifo = Object.fromEntries(names.filter(n => n !== 'fifo').map(n => {
       const v = Object.fromEntries(COMPARED.map(k => { const i = pairedInterval(trials.map((_, j) => m[n][j][k] === null || m.fifo[j][k] === null ? NaN : m[n][j][k] - m.fifo[j][k])); return [k, {...i, percent: 100 * i.difference / mean(m.fifo.map(x => x[k]))}]; }));
