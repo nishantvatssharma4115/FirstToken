@@ -71,3 +71,6 @@ After the side studies have ended (these files are loaded by the running experim
 
 Session 2 (independent worker processes) is built in a separate Git worktree, `../FirstToken-session2`, branch `session-2`, from `fd01a9f`. Nothing of it is merged here before the
 measurements have ended and a Session 1 baseline has passed `node ops/verify.mjs`. No push without the user's permission. Its state: `SESSION_02.md` in that folder.
+
+**Power during the main study.** Started 1 Jan 22:10 when the charger was connected. macOS reports battery power from about 23:04 on (70%, Low Power Mode off). The study was not stopped: it stops by itself only below 20% or if Low Power Mode changes.
+The analysis must compare the trials before and after this moment, and name the trial in which it happened.
