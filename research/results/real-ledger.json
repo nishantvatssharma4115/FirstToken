@@ -153,5 +153,5 @@
   "derivedAttempted": 682,
   "answerTokensRecorded": 570702
  },
- "notCounted": "A few requests sent by hand: the first probe of the model server and the trials in the browser."
+ "notCounted": "Requests sent by hand: the first probe of the model server, 17 requests to measure how long a cancelled request goes on (15 of them cancelled on purpose), and the trials in the browser (16 on 2 January, 1 cancelled on purpose). Until 2 January the runner kept the runs of an unfinished trial in memory, so a crash would have lost them uncounted. No crash is known."
 }

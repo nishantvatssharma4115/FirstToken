@@ -26,6 +26,6 @@ const derived = [hardware('real-hardware-low-power'), hardware('real-hardware'),
 const sum = (a, k) => a.reduce((s, x) => s + (x[k] ?? 0), 0), used = recorded.filter(r => r.usedInResults), aside = recorded.filter(r => !r.usedInResults);
 const out = {kind: 'real model', what: 'Number of answers asked of the real model', recorded, derived, totals: {recordedAttempted: sum(recorded, 'attempted'), recordedDone: sum(recorded, 'done'), recordedNotDone: sum(recorded, 'attempted') - sum(recorded, 'done'),
   inResults: sum(used, 'attempted'), setAsideAfterInterruption: sum(aside, 'attempted'), derivedAttempted: sum(derived, 'attempted'), answerTokensRecorded: sum(recorded, 'answerTokens')},
-  notCounted: 'A few requests sent by hand: the first probe of the model server and the trials in the browser.'};
+  notCounted: 'Requests sent by hand: the first probe of the model server, 17 requests to measure how long a cancelled request goes on (15 of them cancelled on purpose), and the trials in the browser (16 on 2 January, 1 cancelled on purpose). Until 2 January the runner kept the runs of an unfinished trial in memory, so a crash would have lost them uncounted. No crash is known.'};
 console.table(recorded.map(({file, ...r}) => ({file: file.slice(10), ...r}))); console.table(derived.map(({how, ...r}) => r)); console.log(out.totals);
 if (process.argv.includes('--save')) save('real-ledger', out);

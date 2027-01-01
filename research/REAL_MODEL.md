@@ -53,7 +53,7 @@ The gateway never sends more requests than the server has places. Otherwise a se
 | Model | Qwen2.5-1.5B-Instruct, Q4_K_M, 1.12 GB, licence apache-2.0 |
 | File fingerprint (SHA-256) | `6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e` |
 | Setting | 4 workers, 4 places of 4,096 tokens, temperature 0, fixed seed, prompt cache off |
-| Power | mains, Low Power Mode off |
+| Power | mains and battery, Low Power Mode off |
 
 ## 7. Why this model
 
@@ -111,7 +111,7 @@ Calibration on other prompts: reading 912 tokens per second, writing 69 alone, a
 
 8 trials of 32 requests, load really reached 1.35 (1.25 to 1.43) counted with the real answer lengths. Uneven trials: 1.
 
-| Rule | First text, mean s | Median s | 90th percentile s | Long prompts s | Short prompts s | Longest wait s | On time % | Finished |
+| Rule | First text, mean s | Median s | 90th percentile s | Long prompts s | Short prompts s | Longest wait in a run, mean s | On time % | Finished |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | Arrival order | 8.0 | 8.0 | 13.7 | 8.4 | 7.5 | 15.1 | 69.5 | 256/256 |
 | Shortest prompt first | 5.4 | 2.5 | 14.7 | 9.1 | 1.7 | 32.1 | 83.6 | 256/256 |
@@ -130,7 +130,7 @@ Against arrival order, mean of the differences per trial with 95% interval, in s
 
 8 trials of 32 requests, load really reached 0.90 (0.87 to 0.95) counted with the real answer lengths. Uneven trials: 0.
 
-| Rule | First text, mean s | Median s | 90th percentile s | Long prompts s | Short prompts s | Longest wait s | On time % | Finished |
+| Rule | First text, mean s | Median s | 90th percentile s | Long prompts s | Short prompts s | Longest wait in a run, mean s | On time % | Finished |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | Arrival order | 2.3 | 2.0 | 4.9 | 2.9 | 1.7 | 8.1 | 99.6 | 256/256 |
 | Shortest prompt first | 1.8 | 1.4 | 3.9 | 2.8 | 0.9 | 8.2 | 99.2 | 256/256 |
@@ -149,7 +149,7 @@ Against arrival order, mean of the differences per trial with 95% interval, in s
 
 4 trials of 32 requests. Uneven trials: 3.
 
-| Rule | First text, mean s | Median s | 90th percentile s | Long prompts s | Short prompts s | Longest wait s | On time % | Finished |
+| Rule | First text, mean s | Median s | 90th percentile s | Long prompts s | Short prompts s | Longest wait in a run, mean s | On time % | Finished |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | Arrival order | 25.7 | 24.5 | 47.6 | 26.7 | 24.7 | 53.2 | 20.3 | 128/128 |
 | Shortest prompt first | 21.0 | 17.4 | 43.7 | 31.1 | 10.9 | 52.7 | 22.7 | 128/128 |
@@ -168,7 +168,7 @@ Against arrival order, mean of the differences per trial with 95% interval, in s
 
 4 trials of 32 requests, load really reached 0.52 (0.52 to 0.53) counted with the real answer lengths. Uneven trials: 0.
 
-| Rule | First text, mean s | Median s | 90th percentile s | Long prompts s | Short prompts s | Longest wait s | On time % | Finished |
+| Rule | First text, mean s | Median s | 90th percentile s | Long prompts s | Short prompts s | Longest wait in a run, mean s | On time % | Finished |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | Arrival order | 1.2 | 1.1 | 3.1 | 2.0 | 0.4 | 4.5 | 100.0 | 128/128 |
 | Shortest prompt first | 1.1 | 1.0 | 2.6 | 2.0 | 0.3 | 5.3 | 100.0 | 128/128 |
@@ -229,7 +229,7 @@ It may be used to choose which rules are worth measuring. It should not be used 
 
 Jain's index compares (time a request needs alone / time it took). 1 means that everybody was slowed down equally. It can rise although somebody waits longer, so the longest wait stands next to it.
 
-| Condition | Rule | Jain's index | Difference [95%] | Mean slowdown | Overtaken at most | Longest wait s |
+| Condition | Rule | Jain's index | Difference [95%] | Mean slowdown | Overtaken at most | Longest wait in a run, mean s |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Overload | Arrival order | 0.680 |  | 11.0× | 0 | 15.1 |
 | Overload | Shortest prompt first | 0.770 | +0.090 [0.034, 0.147] | 4.2× | 24 | 32.1 |

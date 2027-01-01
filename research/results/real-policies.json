@@ -8,7 +8,7 @@
   "memoryGB": 8,
   "macos": "27.3.1",
   "node": "v22.18.0",
-  "power": "mains",
+  "power": "mains and battery",
   "lowPowerMode": false,
   "runtime": "llama.cpp",
   "runtimeVersion": "0.7.0 (build 11669, commit 620d2225c)",
@@ -42,6 +42,10 @@
    "--no-ui",
    "--log-disable"
   ]
+ },
+ "runsByPower": {
+  "mains": 38,
+  "battery": 50
  },
  "workload": {
   "name": "evaluation",
