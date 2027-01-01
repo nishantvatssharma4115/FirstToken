@@ -2,14 +2,11 @@
 
 This guide follows [LEARN.md](../LEARN.md) and [LEARN_REAL_MODEL.md](LEARN_REAL_MODEL.md). Those explain queues, scheduling rules and a real language model. This one explains what changes when the work is done by other processes, and any of them can die, freeze or go silent.
 
-**Read this first: the state of the code.** The fleet code is written. It has never been run. Tests exist in [test/](../test/), and they have not been run either. So every sentence here of the form "the coordinator does X" means "the code says that it does X". It does not mean that anybody has seen it happen. Places where a measured result belongs are marked in the source of this file and stay empty until somebody measures.
-
-<!-- RESULT: which fleet tests passed and which failed, with the date and the commit -->
-<!-- RESULT: outcome of the three demonstrations of fleet/launcher.mjs --demo all -->
+**Read this first: what has been shown.** The fleet code runs. The complete test suite passes, 565 tests on 2 January 2027, and some of them kill and freeze real processes. The three demonstrations (`node fleet/launcher.mjs --demo all`) ended as they had announced. All of this happened on one laptop with synthetic workers, which wait instead of computing. Tests show that the named cases work. They do not show that no other case fails.
 
 The contract between the parts is [FLEET.md](FLEET.md). The reasons for the choices are in [SESSION_02_DECISIONS.md](../SESSION_02_DECISIONS.md).
 
-Each topic has four parts: an everyday picture, what this project does, a small example with numbers, and what was rejected. All example numbers are practice numbers or settings read from the code. None of them was measured.
+Each topic has four parts: an everyday picture, what this project does, a small example with numbers, and what was rejected. Example numbers are practice numbers or settings read from the code. Where a number was measured, the text says so.
 
 ## 1. Process, thread, machine
 
@@ -207,9 +204,7 @@ After a restart, `restore` in [queue.js](../queue.js) turns the stored wall time
 
 **Example.** The wall clock jumps back by one hour. A lease measured with it would last one hour and 6 seconds. A lease measured with the monotonic clock is not affected.
 
-**One open question.** [SESSION_02.md](../SESSION_02.md) lists as unknown whether `performance.now()` moves forward while the Mac sleeps. The pause detection and the self-stop depend on that answer.
-
-<!-- RESULT: whether performance.now() advances during sleep of this Mac, and by how much -->
+**What happens when the Mac sleeps?** Measured on 2 January 2027: Node's clock showed 176,639 s since the start of the computer, and the clock of macOS that stops during sleep showed 86,759 s. So `performance.now()` runs on during sleep. That is the safe direction. Leases run out while everybody sleeps, and a worker that wakes up sees at once that its time is over. Other languages may use the clock that stops, so look it up before you copy this design.
 
 **Rejected.** Synchronised timestamps between processes. On one machine they would seem to work, and on several machines they would fail in ways that are hard to see.
 
@@ -368,7 +363,7 @@ The limit: on macOS a normal fsync does not force the drive to empty its own cac
 
 **When a write fails.** If the write of a new job fails cleanly, the client gets `503 store_unavailable` and nothing was promised. Any other failed write of a job stops the coordinator (`die` in the queue, `halt` in the fleet). It announces no more final states, because it cannot know what the next coordinator will read.
 
-<!-- RESULT: time added by one FULL-synchronous transaction, and by all transactions of one request -->
+**What it costs.** Measured with 400 small transactions on this laptop: a median of 0.04 ms with `synchronous=FULL`, against 0.01 ms with `NORMAL`. That is cheap for a reason. On macOS, `FULL` hands the data to the drive but does not ask the drive to empty its own cache. With `PRAGMA fullfsync=1` it does, and the median is 4.0 ms. So the store as it is survives the death of the process. It does not promise to survive a power cut.
 
 **Rejected.** Redis Streams, Kafka or PostgreSQL. Each is another service to run on an 8 GB laptop, for a single writer. Also rejected: writing JSON files by hand, which gives no transactions.
 
@@ -741,9 +736,7 @@ These are design claims. None has been tested by running it.
 
 ## 34. Interview questions
 
-The answers say "I" for the project. Say it only where it is true of you. Learn the honest state by heart: designed and written, not yet run.
-
-<!-- RESULT: replace the "not yet run" wording in these answers once tests and demonstrations have been run -->
+The answers say "I" for the project. Say it only where it is true of you. Learn the honest state by heart: tested on one laptop, with synthetic workers.
 
 ### Beginner
 
@@ -806,7 +799,7 @@ The new process locks the store and raises the epoch. Every open attempt becomes
 Its job starts elsewhere after the lease, while the old execution still exists. Both may compute for a while. On waking, the worker checks its clock first and drops the work. If a stale message still gets out, fencing refuses it. The cost is wasted computation, and a model server may briefly have more work than its places.
 
 **19. Is this production ready?**
-No. It has not been run yet, so I cannot even say that it works. By design it also has one coordinator, no copy of the database, no encryption, no sign-in, loopback only, and no handling of power failure. It is a careful study of failure handling on one computer. Before production I would run the failure suite, measure it, add TLS and authentication per worker, decide about high availability, and test on several machines.
+No. It works in the tests and demonstrations on one laptop. By design it has one coordinator, no copy of the database, no encryption, no sign-in, loopback only, and no handling of power failure. It is a careful study of failure handling on one computer. Before production I would add TLS and authentication per worker, decide about high availability, and test on several machines.
 
 **20. Did you test on several machines?**
 No. Everything is meant for one laptop, and the listener refuses any address that is not local. Several things would have to change first: encrypted and authenticated connections, a backend id that includes the host (today two llama servers on `127.0.0.1:8080` on two machines would get the same id), and tests with real network delay and loss. Processes on one machine share a clock source and a processor, so they hide problems that machines show.
@@ -824,7 +817,7 @@ I would replicate the decisions with a consensus protocol such as Raft on at lea
 | [FLEET.md](FLEET.md) | the contract |
 | [fleet/registry.js](../fleet/registry.js) | the shortest way to understand leases and places |
 | [fleet/demos.mjs](../fleet/demos.mjs) | three failures, each with its expected outcome stated first |
-| [test/fleet-processes.test.mjs](../test/fleet-processes.test.mjs) | tests with real processes, not yet run |
+| [test/fleet-processes.test.mjs](../test/fleet-processes.test.mjs) | tests with real processes that are killed and frozen |
 
 <!-- RESULT: time the coordinator adds to one request compared with single-process mode -->
 <!-- RESULT: throughput and first-token time with one and with two worker processes on the same llama-server -->

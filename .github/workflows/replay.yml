@@ -30,6 +30,8 @@ jobs:
         run: node mlops/cli.mjs verify
       - name: Smoke test
         run: node ops/verify.mjs --only smoke
+      - name: Worker fleet, three demonstrations with real processes that are killed
+        run: node fleet/launcher.mjs --demo all
   container:
     runs-on: ubuntu-latest
     timeout-minutes: 15
