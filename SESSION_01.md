@@ -66,3 +66,8 @@ After the side studies have ended (these files are loaded by the running experim
 - `serve.js`: refuse an unknown `FIRSTTOKEN_WORKER` instead of starting the mock.
 - `runtime/upstream.js`, `queue.js`, `docs/INTERFACES.md`: a cancelled request frees its worker when our connection is closed, which is not proof that the model server has stopped. Measure it with the real model, then correct the wording or wait.
 - `real/ledger.mjs`: say that runs lost in a crash would not be counted.
+
+## Two workstreams since 1 Jan 22:35
+
+Session 2 (independent worker processes) is built in a separate Git worktree, `../FirstToken-session2`, branch `session-2`, from `fd01a9f`. Nothing of it is merged here before the
+measurements have ended and a Session 1 baseline has passed `node ops/verify.mjs`. No push without the user's permission. Its state: `SESSION_02.md` in that folder.
