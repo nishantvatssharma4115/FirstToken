@@ -1,7 +1,7 @@
 {
   "verdict": "passed",
-  "at": "2026-12-31T16:39:45.376Z",
-  "seconds": 24.357,
+  "at": "2027-01-01T18:53:37.186Z",
+  "seconds": 12.903,
   "node": "v22.18.0",
   "platform": "darwin 27.3.0 arm64",
   "cpus": 8,
@@ -10,17 +10,17 @@
     {
       "name": "build",
       "status": "passed",
-      "seconds": 0.098,
+      "seconds": 0.036,
       "detail": "FirstToken.html matches its sources"
     },
     {
       "name": "tests",
       "status": "passed",
-      "seconds": 24.258,
-      "detail": "281 of 281 passed, 0 failed, 0 skipped",
+      "seconds": 12.866,
+      "detail": "346 of 346 passed, 0 failed, 0 skipped",
       "counts": {
-        "tests": 281,
-        "passed": 281,
+        "tests": 346,
+        "passed": 346,
         "failed": 0,
         "cancelled": 0,
         "skipped": 0,
@@ -30,7 +30,7 @@
     {
       "name": "benchmark",
       "status": "passed",
-      "seconds": 0.855,
+      "seconds": 0.25,
       "detail": "60 results in 12 conditions match the reference",
       "counts": {
         "results": 60,
@@ -40,13 +40,13 @@
     {
       "name": "research",
       "status": "passed",
-      "seconds": 0.098,
+      "seconds": 0.043,
       "detail": "stored experiments were made by the current code"
     },
     {
       "name": "artifacts",
       "status": "passed",
-      "seconds": 0.125,
+      "seconds": 0.054,
       "detail": "13 checks of models, evaluations and the registry",
       "counts": {
         "checks": 13,
@@ -56,7 +56,7 @@
     {
       "name": "smoke",
       "status": "passed",
-      "seconds": 7.571,
+      "seconds": 6.987,
       "detail": "started, served 10 of 10 mock requests, stopped cleanly",
       "counts": {
         "requests": 10,
