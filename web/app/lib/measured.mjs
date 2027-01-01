@@ -16,6 +16,9 @@ export function sure(v) {
   return v.low > 0 ? 'more' : v.high < 0 ? 'less' : 'none';
 }
 const versus = (c, name, key) => c.versusFifo?.[name]?.[key];
+// The time to the first word is the measure of the study. If its conclusion changes once the trials are left out in which the machine was much
+// slower for one rule than for another, the protocol calls it undecided, whatever the interval over all trials says.
+export const sureFirst = (c, name) => { const s = sure(versus(c, name, 'firstMeanMs')); return c.versusFifo?.[name]?.conclusion === 'undecided' && s !== 'untested' ? 'none' : s; };
 const UNSURE = {none: 'no clear difference', untested: 'a difference that this run cannot test'};
 export const range = (v, f = ms) => ok(v?.low) && ok(v?.high) ? `${signedText(v.low, f)} to ${signedText(v.high, f)}` : 'no interval';
 export const signedText = (v, f = ms) => !ok(v) ? '–' : (v > 0 ? '+' : v < 0 ? '−' : '') + f(Math.abs(v));
@@ -29,8 +32,8 @@ export function fastest(c) {
   let title;
   if (order.length === 1) title = `Only ${mid(c, best)} was measured`;
   else if (!base) title = `${labelOf(c, best)} had the lowest average, but there is no arrival order to compare it with`;
-  else if (best === base) { const slower = order.filter(n => n !== base && sure(versus(c, n, 'firstMeanMs')) === 'more'); title = slower.length === order.length - 1 ? 'Arrival order was the fastest. Every other rule was clearly slower' : 'No rule was faster than arrival order'; }
-  else { const v = versus(c, best, 'firstMeanMs'), s = sure(v); title = s === 'less' ? `${labelOf(c, best)} was fastest: the first word came ${ms(Math.abs(v.difference))} sooner than in arrival order` : 'No rule was clearly faster than arrival order'; if (s !== 'less') text.push(`${labelOf(c, best)} had the lowest average, but there is ${UNSURE[s] || UNSURE.none} from arrival order.`); }
+  else if (best === base) { const slower = order.filter(n => n !== base && sureFirst(c, n) === 'more'); title = slower.length === order.length - 1 ? 'Arrival order was the fastest. Every other rule was clearly slower' : 'No rule was faster than arrival order'; }
+  else { const v = versus(c, best, 'firstMeanMs'), s = sureFirst(c, best); title = s === 'less' ? `${labelOf(c, best)} was fastest: the first word came ${ms(Math.abs(v.difference))} sooner than in arrival order` : 'No rule was clearly faster than arrival order'; if (s !== 'less') text.push(`${labelOf(c, best)} had the lowest average, but there is ${UNSURE[s] || UNSURE.none} from arrival order.`); }
   text.push(`On average the first word came after ${mean(best)} with ${mid(c, best)}` + (base && best !== base ? `, and after ${mean(base)} in arrival order.` : second ? `, and after ${mean(second)} with ${mid(c, second)}, the next best.` : '.'));
   if (second && close?.length > 1 && close.length === other?.length) { const wins = close.filter((v, i) => v < other[i]).length; text.push(`It was ahead of the next best rule, ${mid(c, second)}, in ${wins} of ${close.length} trials.`); }
   const lost = names(c).filter(n => p[n].done < p[n].requests); if (lost.length) text.push(`Some requests did not finish: ${join(lost.map(n => `${int(p[n].requests - p[n].done)} of ${int(p[n].requests)} with ${mid(c, n)}`))}. A request without a first word is missing from the averages.`);
@@ -61,8 +64,8 @@ export function gains(c, name, longFrom = null) {
 export function effect(report, c) {
   const cs = report.conditions || [], p = c.policies, order = sorted(c, 'firstMeanMs'), best = order[0], worst = order.at(-1), text = [];
   if (order.length < 2) return {title: 'One rule alone cannot show how much the rule matters', text};
-  const spread = p[worst].firstMeanMs - p[best].firstMeanMs, cut = spread / p[worst].firstMeanMs;
-  const clear = cs.map(x => ({c: x, n: names(x).filter(n => ['less', 'more'].includes(sure(versus(x, n, 'firstMeanMs'))))})), some = clear.filter(x => x.n.length);
+  const spread = p[worst].firstMeanMs - p[best].firstMeanMs, proven = order.filter(n => n !== FIFO && ['less', 'more'].includes(sureFirst(c, n))), cut = Math.max(0, ...proven.map(n => Math.abs(p[n].firstMeanMs - p[FIFO].firstMeanMs) / p[FIFO].firstMeanMs)); // only differences from arrival order that are clear
+  const clear = cs.map(x => ({c: x, n: names(x).filter(n => ['less', 'more'].includes(sureFirst(x, n)))})), some = clear.filter(x => x.n.length);
   const title = !some.length ? 'The rule made no clear difference to the average' : some.some(x => x.c === c) ? `The rule changed the average time to a first word by up to ${pct(cut)}` : `The rule made no clear difference here, but it did ${some.length === 1 ? 'under ' + low(some[0].c.label) : `under ${some.length} other conditions`}`;
   text.push(`The best average was ${ms(p[best].firstMeanMs)} with ${mid(c, best)}, the worst ${ms(p[worst].firstMeanMs)} with ${mid(c, worst)}.`);
   const loads = cs.filter(x => ok(x.load) && ok(x.policies[FIFO]?.firstMeanMs)).sort((a, b) => a.load - b.load);
@@ -82,7 +85,7 @@ export function machineLimit(c, hardware) {
 }
 
 export function chance(c) {
-  const rules = names(c).filter(n => n !== FIFO && versus(c, n, 'firstMeanMs')), by = k => rules.filter(n => sure(versus(c, n, 'firstMeanMs')) === k), f = by('less'), s = by('more'), n = by('none'), small = n.filter(x => c.versusFifo[x].verdict === 'no difference that matters'), u = by('untested'), of = a => join(a.map(x => mid(c, x)));
+  const rules = names(c).filter(n => n !== FIFO && versus(c, n, 'firstMeanMs')), by = k => rules.filter(n => sureFirst(c, n) === k), f = by('less'), s = by('more'), n = by('none'), small = n.filter(x => c.versusFifo[x].verdict === 'no difference that matters'), u = by('untested'), of = a => join(a.map(x => mid(c, x)));
   if (!rules.length) return {title: 'There is nothing to compare', text: []};
   if (u.length === rules.length) return {title: 'One trial cannot tell a real difference from chance', text: ['The runs have to be repeated before anything can be said about chance.'], rules};
   const up = t => t.charAt(0).toUpperCase() + t.slice(1), were = a => a.length > 1 ? 'were' : 'was', parts = [f.length && `${of(f)} ${were(f)} faster than arrival order by more than chance`, s.length && `${of(s)} ${were(s)} slower by more than chance`].filter(Boolean);
@@ -97,7 +100,8 @@ export function simulator(sim) {
   const pairs = cs.flatMap(c => Object.values(c.policies || {})).filter(p => ok(p.measuredFirstMs) && ok(p.simulatedFirstMs)), avg = f => pairs.reduce((s, p) => s + f(p), 0) / pairs.length, bias = pairs.length ? avg(p => p.simulatedFirstMs - p.measuredFirstMs) : null, real = pairs.length ? avg(p => p.measuredFirstMs) : null, e = num(sim.errors?.meanAbsoluteMs), text = [];
   if (e !== null) text.push(`For a single request its time to a first word was off by ${ms(e)} on average.`);
   if (ok(sim.errors?.sameOrderShare)) text.push(`${pct(sim.errors.sameOrderShare)} of the requests were served in the same place as in reality.`);
-  if (bias !== null) text.push(Math.abs(bias) < real * .02 ? 'Its averages were neither too fast nor too slow.' : `Its averages were ${ms(Math.abs(bias))} too ${bias < 0 ? 'short' : 'long'}, where the measured average is ${ms(real)}.`);
+  if (bias !== null) text.push(Math.abs(bias) < real * .02 ? 'Over all rules together its averages were neither too fast nor too slow.' : `Its averages were ${ms(Math.abs(bias))} too ${bias < 0 ? 'short' : 'long'}, where the measured average is ${ms(real)}.`);
+  const k = sim.criterion; if (k) text.push(`${k.met ? 'It passed' : 'It failed'} the test that was set before measuring: every average within 15 percent, and the right order wherever the difference is clear. Its worst average was ${int(Math.abs(k.largestErrorPercent.percent))}% off, and ${int(k.clearPairsInTheRightOrder)} of ${int(k.clearPairs)} clear differences had the right direction.`);
   if (sim.note) text.push(sim.note);
   return {title, text};
 }

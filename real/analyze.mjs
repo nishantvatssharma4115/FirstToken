@@ -34,8 +34,10 @@ export function runMetrics(run, {goalMs, alone}) {
 }
 const COMPARED = ['firstMeanMs', 'firstMedianMs', 'longFirstMeanMs', 'shortFirstMeanMs', 'worstMs', 'totalMeanMs', 'onTimeRate', 'jain', 'answerTokens', 'tookMs'];
 
-export function analyse(plan, runs, {alone, categories = {}} = {}) {
+// shared: how much longer a request takes when all workers are busy than alone (1 with one worker). Load is work against what the machine can finish.
+export function analyse(plan, runs, {alone, shared = 1, calibratedOn = null, categories = {}} = {}) {
   const problems = [];
+  for (const r of runs) { const odd = r.requests.filter(q => q.state === 'done' && Number.isFinite(q.readTokens) && q.readTokens !== q.promptTokens).length; if (odd) problems.push(`${r.key}: the size the rule saw was not the size the model read, for ${odd} requests`); }
   const conditions = plan.conditions.map(c => {
     const names = plan.policies.map(p => p.name).filter(n => !c.policies || c.policies.includes(n));
     const mine = runs.filter(r => r.condition === c.id), trials = [...new Set(mine.map(r => r.trial))].sort((a, b) => a - b).filter(t => names.every(n => mine.some(r => r.trial === t && r.policy === n)));
@@ -48,7 +50,7 @@ export function analyse(plan, runs, {alone, categories = {}} = {}) {
       const late = Math.max(...a.map((r, i) => Math.abs(r.at - b[i].at))); if (late > 100) problems.push(`${c.id}/${t}/${n}: a request was sent ${Math.round(late)} ms apart from its twin`);
     }
     for (const t of trials) if (new Set(names.map(n => at(t, n).requests.filter(r => r.state === 'done').length)).size > 1) problems.push(`${c.id}/${t}: the rules did not finish the same number of requests, so averages of times are not comparable`);
-    const loads = alone ? trials.map(t => { const q = at(t, 'fifo').requests, last = Math.max(...q.map(r => r.at)); return q.reduce((s, r) => s + (r.state === 'done' ? alone(r) : 0), 0) / plan.workers / last; }) : [];
+    const loads = alone ? trials.map(t => { const q = at(t, 'fifo').requests, last = Math.max(...q.map(r => r.at)); return q.reduce((s, r) => s + (r.state === 'done' ? alone(r) * shared : 0), 0) / plan.workers / last; }) : [];
     const policies = Object.fromEntries(names.map(n => {
       const all = trials.flatMap(t => at(t, n).requests), avg = k => mean(m[n].map(x => x[k])), firsts = all.map(r => r.clientFirst).filter(Number.isFinite);
       return [n, {label: plan.policies.find(p => p.name === n).label, requests: all.length, done: all.filter(r => r.state === 'done').length, refused: all.filter(r => r.state !== 'done').length,
@@ -56,7 +58,7 @@ export function analyse(plan, runs, {alone, categories = {}} = {}) {
         totalMeanMs: avg('totalMeanMs'), maxPassed: Math.max(...m[n].map(x => x.maxPassed)), jain: avg('jain'), slowdownMean: avg('slowdownMean'), answerTokens: avg('answerTokens'), tookMs: avg('tookMs'), perTrialFirstMeanMs: m[n].map(x => round(x.firstMeanMs, 0))}];
     }));
     const versusFifo = Object.fromEntries(names.filter(n => n !== 'fifo').map(n => {
-      const v = Object.fromEntries(COMPARED.map(k => { const i = pairedInterval(trials.map((_, j) => m[n][j][k] - m.fifo[j][k])); return [k, {...i, percent: 100 * i.difference / mean(m.fifo.map(x => x[k]))}]; }));
+      const v = Object.fromEntries(COMPARED.map(k => { const i = pairedInterval(trials.map((_, j) => m[n][j][k] === null || m.fifo[j][k] === null ? NaN : m[n][j][k] - m.fifo[j][k])); return [k, {...i, percent: 100 * i.difference / mean(m.fifo.map(x => x[k]))}]; }));
       const pairs = trials.flatMap(t => at(t, n).requests.map((r, i) => r.clientFirst - at(t, 'fifo').requests[i].clientFirst)).filter(Number.isFinite);
       const f = v.firstMeanMs, margin = 0.1 * mean(m.fifo.map(x => x.firstMeanMs)), verdict = f.low === null ? 'undecided' : f.high < 0 ? 'sooner' : f.low > 0 ? 'later' : f.low > -margin && f.high < margin ? 'no difference that matters' : 'undecided';
       return [n, {...v, verdict, better: pairs.filter(d => d < -50).length, worse: pairs.filter(d => d > 50).length, same: pairs.filter(d => Math.abs(d) <= 50).length, trialsWithSoonerMean: trials.filter((_, j) => m[n][j].firstMeanMs < m.fifo[j].firstMeanMs).length}];
@@ -67,15 +69,18 @@ export function analyse(plan, runs, {alone, categories = {}} = {}) {
       machine: {gpuPercent: mean(machine.map(x => x.gpu).filter(Number.isFinite)), cpuCores: mean(machine.map(x => x.cpu).filter(Number.isFinite)), memoryFreeMinPercent: Math.min(...machine.map(x => x.memoryFreeMin).filter(Number.isFinite)), largestSwapChangeMB: swaps.length ? Math.max(...swaps.map(([a, b]) => Math.abs(b - a))) : null}, example};
   }).filter(Boolean);
   const states = new Set(runs.map(r => `${r.power}, low power mode ${r.lowPowerMode ? 'on' : 'off'}`)); if (states.size > 1) problems.push('runs were made in different power states: ' + [...states].join(' / '));
+  if (calibratedOn && runs.some(r => r.power !== calibratedOn)) problems.push(`the speeds were calibrated on ${calibratedOn} power, the runs were made on ${[...new Set(runs.map(r => r.power))].join(' and ')}. This touches load, slowdown and the simulator, not the comparison of rules`);
   // Did the machine change while the experiment ran? Writing speed by rule and by place in the trial should be flat.
-  const pace = rs => median(rs.flatMap(r => r.requests.filter(q => q.answerTokens > 20).map(q => q.writeMs / q.answerTokens))), by = k => Object.fromEntries([...new Set(runs.map(r => r[k]))].sort().map(v => [v, pace(runs.filter(r => r[k] === v))]));
-  const drift = {what: 'median ms per written token', byPolicy: by('policy'), byPosition: by('position')};
+  // Only conditions that ran every rule: under light load fewer answers share the machine, and only two rules ran there.
+  const everyRule = runs.filter(r => !plan.conditions.find(c => c.id === r.condition)?.policies), pace = rs => median(rs.flatMap(r => r.requests.filter(q => q.answerTokens > 20).map(q => q.writeMs / q.answerTokens))), by = k => Object.fromEntries([...new Set(everyRule.map(r => r[k]))].sort().map(v => [v, pace(everyRule.filter(r => r[k] === v))]));
+  const drift = {what: 'median ms per written token, pauses while other prompts are read included, in the conditions that ran every rule', byPolicy: by('policy'), byPosition: by('position')};
   // Do the rules get the same answers? If not, a difference in answer length could look like an effect of the rule.
   let same = 0, pairs = 0, lengths = [];
   for (const r of runs.filter(x => x.policy !== 'fifo')) { const f = runs.find(x => x.condition === r.condition && x.trial === r.trial && x.policy === 'fifo'); f?.requests.forEach((a, i) => { const b = r.requests[i]; if (a.state === 'done' && b?.state === 'done') { pairs++; if (a.answer === b.answer) same++; lengths.push(b.answerTokens - a.answerTokens); } }); }
   return {conditions, problems, drift, sameAnswers: {share: pairs ? same / pairs : null, pairs, meanLengthDifference: mean(lengths), note: 'Share of requests whose answer was identical, character by character, to the one under arrival order.'}};
 }
-// A trial in which the machine was much slower for one rule than for another, whatever the reason. The limit of 25% was fixed before any result was seen.
+// A trial in which the machine was much slower for one rule than for another, whatever the reason. Part of it can be the rule itself: writing
+// pauses while another prompt is read, and the order decides when that happens. So "uneven" does not prove interference from outside. The limit of 25% was fixed before any result was seen.
 export function unevenTrials(runs, limit = 1.25) {
   const pace = r => median(r.requests.filter(q => q.answerTokens > 20).map(q => q.writeMs / q.answerTokens)), trials = Map.groupBy(runs, r => r.condition + '/' + r.trial);
   return [...trials].map(([key, rs]) => { const p = rs.map(pace); return {key, ratio: round(Math.max(...p) / Math.min(...p), 3), msPerToken: Object.fromEntries(rs.map((r, i) => [r.policy, round(p[i], 1)]))}; }).filter(x => x.ratio > limit);
@@ -90,8 +95,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const {values: args} = parseArgs({options: {plan: {type: 'string'}, save: {type: 'boolean', default: false}, out: {type: 'string', default: 'real-policies'}}});
   const plan = JSON.parse(fs.readFileSync(args.plan, 'utf8')), runs = readRuns(plan.name), planHash = createHash('sha256').update(JSON.stringify(plan)).digest('hex').slice(0, 12);
   if (runs.some(r => r.planHash !== planHash)) throw new Error('these runs were made with a different plan');
-  const a = analyse(plan, runs, {alone: aloneFrom(readJson('../research/results/real-calibration.json').alone), categories: Object.fromEntries(readWorkload(plan.workload).map(r => [r.id, r.category]))});
-  const uneven = unevenTrials(runs), skip = new Set(uneven.map(x => x.key)), even = analyse(plan, runs.filter(r => !skip.has(r.condition + '/' + r.trial)), {alone: aloneFrom(readJson('../research/results/real-calibration.json').alone)});
+  const cal = readJson('../research/results/real-calibration.json'), how = {alone: aloneFrom(cal.alone), shared: cal.workers > 1 && plan.workers > 1 ? cal.shared.meanServiceMs / cal.alone.meanServiceMs : 1, calibratedOn: cal.environment.power};
+  const a = analyse(plan, runs, {...how, categories: Object.fromEntries(readWorkload(plan.workload).map(r => [r.id, r.category]))});
+  const uneven = unevenTrials(runs), skip = new Set(uneven.map(x => x.key)), even = analyse(plan, runs.filter(r => !skip.has(r.condition + '/' + r.trial)), how);
   a.sensitivity = {what: 'The same comparison without trials in which the machine wrote more than 25% slower for one rule than for another', uneven, conditions: even.conditions.map(c => ({id: c.id, trials: c.trials, versusFifo: Object.fromEntries(Object.entries(c.versusFifo).map(([n, v]) => [n, {firstMeanMs: v.firstMeanMs, longFirstMeanMs: v.longFirstMeanMs, verdict: v.verdict}]))}))};
   for (const c of a.conditions) for (const [n, v] of Object.entries(c.versusFifo)) { const e = a.sensitivity.conditions.find(x => x.id === c.id)?.versusFifo[n]; v.conclusion = e && e.verdict === v.verdict ? v.verdict : 'undecided'; }
   for (const c of a.conditions) {

@@ -11,7 +11,7 @@ import {fileURLToPath} from 'node:url';
 import fs from 'node:fs';
 import {simulate} from '../sim/index.mjs';
 import {mean, median, round, rng, shuffle, readWorkload, save} from './client.mjs';
-import {readRuns, readJson, isLong} from './analyze.mjs';
+import {readRuns, readJson, isLong, pairedInterval} from './analyze.mjs';
 import {makeTrial, estimator} from './run.mjs';
 
 // The simulator charges one writing step before the first token. The calibration measured everything up to the first text together,
@@ -69,6 +69,17 @@ if (args.tune) {
   const report = {kind: 'real model', what: 'Simulated against measured time to the first text', workload: plan.workload, calibratedOn: 'calibration', workers: plan.workers, conditions,
     errors: {...errors(pairs), wait: errors(pairs, 'wait', 'simWait'), finished: errors(pairs, 'end', 'simEnd'), original: errors(pairs, 'first', 'originalFirst'), sameOrderShare: round(mean(pairs.filter(x => x.sameOrder !== null).map(x => +x.sameOrder)), 3), byCondition: group('condition'), byPolicy: group('policy'), byCategory: group('category')},
     note: 'The simulator was given the measured answer lengths, because it has to know how long the machine is busy. The simulated rules did not see them.'};
+  // The criterion of the protocol: the same ranking wherever the measured difference is clear, and every mean within 15%.
+  const cells = conditions.flatMap(c => Object.entries(c.policies).map(([name, p]) => ({condition: c.id, policy: name, percent: round(100 * (p.simulatedFirstMs / p.measuredFirstMs - 1), 1), original: round(100 * (p.originalSimulationFirstMs / p.measuredFirstMs - 1), 1)})));
+  const worst = cells.reduce((a, b) => Math.abs(b.percent) > Math.abs(a.percent) ? b : a), clear = [];
+  for (const c of conditions) for (const a of Object.keys(c.policies)) for (const b of Object.keys(c.policies)) {
+    if (a >= b) continue;
+    const per = name => plan.conditions.find(x => x.id === c.id) && [...new Set(pairs.filter(x => x.condition === c.id).map(x => x.trial))].map(t => { const g = pairs.filter(x => x.condition === c.id && x.trial === t && x.policy === name); return g.length ? mean(g.map(x => x.first)) : NaN; });
+    const A = per(a), B = per(b), i = pairedInterval(A.map((v, k) => v - B[k]));
+    if (i.low !== null && (i.low > 0 || i.high < 0)) clear.push({condition: c.id, pair: [a, b], sameDirection: Math.sign(i.difference) === Math.sign(c.policies[a].simulatedFirstMs - c.policies[b].simulatedFirstMs), sameDirectionOriginal: Math.sign(i.difference) === Math.sign(c.policies[a].originalSimulationFirstMs - c.policies[b].originalSimulationFirstMs)});
+  }
+  report.criterion = {what: 'Written before measuring: every mean within 15%, and the same ranking wherever the measured difference between two rules is clear', cells, largestErrorPercent: worst, allWithin15: cells.every(c => Math.abs(c.percent) <= 15), clearPairs: clear.length, clearPairsInTheRightOrder: clear.filter(x => x.sameDirection).length, clearPairsInTheRightOrderOriginal: clear.filter(x => x.sameDirectionOriginal).length};
+  report.criterion.met = report.criterion.allWithin15 && clear.every(x => x.sameDirection);
   for (const c of conditions) { console.log(c.label, 'measured', c.rankMeasured.join(' < '), '| simulated', c.rankSimulated.join(' < '), '| tau', c.agreement); console.table(c.policies); }
-  console.log(report.errors); if (args.save) save(args.save, report);
+  console.log(report.criterion); console.log(report.errors); if (args.save) save(args.save, report);
 }

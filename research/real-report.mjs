@@ -21,7 +21,7 @@ export function buildRealReport() {
   const sens = (c, k) => pol.sensitivity.conditions.find(x => x.id === c.id)?.versusFifo[k], unevenIn = c => pol.sensitivity.uneven.filter(u => u.key.startsWith(c.id + '/')).length;
   const results = pol.conditions.map(c => `### ${c.label}
 
-${c.trials} trials of ${c.requestsPerRun} requests${c.loadReached ? `, load really reached ${n(c.loadReached.mean, 2)} (${n(c.loadReached.lowest, 2)} to ${n(c.loadReached.highest, 2)}) counted in time alone on the machine` : ''}. Uneven trials: ${unevenIn(c)}.
+${c.trials} trials of ${c.requestsPerRun} requests${c.loadReached ? `, load really reached ${n(c.loadReached.mean, 2)} (${n(c.loadReached.lowest, 2)} to ${n(c.loadReached.highest, 2)}) counted with the real answer lengths` : ''}. Uneven trials: ${unevenIn(c)}.
 
 ${table(['Rule', 'First text, mean s', 'Median s', '90th percentile s', 'Long prompts s', 'Short prompts s', 'Longest wait s', 'On time %', 'Finished'], names(c).map(k => { const p = c.policies[k]; return [p.label, s(p.firstMeanMs), s(p.firstMedianMs), s(p.firstP90Ms), s(p.longFirstMeanMs), s(p.shortFirstMeanMs), s(p.worstMs), n(100 * p.onTimeRate), `${p.done}/${p.requests}`]; }))}
 
@@ -148,6 +148,7 @@ ${say.fairness}
 
 - Intervals rest on ${Math.min(...pol.conditions.map(c => c.trials))} to ${Math.max(...pol.conditions.map(c => c.trials))} trials and assume roughly normal differences between trials, which so few trials cannot prove.
 - Two comparisons were named in advance. The others describe. With this many intervals one of them can exclude zero by chance.
+- "Uneven" does not prove interference from outside. Writing pauses while another prompt is read, and the order of the requests decides when that happens, so a rule can cause part of it.
 - Uneven trials: ${pol.sensitivity.uneven.length}${pol.sensitivity.uneven.length ? ` (${pol.sensitivity.uneven.map(u => `${u.key}, ratio ${n(u.ratio, 2)}`).join('; ')})` : ''}.
 - Median ms per written token, by rule: ${Object.entries(pol.drift.byPolicy).map(([k, v]) => `${k} ${n(v)}`).join(', ')}. By place in the trial: ${Object.values(pol.drift.byPosition).map(v => n(v)).join(', ')}.
 - ${n(100 * pol.sameAnswers.share, 0)}% of the answers were identical, character by character, to the one under arrival order. The mean difference in length was ${n(pol.sameAnswers.meanLengthDifference, 1)} tokens.

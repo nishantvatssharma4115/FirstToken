@@ -30,7 +30,8 @@ Goal: find out whether the scheduling results, so far simulated, survive a real 
   model is still loading use up their retries in under a second; if the model server comes back with fewer places than workers, nothing lowers the
   number of workers; if the gateway is killed with SIGKILL, the model server stays.
 - 22:57 Hardware measured again at normal power (`real-hardware.json`): reading 824 tokens/s, writing 75 alone, 110 in total with four at once against 52 with one
-  (whole workload). Under steady load writing falls by a quarter within 150 seconds, so the machine warms up. Four workers confirmed.
+  (whole workload). Under 150 s of steady load with two at once, writing stayed at about 55 tokens/s per answer. (An earlier version of this line said that it falls by a
+  quarter from heat. That was wrong: it compared one answer alone with two at once.) Four workers confirmed.
 - 23:07 First calibration thrown away: the lid was closed and the Mac slept 410 seconds inside it. The code had saved it without a word. Now a pause is
   detected in calibration and experiment; the calibration refuses to save, and the experiment repeats the whole trial.
 - Second calibration: sound (four at once 1.89 times the throughput). Tuning first ran with one worker, so without a queue; fixed, credit 0.1 by the written rule.
@@ -54,3 +55,14 @@ If it stopped, repeat `node real/run.mjs --plan real/plans/NAME.json`; whole tri
 6. Browser check with the real model: send, stream, cancel, compare, results page with real reports at 1280 and 375 pixels, downloads.
 7. Review of the results by a second strong reviewer, repairs, `node ops/verify.mjs`, scan for private strings. `Containerfile` copies `*.js`, `runtime` and `research/results`.
 8. CHECKPOINT, VERIFIED_RESULTS, KNOWN_LIMITATIONS, ACTIVE_BACKLOG, this file, and `SESSION_01_FINAL_REPORT.md` with the 15 points the user named. Commit. **No push without the user's permission.**
+
+## Open points from the code review of 1 Jan 22:27 (nothing in it invalidates the runs)
+
+Done in text at 22:30: length study crash, load figure half its true value, results page ignored the final conclusion and quoted unproven differences, drift mixed conditions,
+simulator criterion now computed, missing warning about battery against mains, wrong sentence about heat. **Not yet tested: run `node --test test/app.test.mjs test/real-experiment.test.mjs` after the study.**
+
+After the side studies have ended (these files are loaded by the running experiment):
+- `real/run.mjs`: write each finished run to a journal at once and flush to the set-aside file in `finally`; start the gateway with `detached: true`; note that `startedAt` is the end, in UTC.
+- `serve.js`: refuse an unknown `FIRSTTOKEN_WORKER` instead of starting the mock.
+- `runtime/upstream.js`, `queue.js`, `docs/INTERFACES.md`: a cancelled request frees its worker when our connection is closed, which is not proof that the model server has stopped. Measure it with the real model, then correct the wording or wait.
+- `real/ledger.mjs`: say that runs lost in a crash would not be counted.

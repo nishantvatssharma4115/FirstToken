@@ -80,3 +80,6 @@ Connecting the charger made macOS start its own maintenance (updates, photo anal
 the experiment. Instead, fixed in advance: a trial is called **uneven** if the median writing time per token of its slowest run is more than 25% above that
 of its fastest run, among the runs of that trial. The main result uses **all** trials. Next to it stands the same analysis without the uneven ones, and how many
 there were. If the two disagree about a conclusion, the conclusion is called undecided.
+
+Noted by a reviewer at 22:25, before any result was seen: part of the unevenness can come from the rules themselves, because writing pauses while another prompt is
+read and the order decides when. So an uneven trial is not proof of interference. The rule above stays as it was written.
