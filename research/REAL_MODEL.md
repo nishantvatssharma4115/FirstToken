@@ -183,7 +183,7 @@ Against arrival order, mean of the differences per trial with 95% interval, in s
 
 **Busy.** All three differences point towards sooner, and all three intervals include zero. That is undecided. It is not evidence that the rules do nothing.
 
-**Everybody at once.** Over all trials two rules look clearly sooner. But 3 of the 4 trials were uneven, and the rule written down before the results says that such a conclusion must survive without them. It cannot, so it counts as undecided.
+**Everybody at once.** Over all trials two rules look clearly sooner. But 3 of the 4 trials were uneven, and a rule added while the first trial was running, before any result had been looked at, says that such a conclusion must survive without them. It cannot, so it counts as undecided.
 
 **Light.** The queue is almost always empty, so there is nothing to reorder.
 

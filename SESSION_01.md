@@ -41,31 +41,16 @@ Goal: find out whether the scheduling results, so far simulated, survive a real 
 - 1 Jan 22:17:51 main study started, charger connected. macOS did update and iCloud work in the first minutes (load average up to 28). Look at trial 0 for it.
 - 1 Jan: the user withdrew the approval to push. Nothing goes to GitHub without their word. They asked for `SESSION_01_FINAL_REPORT.md` with 15 named points.
 
-## Next steps, in this order
+## What is left
 
-Steps 0 to 3 of the earlier list are done. The background command of 1 Jan 22:10 runs the main study, then both side studies, by itself (check: `wc -l real/data/*.jsonl`, 88 + 8 + 8 runs).
-If it stopped, repeat `node real/run.mjs --plan real/plans/NAME.json`; whole trials are kept. Set `.firsttoken/measuring` while it runs.
+Only the two side studies, when the charger is connected. They run from the frozen copy `../FirstToken-measure` (commit `5a7ce40`), so this folder may change: 
 
-1. `node real/lengths.mjs --collect` (92 answers, one at a time).
-2. `node real/analyze.mjs --plan real/plans/main-4-workers.json --save`; the same for `side-1-worker` with `--out real-side-1` and `side-4-workers` with `--out real-side-4`.
-3. `node real/simulate.mjs --plan real/plans/main-4-workers.json --save real-simulation`; `node real/lengths.mjs --plan real/plans/main-4-workers.json --save`; `node real/ledger.mjs --save`.
-4. `research/real-conclusions.mjs` must be written after looking at the results (the generator `research/real-report.mjs` imports it: abstract, results, simulation, fairness,
-   failures, conclusions, future). Then `node research/real-report.mjs` writes `research/REAL_MODEL.md`.
-5. Work in the findings of the code review and the document helper (both started 1 Jan 22:21). Fill the `<!-- RESULT` markers and the results section of `docs/LEARN_REAL_MODEL.md`.
-6. Browser check with the real model: send, stream, cancel, compare, results page with real reports at 1280 and 375 pixels, downloads.
-7. Review of the results by a second strong reviewer, repairs, `node ops/verify.mjs`, scan for private strings. `Containerfile` copies `*.js`, `runtime` and `research/results`.
-8. CHECKPOINT, VERIFIED_RESULTS, KNOWN_LIMITATIONS, ACTIVE_BACKLOG, this file, and `SESSION_01_FINAL_REPORT.md` with the 15 points the user named. Commit. **No push without the user's permission.**
+1. There: `node real/run.mjs --plan real/plans/side-1-worker.json`, then `side-4-workers.json`. Nothing heavy beside it. Whole trials are kept if it stops.
+2. Copy the two new files from its `real/data/` to this folder.
+3. Here: `node real/analyze.mjs --plan real/plans/side-1-worker.json --out real-side-1 --save`, the same for `side-4-workers` with `--out real-side-4`, `node real/ledger.mjs --save`, `node research/real-report.mjs`.
+4. Correct the places that call it unfinished: final report (points 6, 13, 15), KNOWN_LIMITATIONS, ACTIVE_BACKLOG, docs/LEARN_REAL_MODEL.md. Remove the copy with `git worktree remove ../FirstToken-measure`.
 
-## Open points from the code review of 1 Jan 22:27 (nothing in it invalidates the runs)
-
-Done in text at 22:30: length study crash, load figure half its true value, results page ignored the final conclusion and quoted unproven differences, drift mixed conditions,
-simulator criterion now computed, missing warning about battery against mains, wrong sentence about heat. **Not yet tested: run `node --test test/app.test.mjs test/real-experiment.test.mjs` after the study.**
-
-After the side studies have ended (these files are loaded by the running experiment):
-- `real/run.mjs`: write each finished run to a journal at once and flush to the set-aside file in `finally`; start the gateway with `detached: true`; note that `startedAt` is the end, in UTC.
-- `serve.js`: refuse an unknown `FIRSTTOKEN_WORKER` instead of starting the mock.
-- `runtime/upstream.js`, `queue.js`, `docs/INTERFACES.md`: a cancelled request frees its worker when our connection is closed, which is not proof that the model server has stopped. Measure it with the real model, then correct the wording or wait.
-- `real/ledger.mjs`: say that runs lost in a crash would not be counted.
+The open points of the code review of 1 January are all done: journal and lock for the runner, unknown worker kinds refused, cancellation measured and repaired, ledger note.
 
 ## Two workstreams since 1 Jan 22:35
 
@@ -83,4 +68,4 @@ The analysis must compare the trials before and after this moment, and name the 
 - Busy: undecided for all three rules. Light: no measurable difference.
 - Burst: sooner for two rules, but 3 of its 4 trials were uneven (more than 25% between the runs), and the conclusion does not survive without them: undecided, as fixed in `444c771` before the results.
 - Simulator: right order in 10 of 10 clear pairs, but 4 of 14 means are more than 15% off (busy, arrival order: -23.8%). The criterion written before measuring is **not met**.
-- Side studies with 1 and 4 workers: stopped by the battery guard after one run each (set aside). They continue when the charger is connected. Until then the files that they load must not be edited.
+- Side studies with 1 and 4 workers: stopped by the battery guard after one run each (set aside). They continue when the charger is connected. They run from a frozen copy, see "What is left".

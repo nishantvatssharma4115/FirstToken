@@ -35,7 +35,7 @@ A simulator calibrated on other prompts put the rules in the right order but mis
 
 **Busy.** All three differences point towards sooner, and all three intervals include zero. That is undecided. It is not evidence that the rules do nothing.
 
-**Everybody at once.** Over all trials two rules look clearly sooner. But ${pol.sensitivity.uneven.filter(u => u.key.startsWith('burst/')).length} of the ${all.trials} trials were uneven, and the rule written down before the results says that such a conclusion must survive without them. It cannot, so it counts as undecided.
+**Everybody at once.** Over all trials two rules look clearly sooner. But ${pol.sensitivity.uneven.filter(u => u.key.startsWith('burst/')).length} of the ${all.trials} trials were uneven, and a rule added while the first trial was running, before any result had been looked at, says that such a conclusion must survive without them. It cannot, so it counts as undecided.
 
 **Light.** The queue is almost always empty, so there is nothing to reorder.
 
