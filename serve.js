@@ -73,7 +73,8 @@ function fleetFor(cfg, real, env = process.env) {
   const home = path.join(__dirname, '.firsttoken'), link = createLauncherLink(), given = /^([\d.]+),([\d.]+)$/.exec(env.FIRSTTOKEN_LLAMA_RATES ?? '');
   const port = Number(env.FIRSTTOKEN_FLEET_PORT || 8788);
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error('FIRSTTOKEN_FLEET_PORT must be 0..65535');
-  const fleet = createCoordinator({file: env.FIRSTTOKEN_FLEET_DB || path.join(home, 'fleet.sqlite'), kind: real ? 'real' : 'synthetic', port, link, routing: env.FIRSTTOKEN_FLEET_ROUTING || undefined,
+  let times; if (env.FIRSTTOKEN_FLEET_TIMES) try { times = JSON.parse(env.FIRSTTOKEN_FLEET_TIMES); } catch { throw new Error('FIRSTTOKEN_FLEET_TIMES must be JSON, for example {"heartbeatMs":1000}'); }
+  const fleet = createCoordinator({times, context: real ? Number(env.FIRSTTOKEN_LLAMA_CONTEXT || 4096) : null, file: env.FIRSTTOKEN_FLEET_DB || path.join(home, 'fleet.sqlite'), kind: real ? 'real' : 'synthetic', port, link, routing: env.FIRSTTOKEN_FLEET_ROUTING || undefined,
     token: env.FIRSTTOKEN_FLEET_TOKEN || tokenFrom(path.join(home, 'fleet-token')), ...(real && given ? {rates: {inputRate: Number(given[1]), outputRate: Number(given[2])}} : {})});
   return {fleet, link};
 }
@@ -126,6 +127,7 @@ async function main(argv) {
   };
   // Ctrl-C reaches every process of the terminal. Under a launcher it is the launcher that decides the order of stopping.
   process.on('SIGINT', link ? () => {} : stop); process.on('SIGTERM', stop);
+  process.on('SIGHUP', link ? () => {} : stop); // the terminal was closed
   if (link) process.on('disconnect', () => { if (!stopping) stop(); }); // the launcher has gone, so nobody else would ever stop this process
 }
 

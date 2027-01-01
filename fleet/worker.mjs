@@ -80,6 +80,7 @@ async function main() {
     Promise.resolve(agent?.stop({graceMs: launched ? 2000 : 30000})).then(() => process.exit(0));
   };
   process.on('SIGTERM', stop);
+  process.on('SIGHUP', launched ? () => { /* as below */ } : stop);
   process.on('SIGINT', launched ? () => { /* Ctrl-C reaches the whole group; the launcher decides who ends when */ } : stop);
 
   let adapter = null;

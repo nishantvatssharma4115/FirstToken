@@ -53,9 +53,8 @@ function createFleet({store = null, registry, router, kind = 'synthetic', rates,
     if (closed || halted) return;
     const at = [registry.nextDeadline() ?? Infinity];
     if ([...links.values()].some(l => l.res)) at.push(nextPing);
-    for (const r of runs.values()) if (r.releaseAt !== null) at.push(r.releaseAt);
     const next = Math.min(...at);
-    if (next === Infinity) return;
+    if (next === Infinity) { due = null; return; } // nothing is expected, so nothing can be late
     due = Math.max(next, clock());
     timer = setTimeout(tick, Math.min(due - clock() + 1, 2 ** 30));
   }
@@ -66,7 +65,6 @@ function createFleet({store = null, registry, router, kind = 'synthetic', rates,
     const late = clock() - due;
     due = null; counters.pauses++;
     registry.resumeAfterPause();
-    for (const r of runs.values()) if (r.releaseAt !== null) r.releaseAt += late;
     emit('coordinator_paused', {ms: Math.round(late)});
   }
   function tick() {
@@ -82,14 +80,9 @@ function createFleet({store = null, registry, router, kind = 'synthetic', rates,
       const l = [...links.values()].find(y => y.workerId === x.workerId);
       if (l) part(l);
     }
-    for (const r of [...runs.values()]) if (r.releaseAt !== null && now >= r.releaseAt) release(r);
     changed();
   }
-  // This session is over. Runs whose loss was known, but not whether they still took a place, are over with it.
-  function part(l, silent = true) {
-    links.delete(l.session); hangUp(l);
-    for (const r of [...runs.values()]) if (r.l === l && r.loss && r.releaseAt === null) free(r, silent);
-  }
+  const part = l => { links.delete(l.session); hangUp(l); }; // this session is over; its losses are told by the registry
 
   /* ---------- commands ---------- */
 
@@ -146,7 +139,7 @@ function createFleet({store = null, registry, router, kind = 'synthetic', rates,
       if (wanted === false) throw err('aborted');
       const c = l.c + 1; // of the start command, so that the registry can tell from `seen` whether the worker has read it
       registry.assign(workerId, attempt, {workMs: expectedMs(candidates.find(x => x.workerId === workerId), job), c});
-      const r = {attempt, c, l, workerId, incarnation: l.incarnation, ctx, resolve, reject, seq: 0, releaseAt: null,
+      const r = {attempt, l, workerId, incarnation: l.incarnation, ctx, resolve, reject, seq: 0,
         stopping: false, loss: null, packet: false, noted: new Set()};
       runs.set(attempt, r); counters.assigned++;
       ctx.settled?.catch(halt); // the end of this run could not be stored
@@ -172,20 +165,14 @@ function createFleet({store = null, registry, router, kind = 'synthetic', rates,
     changed();
     if (error) r.reject(r.stopping ? err('aborted') : error); else r.resolve();
   }
-  const release = r => over(r, 'lost', r.loss);
-  // A silent worker's request may still be in a model server that others use, so there the place is taken a little longer.
-  function free(r, silent) {
-    const shared = silent && [...links.values()].some(l => l.session !== r.l.session && l.backend.id === r.l.backend.id);
-    if (shared) r.releaseAt = clock() + T.marginMs; else release(r);
-  }
-  // x: {attempt, why, charged} from the registry. The attempt can no longer change its job. What is left is when the place is free:
-  // at once, unless nobody can know whether the worker runs it. Then it is told to stop, and the next list of what it holds decides.
+  // x: {attempt, why, charged} from the registry. The attempt can no longer change its job, so the job is given back at once. That does
+  // not mean that the place is free: as long as the worker or its model server may still be busy with it, the registry counts it as held.
   function lose({attempt, why, charged}) {
     const r = runs.get(attempt);
     if (!r || r.loss) return;
     r.loss = err(why, 'the worker process was lost', {retryable: true, charged, lostWorker: r.workerId});
-    if (why !== 'start_unconfirmed') return free(r, why === 'lease_expired');
-    if (!r.stopping && links.get(r.l.session) === r.l) command(r.l, {type: 'cancel', attempt});
+    if (why === 'start_unconfirmed' && !r.stopping && links.get(r.l.session) === r.l) command(r.l, {type: 'cancel', attempt});
+    over(r, 'lost', r.loss);
   }
 
   /* ---------- messages ---------- */
@@ -225,10 +212,10 @@ function createFleet({store = null, registry, router, kind = 'synthetic', rates,
       links.set(session, l);
       for (const x of losses) lose(x);
       for (const r of runs.values()) if (r.l === old && r.incarnation === m.incarnation && m.holding.includes(r.attempt)) { // it goes on with these
-        r.l = l; r.c = 0; // it holds the attempt, so it has read the start; numbers begin again in the new session
+        r.l = l;
         if (r.stopping || r.loss) command(l, {type: 'cancel', attempt: r.attempt});
       }
-      if (old) { part(old, false); if (old.drain && old.incarnation === m.incarnation) command(l, {type: l.drain = old.drain}); }
+      if (old) { part(old); if (old.drain && old.incarnation === m.incarnation) command(l, {type: l.drain = old.drain}); }
       for (const fn of holders) fn(m.incarnation, m.holding);
       changed();
       return {session, epoch, heartbeatMs: T.heartbeatMs, selfStopMs: T.selfStopMs, leaseMs: T.leaseMs, stop: abort};
@@ -238,8 +225,6 @@ function createFleet({store = null, registry, router, kind = 'synthetic', rates,
       const {stop: abort, losses} = registry.heartbeat(m);
       read(l, m.seen);
       for (const x of losses) lose(x);
-      const holding = new Set(m.holding);
-      for (const r of [...runs.values()]) if (r.l === l && r.loss && r.releaseAt === null && m.seen >= r.c && !holding.has(r.attempt)) release(r); // an unconfirmed start: the worker has read past it and does not run it
       for (const fn of holders) fn(l.incarnation, m.holding);
       changed();
       return {n: m.n, stop: abort, ack: acks(m.holding)};
@@ -270,7 +255,7 @@ function createFleet({store = null, registry, router, kind = 'synthetic', rates,
     leave(body) {
       const m = check.leave(body), l = link(m.session);
       for (const x of registry.leave(m.session).losses) lose(x);
-      part(l, false); changed();
+      part(l); changed();
       return {};
     },
   };

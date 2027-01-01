@@ -258,7 +258,7 @@ function createAgent({url, token, workerId, incarnation, replaces = null, places
     lastLine = clock();
     if (!line.trim()) return;
     let m;
-    try { m = check.command(JSON.parse(line)); } catch (e) { throw err('bad_command', e.message, {status: 400}); }
+    try { m = check.command(JSON.parse(line)); } catch { throw err('bad_command', 'a command could not be read', {status: 400}); } // the parser's own message can quote a prompt
     if (m.type === 'ping' || m.c <= seen) return;
     seen = m.c;
     if (m.type === 'start') begin(m.attempt, m.job);

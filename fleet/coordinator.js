@@ -47,13 +47,15 @@ function createLauncherLink(proc = process, {timeoutMs = 8000} = {}) {
 const LAB = {add: ['speed', 'places', 'models'], kill: ['workerId'], restart: ['workerId'], isolate: ['workerId', 'ms'], freeze: ['workerId', 'ms'], slow: ['workerId', 'factor'],
   drain: ['workerId'], resume: ['workerId'], 'restart-coordinator': []};
 
-function createCoordinator({file, kind = 'synthetic', rates = kind === 'synthetic' ? SYNTHETIC_RATES : undefined, routing, seed, port = 8788, token, times, link = null, clock, wallClock = Date.now} = {}) {
-  const store = openFleetStore(file, {clock: wallClock, maxAttempts: MAX_ATTEMPTS});
+function createCoordinator({file, kind = 'synthetic', rates = kind === 'synthetic' ? SYNTHETIC_RATES : undefined, routing, seed, port = 8788, token, times, link = null, clock, wallClock = Date.now, open, context = null} = {}) {
+  const store = openFleetStore(file, {clock: wallClock, maxAttempts: MAX_ATTEMPTS, ...(open ? {open} : {})}); // open: for tests of a failing disk
   let registry, router, fleet;
   try {
-    registry = createRegistry({times, clock, kind}); router = createRouter({strategy: routing, seed});
+    registry = createRegistry({times, clock}); router = createRouter({strategy: routing, seed});
     fleet = createFleet({store, registry, router, kind, rates, port, token, clock});
   } catch (e) { store.close(); throw e; }
+  // Room for a prompt in one place of the model server, so that demonstration sizes can be scaled to it. The coordinator never asks the server itself.
+  if (context) fleet.roomFor = maxTokens => context - (maxTokens ?? 1024) - 16;
   const T = registry.times;
   let recovery = null, queue = null, stopped = false;
 

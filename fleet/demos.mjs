@@ -103,8 +103,8 @@ export const DEMOS = {
       expect('the private one must be sent again', p.state === 'failed' && p.error === 'resubmit_required', `${p.state} (${p.error})`);
       const again = await submit(base, privateBody, {'idempotency-key': key});
       expect('the same key still finds the same request', again === secret, `${again}`);
-      await ready(base, 2);
-      expect('both workers registered again by themselves', true, '2 ready');
+      const back = await until('both workers again', 15000, async () => { const w = (await fleet(base)).workers.filter(x => x.state === 'ready'); return w.length === 2 && w; }).catch(() => []);
+      expect('both workers registered again by themselves', back.length === 2, `${back.length} ready`);
     },
   },
 };

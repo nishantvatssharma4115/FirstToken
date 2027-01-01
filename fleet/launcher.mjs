@@ -30,13 +30,13 @@ async function end(child, graceMs) {
   await exited(child); clearTimeout(hard);
 }
 
-export function createLauncher({workers = 3, places = 1, speeds = [], port = 8787, fleetPort = 8788, db = null, env = {}, log = console.log, quiet = false} = {}) {
+export function createLauncher({workers = 3, places = 1, speeds = [], port = 8787, fleetPort = 8788, db = null, env = {}, times = null, models = [], log = console.log, quiet = false} = {}) {
   whole(workers, 'workers', 0, MAX_WORKERS); whole(places, 'places', 1, 8);
   const token = randomBytes(32).toString('hex');
   const own = db ? null : mkdtempSync(path.join(tmpdir(), 'firsttoken-fleet-')); // a demonstration starts with an empty memory
   const file = db ?? path.join(own, 'fleet.sqlite');
   const members = new Map(); // workerId -> {child, incarnation, speed, places, models, thaw}
-  let coordinator = null, stopping = null, nextNumber = 1, ports = {port, fleetPort}, deaths = [], expected = false;
+  let coordinator = null, everReady = false, stopping = null, nextNumber = 1, ports = {port, fleetPort}, deaths = [], expected = false;
 
   const start = (script, args, extra) => {
     const child = fork(script, args, {cwd: root, env: {...process.env, ...env, ...extra, FIRSTTOKEN_FLEET_TOKEN: token}, stdio: ['ignore', quiet ? 'ignore' : 'inherit', 'inherit', 'ipc']});
@@ -48,14 +48,15 @@ export function createLauncher({workers = 3, places = 1, speeds = [], port = 878
   async function startCoordinator() {
     expected = false;
     const child = coordinator = start(path.join(root, 'serve.js'), ['--fleet'],
-      {FIRSTTOKEN_WORKERS: String(Math.min(8, Math.max(1, workers * places))), FIRSTTOKEN_PORT: String(ports.port), FIRSTTOKEN_FLEET_PORT: String(ports.fleetPort), FIRSTTOKEN_FLEET_DB: file, FIRSTTOKEN_DB: process.env.FIRSTTOKEN_DB ?? 'off'});
+      {FIRSTTOKEN_WORKERS: String(Math.min(8, Math.max(1, workers * places))), FIRSTTOKEN_PORT: String(ports.port), FIRSTTOKEN_FLEET_PORT: String(ports.fleetPort), FIRSTTOKEN_FLEET_DB: file, ...(times ? {FIRSTTOKEN_FLEET_TIMES: JSON.stringify(times)} : {}), FIRSTTOKEN_DB: process.env.FIRSTTOKEN_DB ?? 'off'});
     child.on('message', m => { if (m?.type === 'lab') lab(child, m); });
-    child.on('exit', code => { if (coordinator === child && !expected && !stopping) revive(code); });
+    child.on('exit', code => { if (coordinator === child && everReady && !expected && !stopping) revive(code); });
     const ready = await new Promise((resolve, reject) => {
       const late = setTimeout(() => reject(fault('coordinator_not_ready', 'the coordinator did not start within 15 s')), 15000);
       child.on('message', m => { if (m?.type === 'ready') { clearTimeout(late); resolve(m); } });
       child.once('exit', code => { clearTimeout(late); reject(fault('coordinator_not_ready', `the coordinator ended with code ${code} before it was ready`)); });
     });
+    everReady = true;
     ports = {port: ready.port, fleetPort: ready.fleetPort}; // the same ones again after a restart, so workers and pages find it
   }
   // The coordinator stops itself when it cannot write its memory. It gets a few new chances, not endless ones.
@@ -64,7 +65,13 @@ export function createLauncher({workers = 3, places = 1, speeds = [], port = 878
     deaths = [...deaths.filter(d => t - d < 60000), t];
     if (deaths.length >= MAX_COORDINATOR_STARTS) { log(`The coordinator ended ${deaths.length} times within a minute (last code ${code}). Stopping everything.`); process.exitCode = 1; return void stop(); }
     log(`The coordinator ended by itself (code ${code}). Starting it again.`);
-    wait(300 * deaths.length).then(() => stopping || startCoordinator()).catch(e => { if (!stopping) { log(e.message); process.exitCode = 1; stop(); } });
+    const before = coordinator;
+    wait(300 * deaths.length).then(() => stopping || startCoordinator()).catch(e => {
+      if (stopping) return;
+      log(e.message);
+      if (coordinator !== before && gone(coordinator)) return; // its own end has been counted and brings the next chance
+      process.exitCode = 1; stop();
+    });
   }
 
   function startWorker(workerId, {speed = 1, places: n = places, models = null, replaces = null} = {}) {
@@ -95,6 +102,7 @@ export function createLauncher({workers = 3, places = 1, speeds = [], port = 878
     async restart({workerId}) {
       const m = member(workerId);
       if (!gone(m.child)) { m.child.kill('SIGKILL'); await exited(m.child); }
+      if (members.get(workerId) !== m) throw fault('not_possible', `${workerId} is being restarted already`);
       startWorker(workerId, {speed: m.speed, places: m.places, models: m.models, replaces: m.incarnation});
       return {workerId};
     },
@@ -112,7 +120,10 @@ export function createLauncher({workers = 3, places = 1, speeds = [], port = 878
     // Answered first and done a moment later, or nobody would hear the answer. SIGKILL: a crash, not a polite end.
     'restart-coordinator'() { setTimeout(() => { if (!stopping) crashCoordinator().catch(e => { log(e.message); process.exitCode = 1; stop(); }); }, 150); return {}; },
   };
-  async function crashCoordinator({downMs = 500} = {}) {
+  // Two requests at once are one crash.
+  let crashing = null;
+  const crashCoordinator = options => crashing ??= crashOnce(options).finally(() => { crashing = null; });
+  async function crashOnce({downMs = 500} = {}) {
     const child = coordinator; expected = true;
     child.kill('SIGKILL'); await exited(child); await wait(downMs);
     if (!stopping) await startCoordinator();
@@ -140,7 +151,7 @@ export function createLauncher({workers = 3, places = 1, speeds = [], port = 878
   return {
     async start() {
       try { await startCoordinator(); } catch (e) { await stop(); throw e; }
-      for (let i = 0; i < workers; i++) startWorker('w' + nextNumber++, {speed: speeds[i] ?? 1});
+      for (let i = 0; i < workers; i++) startWorker('w' + nextNumber++, {speed: speeds[i] ?? 1, models: models[i] ?? null});
       return this;
     },
     act, crashCoordinator, stop, stopNow,

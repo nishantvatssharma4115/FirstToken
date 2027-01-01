@@ -581,6 +581,7 @@ function createQueue(opts = {}) {
     return publicConfig();
   }
   function reset() {
+    if (closed && journal) throw stopped(); // what is open stays open now, so do not say that it was cancelled
     if (!put(() => journal.reset([...jobs.values()].filter(j => !j.finished && !j.sealed).map(j => j.id)))) throw stopped();
     wipe();
   }
