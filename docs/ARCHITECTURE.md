@@ -6,18 +6,25 @@ This page shows the parts, the path of one request, and the main decisions. `doc
 
 ```mermaid
 flowchart LR
-  browser["Browser: web/app, six pages"] -->|"HTTP requests"| gateway["gateway.js and runtime/api-v1.js"]
+  browser["Browser: web/app, eight pages"] -->|"HTTP requests"| gateway["gateway.js and runtime/api-v1.js"]
   gateway -->|"server-sent events"| browser
   gateway --> queue["queue.js: jobs, timeouts, retries"]
   queue --> scheduler["scheduler/index.mjs: twelve rules"]
   queue --> slots["runtime/slots.js and breaker.js: worker slots"]
   slots --> mock["mock-worker.js: synthetic"]
-  slots --> ollama["ollama-worker.js: never run with a real model"]
+  slots --> llama["llama-worker.js: real model"]
+  llama -->|"HTTP on this computer"| modelserver["llama-server: the model server, llama.cpp"]
+  launcher["runtime/llama-server.js: starts and stops it"] --> modelserver
+  slots --> ollama["ollama-worker.js: never run against a real Ollama"]
   gateway --> store[("runtime/store.js: SQLite")]
   gateway --> metrics["runtime/metrics.js: /metrics"]
   browser -->|"policy lab"| sim["sim/index.mjs: simulator"]
   sim --> scheduler
   research["research/"] --> sim
+  workloads[("workloads/: real prompts")] --> real["real/: experiment on the real model"]
+  real -->|"HTTP"| gateway
+  real -->|"calibrated speeds"| sim
+  real --> results[("research/results/real-*.json")]
   advisor["advisor/: suggests a rule"] --> sim
   engine["engine.js: original study, frozen"] --> bench["bench.js"]
   data[("data/code.csv")] --> engine
@@ -28,6 +35,21 @@ flowchart LR
 ```
 
 The policy lab runs the simulator in the browser, in a background thread. It loads the same scheduler file as the live server.
+
+## The real model
+
+`node serve.js --real` starts an installed `llama-server` with a model file from `.firsttoken/models/`, and uses `llama-worker.js` in place of the synthetic worker. The model server is a separate program. It listens on this computer only, and it has a fixed number of places for requests. A request beyond that number would wait inside it, first come first served, where no rule of this project applies. So the gateway refuses more workers than there are places. [REAL_MODEL.md](REAL_MODEL.md) explains how to run it.
+
+The folder `real/` holds the experiment. It measures the speed of the machine, calibrates the simulator, sends the prompts in `workloads/` through the gateway over HTTP, and analyses the times. [real/PROTOCOL.md](../real/PROTOCOL.md) is the plan.
+
+The project keeps four kinds of evidence apart.
+
+| Evidence | Worker | Speeds |
+|---|---|---|
+| Original simulation | none | assumed |
+| Simulation calibrated on this machine | none | fitted to the real model |
+| Live gateway | `mock-worker.js`, synthetic | planned times, real clocks |
+| Real model | `llama-worker.js` | whatever the machine does |
 
 ## One request's journey
 
@@ -56,7 +78,7 @@ sequenceDiagram
   end
 ```
 
-The gateway estimates the size of a prompt as its characters divided by four. That is an estimate, not a real tokenizer.
+With the llama.cpp worker, the gateway counts the tokens of a prompt with the model's own tokenizer, chat template included. Without one, and with Ollama, it estimates the size as characters divided by four.
 
 ## Job states
 
@@ -93,6 +115,9 @@ stateDiagram-v2
 | No claim of preemption | Cancel and restart, called pausing | No worker here can pause an answer. Restarting throws finished work away | A long answer keeps its worker until it ends |
 | Load only the registered model, after checking its fingerprints | Load the newest model file | A wrong or damaged file cannot change decisions. If a check fails, a constant is used and the reason is shown | One more step before a new model goes live |
 | Hold the slot until the work has stopped | Free it when the stop is requested | Otherwise more jobs run than the limit allows | A slow stop delays the next job |
+| No more workers than places in the model server | Let the model server queue the rest | A second queue would decide the order, and no rule would | Places cost memory even when unused |
+| Prompt cache and shared memory of the model server off (the cache can be turned on) | The server's defaults | A request then costs the same whatever ran before it, so rules are compared fairly | Repeated beginnings are read again |
+| With `--real`, never fall back to the synthetic worker | Start with filler text when the model fails | Filler text must not pass for an answer | The start fails until the cause is fixed |
 
 ## When a larger system would be justified
 

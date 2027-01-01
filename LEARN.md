@@ -6,13 +6,16 @@ Read the chapters in order the first time, because later chapters use words from
 
 **The project in four sentences.** Many people ask a language model for help at the same moment. Only a few can be served at once, so the rest wait. FirstToken decides who goes next. Then it measures what that choice cost everyone else.
 
-**Three kinds of evidence.** The project keeps these apart, and so should you when you explain it.
+**Four kinds of evidence.** The project keeps these apart, and so should you when you explain it.
 
 | Kind | What happens | What it can show |
 |---|---|---|
 | Simulated | A program calculates when each request would start and finish, using assumed speeds. Nobody really waits. | How rules compare when everything else is equal |
+| Simulated, calibrated | The same kind of program, with speeds fitted to a real model on one laptop. Nobody really waits. | What to expect on that machine with that model, as far as it was tested against measured times |
 | Measured with a synthetic worker | The server really receives requests, really queues them and reads a real clock. The worker is a stand-in that waits for a planned time and returns text marked as mock. | Whether the queue, the limits and the failure handling behave as designed |
-| Not verified | No real language model has ever been contacted. The container has only been built and started by GitHub's test machine. | Nothing yet |
+| Measured with a real model | A small language model on one laptop reads real prompts and writes real answers. | How long that model really takes on that machine, and whether a rule still helps there |
+
+This guide is mostly about the simulation and the synthetic worker. [The sequel, LEARN_REAL_MODEL.md](docs/LEARN_REAL_MODEL.md), is about the real model. Some things are still not verified. The container has only been built and started by GitHub's test machine.
 
 Commands in this guide run from the project folder with Node 22. They need no installation.
 
@@ -36,7 +39,7 @@ Commands in this guide run from the project folder with Node 22. They need no in
 3. The first token appears after 500 + 10 = 510 ms.
 4. The other 19 tokens take 190 ms, so the answer is complete after 700 ms.
 
-These speeds are assumptions. Nobody measured them on a machine for this project.
+These speeds are assumptions, not measurements. A real laptop gives very different numbers, as [the sequel](docs/LEARN_REAL_MODEL.md) shows.
 
 **Why the first token gets special attention.** Chat tools show the answer while it is being written. A person who sees text can start reading. A person who sees nothing wonders whether it is broken. So the project counts a request as **on time** when its first token arrives within one second. That limit is a chosen number, not a law.
 
@@ -297,7 +300,7 @@ A bypass limit is one answer to starvation. There are others. Each protects some
 
 **The proper names.** **Preemption** means pausing a job that has started and continuing it later. The policy **shortest remaining processing time** always runs the job with the least work left. In theory, with one worker and known sizes, nothing has a lower average time.
 
-**Why it is not available here.** A worker in this project understands two commands: start and cancel. Neither the mock worker nor Ollama, a program that runs language models on your own computer, can pause an answer and continue it later. A cancelled answer is lost, and the work has to be done again. So the policy `srpt` is for the simulator only, and the live server refuses it. Some large serving systems can pause work by saving the model's notes. This project does not claim to.
+**Why it is not available here.** A worker in this project understands two commands: start and cancel. Neither the mock worker, nor the worker for llama.cpp, nor the one for Ollama can pause an answer and continue it later. llama.cpp and Ollama are programs that run language models on your own computer. A cancelled answer is lost, and the work has to be done again. So the policy `srpt` is for the simulator only, and the live server refuses it. Some large serving systems can pause work by saving the model's notes. This project does not claim to.
 
 **The consequence.** A scheduler that cannot pause has to live with its choices. Once a long request has started, it keeps its worker until it ends.
 
@@ -498,11 +501,13 @@ If you compare twenty models on the test rows and keep the best, you have used t
 |---|---|---|
 | Offline simulator, `engine.js` and `sim/` | How policies compare under stated assumptions | How fast any real machine or model is |
 | Live server with the synthetic worker | Whether queueing, limits, cancelling and failures work with real clocks | How long a real model takes |
-| Live server with Ollama | Real model times, if somebody runs it | Nothing yet. Nobody has run it |
+| Simulator calibrated on this laptop, `real/simulate.mjs` | Whether a simulator with measured speeds matches measured times | How another machine or model behaves |
+| Live server with a real model (llama.cpp) | Real times and real answers of one model on one laptop | How another machine or model behaves |
+| Live server with Ollama | Real model times, if somebody runs it | Nothing yet. It has not been run against a real Ollama |
 
 **How far apart are they?** `validation/sim-vs-measured.mjs` runs the same small workloads through the live server and through the simulator. Both put the three rules in the same order. After adjusting the simulator to the arrival-order run, the average error per request was 6 ms of 1,149 for that rule and 6 ms of 919 for shortest first. With a limit of 3 it was 25 ms of 1,028, because a tiny difference in timing can change who goes next, and then everything after it moves. In an earlier run that happened to shortest first, and its error was 134 ms.
 
-**Where it lives.** `engine.js` is the first simulator. `sim/index.mjs` is the second and more detailed one. `mock-worker.js` is the synthetic worker.
+**Where it lives.** `engine.js` is the first simulator. `sim/index.mjs` is the second and more detailed one. `mock-worker.js` is the synthetic worker. `llama-worker.js` connects the real model, and `real/` holds the experiment. [The sequel](docs/LEARN_REAL_MODEL.md) explains them.
 
 **Check yourself**
 
@@ -536,7 +541,7 @@ If you compare twenty models on the test rows and keep the best, you have used t
 
 **What this changes for scheduling.** With batching, a long answer takes one seat, not a whole worker. Big requests block others less than in the simple model of chapter 3. A conclusion from the simple model may not survive, and some did not. For chat-like requests, ordering by predicted work beats prompt length by 1,131 ms on average with one request per worker. With batching only 90 ms are left. Pausing requests usually stops paying as well, because the notes of a paused request are thrown away and its prompt must be read again. `research/REPORT.md` has the details.
 
-**Where it lives.** `sim/index.mjs`, server model `batch`. This is a simulation. The live server gives each worker one job at a time.
+**Where it lives.** `sim/index.mjs`, server model `batch`. This is a simulation. The live server gives each worker one job at a time. With a real model and more than one worker, the model server batches those jobs. [The sequel](docs/LEARN_REAL_MODEL.md#9-four-at-once-more-together-slower-each) shows what that did on one laptop.
 
 **Check yourself**
 
@@ -594,7 +599,7 @@ The price is real. 16 of 100 got no answer at all, and 60 of 100 big requests st
 
 An action is **idempotent** when doing it twice has the same effect as doing it once. A program sends a job and the connection drops. Did the job arrive? It cannot know. So it sends the job again with the same **idempotency key**. The server recognises the key and returns the first job instead of starting a second.
 
-**Where it lives.** `queue.js` implements the queue limit, cancelling, timeouts and retries. `runtime/slots.js` holds the slots and `runtime/breaker.js` is the circuit breaker. `mock-worker.js` and `ollama-worker.js` mark errors as retryable. `runtime/idempotency.js` remembers keys for ten minutes. The same key with the same content returns the first job. The same key with different content is refused, because that must be a mistake. The Failure lab page lets you cause each of these failures and watch.
+**Where it lives.** `queue.js` implements the queue limit, cancelling, timeouts and retries. `runtime/slots.js` holds the slots and `runtime/breaker.js` is the circuit breaker. `mock-worker.js`, `llama-worker.js` and `ollama-worker.js` mark errors as retryable. `runtime/idempotency.js` remembers keys for ten minutes. The same key with the same content returns the first job. The same key with different content is refused, because that must be a mistake. The Failure lab page lets you cause each of these failures and watch.
 
 **Check yourself**
 
@@ -723,14 +728,21 @@ Say this without being asked. It makes everything else more believable.
 
 - The policies were compared on recorded arrivals of a real service, in a simulation with assumed speeds.
 - The live server really queues, cancels and times jobs, with a synthetic worker.
+- The same server has run a small real model on one laptop. There, reading and writing speed and the effect of batching were measured.
 - Unlimited shortest first helps many small requests and harms the large ones. A bypass limit protects them and gives back most of the gain.
 - On this data, simple estimators did not beat a constant.
 
+**About the rules on the real model:**
+
+<!-- RESULT: what may be claimed about the rules on the real model, and what may not -->
+The comparison of the rules on the real model is described in `research/REAL_MODEL.md`.
+
 **You cannot say:**
 
-- That any real model became faster. None has been contacted.
+- That a rule makes the model faster. A rule changes who waits, not how fast the machine computes.
+- That results from one small model on one laptop hold for other models or machines.
 - That the results hold for other services. There is one recording of under an hour.
-- That the container works. Nobody has built it.
+- That the container works for real use. GitHub's test machine has built it, started it and got an answer, and nothing more.
 - That the server can pause a running answer. It cannot.
 
 ## Answers

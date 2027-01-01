@@ -36,7 +36,7 @@ One burst of the kind "Mixed sizes" holds ten requests. One of 4,000 tokens star
 "The project also tests models that guess how long an answer will be. Five were refused. The best one predicts slightly better than a constant, but it did not help the scheduler, and the limits were written down before the test."
 
 **1:15. Stay on the page.**
-"On recorded Azure traffic, in a simulation, shortest first raises the requests on time from 933 to 1,279 of 1,764. The slow end for long prompts goes from 12 to 21 seconds. The answers you saw are filler text. No real model has run yet. What works is the queue, the measurement and the way decisions are made."
+"On recorded Azure traffic, in a simulation, shortest first raises the requests on time from 933 to 1,279 of 1,764. The slow end for long prompts goes from 12 to 21 seconds. The answers you saw are filler text from a stand-in. The project also runs a small real model on this laptop, which I can show separately."
 
 ## The five-minute talk
 
@@ -63,7 +63,21 @@ One burst of the kind "Mixed sizes" holds ten requests. One of 4,000 tokens star
 3. Click **Reset the queue**.
 
 **4:30 to 5:00. What is real.**
-"The research is simulated with assumed speeds. The live queue is real, with a synthetic worker. No real model has been contacted and the container has only run on GitHub's test machine. One more thing. The simulator had an error that made two ideas look worse than they are. It was found by checking a surprising result. It was fixed, a test was added, everything ran again, and the report says what changed."
+"I keep four kinds of evidence apart. The research is simulated with assumed speeds. A second simulation is calibrated on this laptop. The live queue you saw is real, with a synthetic worker. And a small model, Qwen 1.5B, has answered real prompts on this laptop. The container has only run on GitHub's test machine. One more thing. The simulator had an error that made two ideas look worse than they are. It was found by checking a surprising result. It was fixed, a test was added, everything ran again, and the report says what changed."
+
+## Optional: the real model
+
+Only if llama.cpp and the model file are already on the computer. [REAL_MODEL.md](REAL_MODEL.md) has the steps. Try it once before you present.
+
+1. Stop the server with Ctrl-C. Run `node serve.js --real` and open http://127.0.0.1:8787/app/#/real. The label at the top now shows the model.
+2. Under "Or send a mixed set", click **Send all 8 at once**. "These are real prompts and real answers, written on this laptop."
+3. Under "Same requests, another rule", choose another rule and click **Send the same set again**. "One run each is a demonstration, not a result."
+4. Click **Measured**. "These are the stored measurements. On this laptop, at normal power, the model reads about 824 tokens per second. It writes about 75 per second for one answer."
+
+What to say about the rules on the real model:
+
+<!-- RESULT: one or two sentences to say about the rules on the real model -->
+The comparison of the rules on the real model is described in `research/REAL_MODEL.md`.
 
 ## If something goes wrong
 

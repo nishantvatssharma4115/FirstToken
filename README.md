@@ -18,7 +18,7 @@ You need Node 22.13 or newer. There is nothing to install.
 node serve.js
 ```
 
-Open http://127.0.0.1:8787/app/. The server listens on this computer only. The answers are filler text from a synthetic worker. No language model runs.
+Open http://127.0.0.1:8787/app/. The server listens on this computer only. The answers are filler text from a synthetic worker. This way of starting runs no language model. [Running a real model](#running-a-real-model) shows the other way.
 
 ## What you can do
 
@@ -26,14 +26,45 @@ Open http://127.0.0.1:8787/app/. The server listens on this computer only. The a
 |---|---|
 | **Overview** | See the problem in one figure, the main findings, and how much of it is real |
 | **Live queue** | Send a request or a burst of ten. Watch who goes first and why. Change the rule and the number of workers |
+| **Real model** | Send real prompts to a language model on this computer. Send the same set again under another rule. Needs `node serve.js --real` |
 | **Policy lab** | Simulate the rules in your browser. Choose the traffic, the load, the workers and whether a worker serves one request or several at once |
 | **Experiments** | Run the same requests under several rules with real clocks. Results are stored and can be repeated and exported |
+| **Measured** | Read the stored measurements of the real model and of this machine |
 | **Models** | See which output-length estimator is in use, which were refused, and the reasons |
 | **Failure lab** | Crash, slow down or hang a worker, overload the queue, cancel a request, and watch the system recover |
 
+## Running a real model
+
+This is optional. You need llama.cpp and one model file on your computer. This project uses Qwen2.5-1.5B-Instruct, 4-bit, 1.12 GB. Nothing is downloaded for you. [docs/REAL_MODEL.md](docs/REAL_MODEL.md) gives the steps.
+
+```sh
+node serve.js --real
+```
+
+Then open http://127.0.0.1:8787/app/#/real. The program loads the model, starts the gateway and stops both on Ctrl-C. If the model cannot be used, it says why and stops. It never falls back to the synthetic worker.
+
+What to expect, on an Apple M3 with 8 GB of memory at normal power:
+
+| Measured at the model server | Value |
+|---|---:|
+| Loading, with the file probably already in the file cache | 0.6 to 1.6 s |
+| Reading a prompt | about 824 tokens per second |
+| Writing, one answer alone | about 75 tokens per second |
+| Writing all together, 8 requests one at a time | 52 tokens per second |
+| Writing all together, the same 8 requests four at a time | 110 tokens per second |
+
+The last two rows count the whole workload, reading included. Source: `research/results/real-hardware.json`. Another machine or model gives other numbers.
+
+[docs/LEARN_REAL_MODEL.md](docs/LEARN_REAL_MODEL.md) explains what changes with a real model. [real/PROTOCOL.md](real/PROTOCOL.md) says how the experiment was planned before the first comparison.
+
 ## Main findings
 
-Square brackets hold 95% intervals. Findings 1 to 8 are simulated with assumed speeds. Finding 9 and the second half of finding 8 use real clocks and a synthetic worker.
+Square brackets hold 95% intervals. Findings 1 to 8 are simulated with assumed speeds. Finding 9 and the second half of finding 8 use real clocks and a synthetic worker. None of the nine uses a language model.
+
+On the real model:
+
+<!-- RESULT: main finding on the real model: do the rules differ, by how much, who pays, and how it compares with findings 1 to 9 -->
+The comparison of the rules on the real model is described in `research/REAL_MODEL.md`.
 
 1. **Bursts cause the waiting, not the average load.** In the last 1,764 requests of the recorded traffic, four workers are busy only 18% of the time on average. Still, arrival order gives just 53% of the requests a first token within one second. The reason is timing: 83% of the seconds have no arrival at all, and the busiest second has 38.
 
@@ -73,11 +104,15 @@ flowchart LR
   gateway --> queue["queue.js: jobs, slots, retries, timeouts"]
   queue --> scheduler["scheduler/index.mjs: twelve rules"]
   queue --> mock["mock-worker.js: synthetic"]
-  queue --> ollama["ollama-worker.js: optional, never run with a real model"]
+  queue --> llama["llama-worker.js: real model"]
+  llama --> server["llama-server: the model server, llama.cpp"]
+  queue --> ollama["ollama-worker.js: optional, never run against a real Ollama"]
   gateway --> store[("SQLite: stored experiments")]
   page -->|"policy lab"| sim["sim/: simulator"]
   sim --> scheduler
   research["research/: experiments"] --> sim
+  real["real/: experiment on the real model"] -->|"HTTP"| gateway
+  real -->|"calibrated speeds"| sim
   ml["ml/: estimators"] --> mlops["mlops/: checks, registry, rollback"]
   mlops -->|"champion"| queue
 ```
@@ -89,6 +124,7 @@ The live server, the simulator and the browser load the same scheduler file. A r
 - **Same requests for every rule.** The research comparisons are paired, and their intervals come from resampling the paired differences.
 - **Independent calculations.** The simulator reproduces the original engine exactly on the training and validation rows. It also agrees with textbook waiting-time formulas within 5%.
 - **A real server.** Finding 9 compares the simulator with the live server.
+- **A plan written first.** The experiment on the real model follows [real/PROTOCOL.md](real/PROTOCOL.md). What changed after the first comparison is listed there.
 - **A frozen reference.** `node bench.js --check` recalculates the original study and compares it with `results/benchmark.json`. Never overwrite that file to make a difference go away.
 - **Limits set in advance.** `mlops/policy.json` was written before any challenger was evaluated. Models are checked by fingerprint before they are used.
 - **Test rows kept apart.** The research and the model checks do not read the last 1,764 rows. The estimator study scored them once, at the end. They are not untouched, because earlier work on this project had already used them.
@@ -97,10 +133,12 @@ The live server, the simulator and the browser load the same scheduler file. A r
 
 | Kind | What it covers |
 |---|---|
-| **Simulated** | Findings 1 to 8, the policy lab and the research. The machine is assumed to read 12,000 tokens and write 100 tokens per second. Good for comparing rules, not for predicting a real machine |
+| **Simulated, assumed speeds** | Findings 1 to 8, the policy lab and the research. The machine is assumed to read 12,000 tokens and write 100 tokens per second. Good for comparing rules, not for predicting a real machine |
+| **Simulated, calibrated on this machine** | The same simulator with speeds fitted to the real model on one laptop. It is tested against measured times, and holds only for that model and machine |
 | **Measured with a synthetic worker** | The live queue, the stored experiments and finding 9. Queueing, timing, cancelling and failures really happen. The answers are filler text |
-| **Never verified** | No real language model has been contacted. Prometheus and Grafana have never been connected |
-| **Checked on another machine** | GitHub runs the tests, the frozen benchmark and the model checks on Linux for every change. It also builds the container, starts it and waits for an answer |
+| **Measured with a real model** | The Real model and Measured pages and `real/`. One small model, one laptop, real prompts and real answers. The quality of the answers was not studied |
+| **Never verified** | The Ollama adapter has not run against a real Ollama. Prometheus and Grafana have never been connected |
+| **Checked on another machine** | GitHub runs the tests, the frozen benchmark and the model checks on Linux for every pushed change. No real model runs there. It also builds the container, starts it and waits for an answer |
 
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) has the full list.
 
@@ -110,11 +148,13 @@ The live server, the simulator and the browser load the same scheduler file. A r
 |---|---|
 | `scheduler/` | The twelve scheduling rules in one file, used everywhere |
 | `queue.js`, `gateway.js`, `serve.js`, `runtime/` | The live server: jobs, worker slots, retries, circuit breaker, API, metrics, storage, and the model in use |
-| `mock-worker.js`, `ollama-worker.js` | The synthetic worker, and an optional adapter for Ollama |
+| `mock-worker.js`, `llama-worker.js`, `ollama-worker.js` | The synthetic worker, the llama.cpp worker for a real model, and an optional adapter for Ollama |
+| `runtime/llama-server.js` | Starts and stops the installed model server |
+| `real/`, `workloads/` | The experiment on the real model, and its prompts |
 | `sim/`, `research/`, `validation/` | The simulator, the experiments, and the comparison with the live server |
 | `ml/`, `mlops/` | Estimators of the answer size, and their checks, registry, drift report and rollback |
 | `advisor/` | Recommends a rule from the traffic it has seen |
-| `web/app/` | The six pages |
+| `web/app/` | The eight pages |
 | `ops/` | Runbook, alerts, dashboard, and one command that checks everything |
 | `engine.js`, `bench.js`, `train.py`, `models.json`, `results/`, `data/` | The original study, kept as a frozen reference |
 | `test/`, `testing/` | Tests, and helpers for them |
@@ -124,6 +164,7 @@ The live server, the simulator and the browser load the same scheduler file. A r
 | Command | What it does |
 |---|---|
 | `node serve.js` | Start the server on 127.0.0.1:8787 |
+| `node serve.js --real` | The same with a real model. See [docs/REAL_MODEL.md](docs/REAL_MODEL.md) |
 | `node serve.js --health` | Ask a running server whether it is alive |
 | `node serve.js --smoke` | Start on a free port, run a burst of ten, print the result, stop |
 | `node --test` | Run the tests |
@@ -139,9 +180,9 @@ The live server, the simulator and the browser load the same scheduler file. A r
 | `node build.js` | Build `FirstToken.html`, the original offline page |
 | `node cap-sweep.js` | Compare bypass limits on the validation rows |
 
-Settings are environment variables: `FIRSTTOKEN_PORT` (8787), `FIRSTTOKEN_POLICY` (`fifo`), `FIRSTTOKEN_CAP` (3), `FIRSTTOKEN_WORKERS` (1), `FIRSTTOKEN_MAX_QUEUE` (64), `FIRSTTOKEN_TIMEOUT_MS` (30000), `FIRSTTOKEN_RETRIES` (2) and `FIRSTTOKEN_DB` (`.firsttoken/experiments.sqlite`, or `off`).
+Settings are environment variables: `FIRSTTOKEN_PORT` (8787), `FIRSTTOKEN_POLICY` (`fifo`), `FIRSTTOKEN_CAP` (3), `FIRSTTOKEN_WORKERS` (1), `FIRSTTOKEN_MAX_QUEUE` (64), `FIRSTTOKEN_TIMEOUT_MS` (30000, or 120000 with `--real`), `FIRSTTOKEN_RETRIES` (2) and `FIRSTTOKEN_DB` (`.firsttoken/experiments.sqlite`, or `off`).
 
-To try a real model, install Ollama and a model yourself. Then start with `FIRSTTOKEN_WORKER=ollama FIRSTTOKEN_OLLAMA_MODEL=name node serve.js`. Nobody has done this yet, so expect surprises.
+The settings of the model server are in [docs/REAL_MODEL.md](docs/REAL_MODEL.md). There is also an adapter for Ollama: `FIRSTTOKEN_WORKER=ollama FIRSTTOKEN_OLLAMA_MODEL=name node serve.js`. It has not been run against a real Ollama, so expect surprises.
 
 | Problem | Fix |
 |---|---|
@@ -168,7 +209,7 @@ Long prompts have at least 4,096 input tokens. There are 245. The p95 is the tim
 
 ## Learn more
 
-- [LEARN.md](LEARN.md) teaches the whole system from the beginning.
+- [LEARN.md](LEARN.md) teaches the whole system from the beginning. [docs/LEARN_REAL_MODEL.md](docs/LEARN_REAL_MODEL.md) is the sequel about a real model.
 - [docs/INTERVIEW.md](docs/INTERVIEW.md) has questions and answers. [docs/DEMO.md](docs/DEMO.md) has the scripts for showing the project.
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/SCHEDULING.md](docs/SCHEDULING.md) and [docs/INTERFACES.md](docs/INTERFACES.md) hold the design, the rules and the contracts.
 - [research/REPORT.md](research/REPORT.md) and [ml/REPORT.md](ml/REPORT.md) hold the full results.

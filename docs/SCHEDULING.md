@@ -6,7 +6,7 @@ The live queue, `queue.js`, and the simulator, `sim/index.mjs`, load that same f
 
 ## Shared rules
 
-- **Work** is the predicted time to serve a request: prompt tokens / 12,000 per second plus predicted output tokens / 100 per second. The rates are assumptions and can be set. A request without a prediction counts as 100 output tokens by default.
+- **Work** is the predicted time to serve a request: prompt tokens / 12,000 per second plus predicted output tokens / 100 per second. These rates are assumptions and can be set. With a real model, the live queue uses the speeds from the calibration of that model file, or from `FIRSTTOKEN_LLAMA_RATES`. Without either, the assumed ones stay. The examples below use the assumed ones. A request without a prediction counts as 100 output tokens by default.
 - A request is **overtaken** when a later arrival is served first. The scheduler counts this in `passed`.
 - **Ties** go to the older request.
 - **No policy reads the true output size.** Only the simulator and the worker know it.
@@ -169,8 +169,13 @@ No guarantee in this table is a promise about seconds of waiting. That also depe
 
 **Example.** The running request has 300 predicted tokens left, or 3,000 ms. A waiting one needs 200 ms. It is less than half and saves 2,800 ms, so the running one is paused. If only 35 tokens are left, or 350 ms, nothing is paused.
 
-**Wins** when pausing is free and a few huge answers block many tiny ones. **Fails** in this live system, because neither worker can pause and continue. **It is for simulation only.** Long requests can be paused again and again. **Costs** memory and time for saving a paused answer on a real server. No guarantee against starvation.
+**Wins** when pausing is free and a few huge answers block many tiny ones. **Fails** in this live system, because no worker here can pause and continue. **It is for simulation only.** Long requests can be paused again and again. **Costs** memory and time for saving a paused answer on a real server. No guarantee against starvation.
 
 ## How the policies will be compared
 
-The research run gives every policy the same requests in the simulator. It reports the share of first tokens on time, the slow end for everybody and for long prompts separately, the largest number of bypasses, and fairness between tenants. It uses the recorded traffic and generated workloads, and both the simple server model and the one with continuous batching. All of that is simulation. No real model has been contacted.
+The research run gives every policy the same requests in the simulator. It reports the share of first tokens on time, the slow end for everybody and for long prompts separately, the largest number of bypasses, and fairness between tenants. It uses the recorded traffic and generated workloads, and both the simple server model and the one with continuous batching. All of that is simulation with assumed speeds.
+
+A second study uses the real model. It compares `fifo`, `short`, `simple` with a limit of 3, and `aging` with prompt size only. [real/PROTOCOL.md](../real/PROTOCOL.md) fixes the plan and the measures. It also tests the simulator, calibrated on this machine, against the measured times. Runs with the synthetic worker are a third thing again: real clocks, but planned times in place of a model.
+
+<!-- RESULT: what the real model comparison shows for fifo, short, simple and aging -->
+The comparison of the rules on the real model is described in `research/REAL_MODEL.md`.

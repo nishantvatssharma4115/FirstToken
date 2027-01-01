@@ -8,13 +8,16 @@ Twenty-five questions with short answers you can defend. Say the short answer fi
 A model server can work on only a few requests at once. FirstToken decides which waiting request goes next. It also measures what that choice costs the others. It has twelve rules, a live server, a simulator and a study of when each rule helps.
 
 **2. Isn't this just a simulator?**
-No, but the simulator is where the comparisons come from, and I say so. There is also a live server that really queues, cancels, retries and times jobs, with a synthetic worker. Both load the same scheduler file. I ran the same small workloads through both. They ranked the rules in the same order. After calibrating on arrival order, the average error per request was 6 ms of 1,149 for that rule, 6 ms of 919 for shortest first and 25 ms of 1,028 with a bypass limit. It varies: in an earlier run one near tie went the other way, and shortest first was 134 ms off. What I do not have is a run with a real model.
+No, but the simulator is where the comparisons come from, and I say so. There is also a live server that really queues, cancels, retries and times jobs, with a synthetic worker. Both load the same scheduler file. I ran the same small workloads through both. They ranked the rules in the same order. After calibrating on arrival order, the average error per request was 6 ms of 1,149 for that rule, 6 ms of 919 for shortest first and 25 ms of 1,028 with a bypass limit. It varies: in an earlier run one near tie went the other way, and shortest first was 134 ms off. I also connected a small real model through llama.cpp. That is a separate kind of evidence, and I do not mix it with these numbers.
 
 **3. Did you write all of this yourself?**
 Answer this one honestly and in your own words. AI coding agents wrote most of the code, ran the experiments and drafted the documents. Say which goals and decisions were yours, and what you read, checked and changed. Then offer to explain any file. Being able to defend the work matters more than having typed it.
 
 **4. The speeds are made up. Why should I believe the results?**
-Do not believe the absolute times. Believe the comparisons, within limits. Every rule gets the same requests on the same assumed machine, so a difference comes from the rule. The study also changes the machine model to see which conclusions survive. Some did not, and the report says which.
+In the original simulation they are assumed. Do not believe its absolute times. Believe the comparisons, within limits. Every rule gets the same requests on the same assumed machine, so a difference comes from the rule. The study also changes the machine model to see which conclusions survive. Some did not, and the report says which. I then measured a real model on my laptop, calibrated the simulator with those speeds, and planned a comparison on the real model.
+
+<!-- RESULT: how the calibrated simulation and the real model agree with, or differ from, the simulated conclusions -->
+The comparison of the rules on the real model is described in `research/REAL_MODEL.md`.
 
 **5. Why care about the first token and not the total time?**
 People watch the answer appear. Silence feels broken, and a slow stream does not. The time to the first token is the wait, the reading and one token. The scheduler can change only the wait, so it is the right number to judge a scheduler by. The project tracks completion time too, so a gain is not paid for there.
@@ -31,7 +34,7 @@ With a limit of 3, no request is overtaken more than three times. If ten are wai
 It comes from the first study, which had a strict rule: no slow-end number may get more than 5% worse. The limit passes 9 of 12 conditions. Later research showed how little it gains: to get 90% of requests on time, it needs the same number of workers as arrival order in three of four parts of the recording. For bursts I would now choose waiting credit, the rule `aging`. I report that instead of hiding it.
 
 **9. Which rule would you choose?**
-It depends on the traffic. With a quiet, steady load, arrival order, because reordering gains nothing I can measure. With bursts, `aging`. With deadlines, earliest deadline first. When one customer can flood the queue, fair sharing. With more work than capacity, none of them: refuse work first.
+It depends on the traffic. With a quiet, steady load, arrival order, because reordering gains nothing I can measure. With bursts, `aging`, going by the simulation. With deadlines, earliest deadline first. When one customer can flood the queue, fair sharing. With more work than capacity, none of them: refuse work first.
 
 **10. How does waiting credit prevent starvation?**
 The score is the work minus a tenth of the waiting time. A request with 1.5 seconds of work can be overtaken only by requests that arrive within 15 seconds after it. After that, nothing new can pass it.
@@ -81,7 +84,7 @@ One program on one computer writes the data. SQLite is one file and comes with N
 First, the queue lives in the memory of one process. A restart loses the waiting requests, and a second server would not share them. Next, each decision walks through all waiting requests. The queue is limited to 1,000, so that is fine today. For tens of thousands I would use a structure that keeps them sorted. Last, a model server with its own queue can undo my order, because it reorders out of my sight.
 
 **24. How would you put this in front of a real model server?**
-Measure its reading and writing speed first. Then use the cost of a token to the machine, not the speed one request sees, because a batch shares each step. Send only as many requests as the server can run, so its own queue stays empty. Expect less from predictions: with batching, their advantage over prompt length fell from 1,131 to 90 ms for chat-like work.
+I did it with llama.cpp on one laptop. Measure its reading and writing speed first. Then use the cost of a token to the machine, not the speed one request sees, because a batch shares each step. Send only as many requests as the server has places for, so its own queue stays empty. I tested that: with four requests and two places, two waited inside the server. Expect less from predictions: with batching, their advantage over prompt length fell from 1,131 to 90 ms for chat-like work.
 
 **25. What was the worst mistake in the project?**
 The simulator told the rules how slowly one request writes in a batch, not what a token costs the machine. That made prediction and pausing look worse, and waiting credit better, than they are. It was found by asking whether a surprising result came from the setup itself. It was fixed, a regression test was added, all six experiments ran again, and the report says what changed. The lesson: check a surprising result before you present it.
@@ -96,5 +99,13 @@ Use only these. Each is backed by a file in the project. The work was done with 
 - Evaluated output-length estimators with chronological splits and leakage-safe features. A gate with limits set in advance refused five challengers, including one with a lower error.
 - Implemented a live gateway without npm dependencies: server-sent events, SQLite storage, retries only before visible output, circuit breakers, and worker slots held until work has stopped.
 - Validated the simulator against the live gateway with a synthetic worker. Both ranked three policies in the same order, with a mean error of 6 to 25 ms per request after calibration (up to 134 ms in an earlier run).
+- Connected the gateway to a local llama.cpp server with a 4-bit 1.5B model and measured it on an 8 GB Apple M3: about 824 prompt tokens read per second, and 110 tokens per second over a workload with four requests at once against 52 with one.
 
-Do not add claims about real models, GPUs, users or production. None of those exist yet.
+About real models, claim only what was measured: one small model on one laptop. Do not add claims about data centre GPUs, users or production. None of those exist.
+
+About the rules on the real model:
+
+<!-- RESULT: resume bullet or warning about the result of the rules on the real model -->
+The comparison of the rules on the real model is described in `research/REAL_MODEL.md`.
+
+[LEARN_REAL_MODEL.md](LEARN_REAL_MODEL.md) ends with more interview questions about the real model.

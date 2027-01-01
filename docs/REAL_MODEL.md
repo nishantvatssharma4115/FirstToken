@@ -39,6 +39,7 @@ both. If the model cannot be used, the program says why and stops. It never fall
 | `FIRSTTOKEN_LLAMA_MODEL` | path of the model file, if there are several | the only one in the folder |
 | `FIRSTTOKEN_LLAMA_CACHE` | `on`: the server remembers the beginnings of earlier prompts | off |
 | `FIRSTTOKEN_LLAMA_URL` | use a llama-server that already runs, on this machine | start one |
+| `FIRSTTOKEN_LLAMA_RATES` | reading and writing speed for the rules that weigh time, `900,70` in tokens per second | from the stored calibration, if it is for this model file |
 | `FIRSTTOKEN_TIMEOUT_MS` | longest time for one request once it has started | 120000 |
 
 More places cost memory even when unused: about 117 MB each with this model and 4096 tokens.
