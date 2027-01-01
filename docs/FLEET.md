@@ -213,3 +213,16 @@ HTTP for pages: `GET /v1/fleet` -> `{mode: 'fleet'|'single', kind, routing, stra
 
 Orphans: the launcher starts children with an IPC channel. A child ends itself when that channel closes, even if the launcher was killed.
 Lab actions (`POST /v1/fleet/lab {action, workerId, ...}`: `add`, `kill`, `restart`, `isolate`, `freeze`, `slow`, `drain`, `resume`, `restart-coordinator`) go from the coordinator to the launcher over IPC. Without a launcher they answer 409 `no_launcher`. They name a worker id, never a process id.
+
+## 13. Messages between the launcher and its children (IPC, not the network)
+
+| Direction | Message |
+|---|---|
+| worker to launcher | `{type: 'hello', workerId, incarnation}` once, before registering |
+| launcher to worker | `{type: 'isolate', ms}`, `{type: 'slow', factor}` (1 is normal) |
+| coordinator to launcher | `{type: 'ready', port, fleetPort}` once, `{type: 'lab', n, action, workerId, ...args}` |
+| launcher to coordinator | `{type: 'lab', n, ok, code?, message?, result?}` |
+
+A worker started by the launcher gets `FIRSTTOKEN_FLEET_URL` (`http://127.0.0.1:PORT`) and `FIRSTTOKEN_FLEET_TOKEN` in its environment and, after a restart, `--replaces INCARNATION`.
+`drain` and `resume` need no launcher: the coordinator does them itself. `kill`, `restart`, `add`, `isolate {ms}`, `freeze {ms}`, `slow {factor}` and `restart-coordinator` go to the launcher.
+A lab action with a wrong worker id answers 404 `unknown_worker`, one that does not fit the worker's state 409 `not_possible`.

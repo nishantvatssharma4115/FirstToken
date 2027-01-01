@@ -9,11 +9,11 @@ Local work only. No push without the user's permission. Nothing here is merged i
 
 | Part | Designed | Written | Tested | Reviewed |
 |---|---|---|---|---|
-| Contract `docs/FLEET.md` | yes | yes | | in progress |
+| Contract `docs/FLEET.md` | yes, version 2 | yes | | yes, 15 faults found and answered |
 | `fleet/protocol.js`, `router.js`, `registry.js` | yes | | | |
 | `fleet/store.js`, journal and restore in `queue.js` | yes | | | |
 | `fleet/fleet.js`, `agent.js`, `worker.mjs` | yes | | | |
-| `fleet/launcher.mjs`, lab, demonstrations | yes | | | |
+| `fleet/launcher.mjs`, `fleet/demos.mjs` | yes | yes, never run | | |
 | Pages fleet and lab | yes | | | |
 | Metrics, experiments | yes | | | |
 | `docs/LEARN_DISTRIBUTED_SYSTEMS.md` | | | | |
@@ -32,3 +32,11 @@ Each file has one owner at a time. `queue.js` belongs to B, then to nobody but t
 ## Log
 
 - 22:35 Session 1 main study healthy: 12 of 88 runs on disk. Worktree made. Contract version 1 written, sent to an independent reviewer before any code.
+- 22:41 Review of version 1 came back with 15 faults. Version 2 written, failure suite of 25 scenarios fixed before the code.
+- 22:42 Four builders at work, each with its own files: protocol/router/registry; store/queue/scheduler; fleet/agent/worker; pages.
+- 22:44 Launcher and three demonstrations written by the integrator. Only the syntax has been checked.
+
+## Next, for the integrator
+
+1. Read the four reports, settle mismatches. Wire `gateway.js`, `serve.js --fleet`, `runtime/api-v1.js`, `runtime/metrics.js`.
+2. After the measurements: Session 1 analysis and baseline first, then the tests here, smallest first.
