@@ -1,0 +1,218 @@
+{
+ "kind": "synthetic workers, real processes",
+ "what": "Fleet study \"capacity\"",
+ "warning": "The workers wait instead of computing. This measures coordination on one laptop, not computing power.",
+ "environment": {
+  "at": "2027-01-01T19:18:00.127Z",
+  "cpu": "Apple M3",
+  "node": "v22.18.0",
+  "loadAverage": [
+   2.01,
+   1.73,
+   1.64
+  ],
+  "longestPauseMs": 0,
+  "codeSha256": "001ee27c8fd46b7f"
+ },
+ "tookSeconds": 20,
+ "rows": [
+  {
+   "processes": 1,
+   "places": 8,
+   "trial": 0,
+   "position": 0,
+   "done": 400,
+   "acceptedMs": 93.2,
+   "tookMs": 1858.7,
+   "perSecond": 215.2
+  },
+  {
+   "processes": 2,
+   "places": 16,
+   "trial": 0,
+   "position": 1,
+   "done": 400,
+   "acceptedMs": 98.9,
+   "tookMs": 858.7,
+   "perSecond": 465.8
+  },
+  {
+   "processes": 4,
+   "places": 32,
+   "trial": 0,
+   "position": 2,
+   "done": 400,
+   "acceptedMs": 132.9,
+   "tookMs": 484.7,
+   "perSecond": 825.2
+  },
+  {
+   "processes": 8,
+   "places": 64,
+   "trial": 0,
+   "position": 3,
+   "done": 400,
+   "acceptedMs": 350.8,
+   "tookMs": 376,
+   "perSecond": 1063.8
+  },
+  {
+   "processes": 2,
+   "places": 16,
+   "trial": 1,
+   "position": 0,
+   "done": 400,
+   "acceptedMs": 89.7,
+   "tookMs": 888.1,
+   "perSecond": 450.4
+  },
+  {
+   "processes": 4,
+   "places": 32,
+   "trial": 1,
+   "position": 1,
+   "done": 400,
+   "acceptedMs": 140.9,
+   "tookMs": 468.4,
+   "perSecond": 854
+  },
+  {
+   "processes": 8,
+   "places": 64,
+   "trial": 1,
+   "position": 2,
+   "done": 400,
+   "acceptedMs": 392,
+   "tookMs": 458.2,
+   "perSecond": 873
+  },
+  {
+   "processes": 1,
+   "places": 8,
+   "trial": 1,
+   "position": 3,
+   "done": 400,
+   "acceptedMs": 83.4,
+   "tookMs": 1703.5,
+   "perSecond": 234.8
+  },
+  {
+   "processes": 4,
+   "places": 32,
+   "trial": 2,
+   "position": 0,
+   "done": 400,
+   "acceptedMs": 138.8,
+   "tookMs": 463.5,
+   "perSecond": 862.9
+  },
+  {
+   "processes": 8,
+   "places": 64,
+   "trial": 2,
+   "position": 1,
+   "done": 400,
+   "acceptedMs": 345.7,
+   "tookMs": 390.7,
+   "perSecond": 1023.7
+  },
+  {
+   "processes": 1,
+   "places": 8,
+   "trial": 2,
+   "position": 2,
+   "done": 400,
+   "acceptedMs": 89.3,
+   "tookMs": 1674.6,
+   "perSecond": 238.9
+  },
+  {
+   "processes": 2,
+   "places": 16,
+   "trial": 2,
+   "position": 3,
+   "done": 400,
+   "acceptedMs": 86.6,
+   "tookMs": 948.1,
+   "perSecond": 421.9
+  },
+  {
+   "processes": 8,
+   "places": 64,
+   "trial": 3,
+   "position": 0,
+   "done": 400,
+   "acceptedMs": 340.3,
+   "tookMs": 387.1,
+   "perSecond": 1033.2
+  },
+  {
+   "processes": 1,
+   "places": 8,
+   "trial": 3,
+   "position": 1,
+   "done": 400,
+   "acceptedMs": 82.7,
+   "tookMs": 1651.5,
+   "perSecond": 242.2
+  },
+  {
+   "processes": 2,
+   "places": 16,
+   "trial": 3,
+   "position": 2,
+   "done": 400,
+   "acceptedMs": 86.1,
+   "tookMs": 907.5,
+   "perSecond": 440.8
+  },
+  {
+   "processes": 4,
+   "places": 32,
+   "trial": 3,
+   "position": 3,
+   "done": 400,
+   "acceptedMs": 143.2,
+   "tookMs": 471,
+   "perSecond": 849.3
+  }
+ ],
+ "table": [
+  {
+   "processes": 1,
+   "places": 8,
+   "perSecond": 232.8,
+   "lowest": 215.2,
+   "highest": 242.2,
+   "done": 1600,
+   "requests": 1600
+  },
+  {
+   "processes": 2,
+   "places": 16,
+   "perSecond": 444.7,
+   "lowest": 421.9,
+   "highest": 465.8,
+   "done": 1600,
+   "requests": 1600
+  },
+  {
+   "processes": 4,
+   "places": 32,
+   "perSecond": 847.9,
+   "lowest": 825.2,
+   "highest": 862.9,
+   "done": 1600,
+   "requests": 1600
+  },
+  {
+   "processes": 8,
+   "places": 64,
+   "perSecond": 998.4,
+   "lowest": 873,
+   "highest": 1063.8,
+   "done": 1600,
+   "requests": 1600
+  }
+ ]
+}

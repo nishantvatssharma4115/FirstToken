@@ -1,0 +1,313 @@
+{
+ "kind": "synthetic workers, real processes",
+ "what": "Fleet study \"recovery\"",
+ "warning": "The workers wait instead of computing. This measures coordination on one laptop, not computing power.",
+ "environment": {
+  "at": "2027-01-01T19:26:39.094Z",
+  "cpu": "Apple M3",
+  "node": "v22.18.0",
+  "loadAverage": [
+   1.62,
+   1.87,
+   1.79
+  ],
+  "longestPauseMs": 0,
+  "codeSha256": "001ee27c8fd46b7f"
+ },
+ "tookSeconds": 392,
+ "note": "The pause of 0.5 s that the launcher normally makes before it starts the coordinator again was set to 0 here.",
+ "rows": [
+  {
+   "kind": "kill",
+   "trial": 0,
+   "noticedMs": 5357,
+   "runningAgainMs": 5529,
+   "state": "done",
+   "attempts": 2
+  },
+  {
+   "kind": "kill",
+   "trial": 1,
+   "noticedMs": 5262,
+   "runningAgainMs": 5367,
+   "state": "done",
+   "attempts": 2
+  },
+  {
+   "kind": "kill",
+   "trial": 2,
+   "noticedMs": 5815,
+   "runningAgainMs": 5818,
+   "state": "done",
+   "attempts": 2
+  },
+  {
+   "kind": "kill",
+   "trial": 3,
+   "noticedMs": 5417,
+   "runningAgainMs": 5441,
+   "state": "done",
+   "attempts": 2
+  },
+  {
+   "kind": "kill",
+   "trial": 4,
+   "noticedMs": 5951,
+   "runningAgainMs": 6078,
+   "state": "done",
+   "attempts": 2
+  },
+  {
+   "kind": "kill",
+   "trial": 5,
+   "noticedMs": 5443,
+   "runningAgainMs": 5546,
+   "state": "done",
+   "attempts": 2
+  },
+  {
+   "kind": "kill",
+   "trial": 6,
+   "noticedMs": 5314,
+   "runningAgainMs": 5356,
+   "state": "done",
+   "attempts": 2
+  },
+  {
+   "kind": "kill",
+   "trial": 7,
+   "noticedMs": 5577,
+   "runningAgainMs": 5643,
+   "state": "done",
+   "attempts": 2
+  },
+  {
+   "kind": "kill",
+   "trial": 8,
+   "noticedMs": 5135,
+   "runningAgainMs": 5174,
+   "state": "done",
+   "attempts": 2
+  },
+  {
+   "kind": "kill",
+   "trial": 9,
+   "noticedMs": 5802,
+   "runningAgainMs": 5853,
+   "state": "done",
+   "attempts": 2
+  },
+  {
+   "kind": "freeze",
+   "trial": 0,
+   "noticedMs": 5253,
+   "runningAgainMs": 5402,
+   "state": "done",
+   "attempts": 2
+  },
+  {
+   "kind": "freeze",
+   "trial": 1,
+   "noticedMs": 5303,
+   "runningAgainMs": 5402,
+   "state": "done",
+   "attempts": 2
+  },
+  {
+   "kind": "freeze",
+   "trial": 2,
+   "noticedMs": 5378,
+   "runningAgainMs": 5443,
+   "state": "done",
+   "attempts": 2
+  },
+  {
+   "kind": "freeze",
+   "trial": 3,
+   "noticedMs": 5799,
+   "runningAgainMs": 5953,
+   "state": "done",
+   "attempts": 2
+  },
+  {
+   "kind": "freeze",
+   "trial": 4,
+   "noticedMs": 5575,
+   "runningAgainMs": 5713,
+   "state": "done",
+   "attempts": 2
+  },
+  {
+   "kind": "freeze",
+   "trial": 5,
+   "noticedMs": 5741,
+   "runningAgainMs": 5899,
+   "state": "done",
+   "attempts": 2
+  },
+  {
+   "kind": "freeze",
+   "trial": 6,
+   "noticedMs": 5134,
+   "runningAgainMs": 5323,
+   "state": "done",
+   "attempts": 2
+  },
+  {
+   "kind": "freeze",
+   "trial": 7,
+   "noticedMs": 5743,
+   "runningAgainMs": 5810,
+   "state": "done",
+   "attempts": 2
+  },
+  {
+   "kind": "freeze",
+   "trial": 8,
+   "noticedMs": 5283,
+   "runningAgainMs": 5465,
+   "state": "done",
+   "attempts": 2
+  },
+  {
+   "kind": "freeze",
+   "trial": 9,
+   "noticedMs": 5315,
+   "runningAgainMs": 5356,
+   "state": "done",
+   "attempts": 2
+  },
+  {
+   "kind": "coordinator",
+   "trial": 0,
+   "answersAgainMs": 72,
+   "workersBackMs": 191,
+   "runningAgainMs": 437,
+   "state": "done",
+   "attempts": 2
+  },
+  {
+   "kind": "coordinator",
+   "trial": 1,
+   "answersAgainMs": 79,
+   "workersBackMs": 178,
+   "runningAgainMs": 408,
+   "state": "done",
+   "attempts": 2
+  },
+  {
+   "kind": "coordinator",
+   "trial": 2,
+   "answersAgainMs": 83,
+   "workersBackMs": 270,
+   "runningAgainMs": 510,
+   "state": "done",
+   "attempts": 2
+  },
+  {
+   "kind": "coordinator",
+   "trial": 3,
+   "answersAgainMs": 75,
+   "workersBackMs": 223,
+   "runningAgainMs": 472,
+   "state": "done",
+   "attempts": 2
+  },
+  {
+   "kind": "coordinator",
+   "trial": 4,
+   "answersAgainMs": 72,
+   "workersBackMs": 256,
+   "runningAgainMs": 496,
+   "state": "done",
+   "attempts": 2
+  },
+  {
+   "kind": "coordinator",
+   "trial": 5,
+   "answersAgainMs": 60,
+   "workersBackMs": 269,
+   "runningAgainMs": 507,
+   "state": "done",
+   "attempts": 2
+  },
+  {
+   "kind": "coordinator",
+   "trial": 6,
+   "answersAgainMs": 81,
+   "workersBackMs": 214,
+   "runningAgainMs": 432,
+   "state": "done",
+   "attempts": 2
+  },
+  {
+   "kind": "coordinator",
+   "trial": 7,
+   "answersAgainMs": 81,
+   "workersBackMs": 188,
+   "runningAgainMs": 420,
+   "state": "done",
+   "attempts": 2
+  },
+  {
+   "kind": "coordinator",
+   "trial": 8,
+   "answersAgainMs": 82,
+   "workersBackMs": 239,
+   "runningAgainMs": 429,
+   "state": "done",
+   "attempts": 2
+  },
+  {
+   "kind": "coordinator",
+   "trial": 9,
+   "answersAgainMs": 79,
+   "workersBackMs": 175,
+   "runningAgainMs": 420,
+   "state": "done",
+   "attempts": 2
+  }
+ ],
+ "kill": {
+  "noticed": {
+   "median": 5430,
+   "lowest": 5135,
+   "highest": 5951
+  },
+  "runningAgain": {
+   "median": 5538,
+   "lowest": 5174,
+   "highest": 6078
+  }
+ },
+ "freeze": {
+  "noticed": {
+   "median": 5347,
+   "lowest": 5134,
+   "highest": 5799
+  },
+  "runningAgain": {
+   "median": 5454,
+   "lowest": 5323,
+   "highest": 5953
+  }
+ },
+ "coordinator": {
+  "answersAgain": {
+   "median": 79,
+   "lowest": 60,
+   "highest": 83
+  },
+  "workersBack": {
+   "median": 219,
+   "lowest": 175,
+   "highest": 270
+  },
+  "runningAgain": {
+   "median": 435,
+   "lowest": 408,
+   "highest": 510
+  }
+ },
+ "allDone": true
+}

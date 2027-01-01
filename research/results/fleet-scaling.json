@@ -1,0 +1,358 @@
+{
+ "kind": "synthetic workers, real processes",
+ "what": "Fleet study \"scaling\"",
+ "warning": "The workers wait instead of computing. This measures coordination on one laptop, not computing power.",
+ "environment": {
+  "at": "2027-01-01T19:20:07.204Z",
+  "cpu": "Apple M3",
+  "node": "v22.18.0",
+  "loadAverage": [
+   2.62,
+   1.99,
+   1.75
+  ],
+  "longestPauseMs": 0,
+  "codeSha256": "001ee27c8fd46b7f"
+ },
+ "tookSeconds": 127,
+ "rows": [
+  {
+   "setup": "1 process",
+   "trial": 0,
+   "position": 0,
+   "requests": 40,
+   "done": 40,
+   "failed": [],
+   "secondAttempts": 0,
+   "firstMs": 7370.5,
+   "p90Ms": 15200.4,
+   "longestMs": 16612.9,
+   "totalMs": 7515.6,
+   "makespanMs": 16773.2,
+   "work": "cd982008932e",
+   "jain": 0.339,
+   "byWorker": {
+    "w1": 40
+   }
+  },
+  {
+   "setup": "2 processes",
+   "trial": 0,
+   "position": 1,
+   "requests": 40,
+   "done": 40,
+   "failed": [],
+   "secondAttempts": 0,
+   "firstMs": 3643.9,
+   "p90Ms": 7494.8,
+   "longestMs": 8242.9,
+   "totalMs": 3788.8,
+   "makespanMs": 8460.8,
+   "work": "cd982008932e",
+   "jain": 0.4641,
+   "byWorker": {
+    "w1": 18,
+    "w2": 22
+   }
+  },
+  {
+   "setup": "4 processes",
+   "trial": 0,
+   "position": 2,
+   "requests": 40,
+   "done": 40,
+   "failed": [],
+   "secondAttempts": 0,
+   "firstMs": 1788.7,
+   "p90Ms": 3760,
+   "longestMs": 4094,
+   "totalMs": 1934.3,
+   "makespanMs": 4314.6,
+   "work": "cd982008932e",
+   "jain": 0.6063,
+   "byWorker": {
+    "w1": 10,
+    "w2": 9,
+    "w3": 10,
+    "w4": 11
+   }
+  },
+  {
+   "setup": "1 process with 4 places",
+   "trial": 0,
+   "position": 3,
+   "requests": 40,
+   "done": 40,
+   "failed": [],
+   "secondAttempts": 0,
+   "firstMs": 1782.2,
+   "p90Ms": 3741.6,
+   "longestMs": 4074,
+   "totalMs": 1926.4,
+   "makespanMs": 4294,
+   "work": "cd982008932e",
+   "jain": 0.6066,
+   "byWorker": {
+    "w1": 40
+   }
+  },
+  {
+   "setup": "2 processes",
+   "trial": 1,
+   "position": 0,
+   "requests": 40,
+   "done": 40,
+   "failed": [],
+   "secondAttempts": 0,
+   "firstMs": 3078.1,
+   "p90Ms": 5396.3,
+   "longestMs": 6391.7,
+   "totalMs": 3229.2,
+   "makespanMs": 6538.8,
+   "work": "ebfef8582105",
+   "jain": 0.3995,
+   "byWorker": {
+    "w1": 21,
+    "w2": 19
+   }
+  },
+  {
+   "setup": "4 processes",
+   "trial": 1,
+   "position": 1,
+   "requests": 40,
+   "done": 40,
+   "failed": [],
+   "secondAttempts": 0,
+   "firstMs": 1484.6,
+   "p90Ms": 2667.2,
+   "longestMs": 3503.7,
+   "totalMs": 1635.2,
+   "makespanMs": 3637,
+   "work": "ebfef8582105",
+   "jain": 0.5363,
+   "byWorker": {
+    "w1": 8,
+    "w2": 12,
+    "w3": 9,
+    "w4": 11
+   }
+  },
+  {
+   "setup": "1 process with 4 places",
+   "trial": 1,
+   "position": 2,
+   "requests": 40,
+   "done": 40,
+   "failed": [],
+   "secondAttempts": 0,
+   "firstMs": 1457.1,
+   "p90Ms": 2610,
+   "longestMs": 3450.4,
+   "totalMs": 1604.4,
+   "makespanMs": 3587.9,
+   "work": "ebfef8582105",
+   "jain": 0.5369,
+   "byWorker": {
+    "w1": 40
+   }
+  },
+  {
+   "setup": "1 process",
+   "trial": 1,
+   "position": 3,
+   "requests": 40,
+   "done": 40,
+   "failed": [],
+   "secondAttempts": 0,
+   "firstMs": 6226.5,
+   "p90Ms": 10828.2,
+   "longestMs": 12770.2,
+   "totalMs": 6377.2,
+   "makespanMs": 12874.3,
+   "work": "ebfef8582105",
+   "jain": 0.2926,
+   "byWorker": {
+    "w1": 40
+   }
+  },
+  {
+   "setup": "4 processes",
+   "trial": 2,
+   "position": 0,
+   "requests": 40,
+   "done": 40,
+   "failed": [],
+   "secondAttempts": 0,
+   "firstMs": 2442.2,
+   "p90Ms": 4115.6,
+   "longestMs": 4454.6,
+   "totalMs": 2580.8,
+   "makespanMs": 4590,
+   "work": "59cd3565e69e",
+   "jain": 0.4196,
+   "byWorker": {
+    "w1": 7,
+    "w2": 9,
+    "w3": 12,
+    "w4": 12
+   }
+  },
+  {
+   "setup": "1 process with 4 places",
+   "trial": 2,
+   "position": 1,
+   "requests": 40,
+   "done": 40,
+   "failed": [],
+   "secondAttempts": 0,
+   "firstMs": 2421,
+   "p90Ms": 4056.6,
+   "longestMs": 4424.8,
+   "totalMs": 2557.2,
+   "makespanMs": 4564.8,
+   "work": "59cd3565e69e",
+   "jain": 0.4204,
+   "byWorker": {
+    "w1": 40
+   }
+  },
+  {
+   "setup": "1 process",
+   "trial": 2,
+   "position": 2,
+   "requests": 40,
+   "done": 40,
+   "failed": [],
+   "secondAttempts": 0,
+   "firstMs": 10073,
+   "p90Ms": 16806,
+   "longestMs": 17501.5,
+   "totalMs": 10211.1,
+   "makespanMs": 17655,
+   "work": "59cd3565e69e",
+   "jain": 0.1889,
+   "byWorker": {
+    "w1": 40
+   }
+  },
+  {
+   "setup": "2 processes",
+   "trial": 2,
+   "position": 3,
+   "requests": 40,
+   "done": 40,
+   "failed": [],
+   "secondAttempts": 0,
+   "firstMs": 4993,
+   "p90Ms": 8247.3,
+   "longestMs": 8744.5,
+   "totalMs": 5130.8,
+   "makespanMs": 8901.4,
+   "work": "59cd3565e69e",
+   "jain": 0.2761,
+   "byWorker": {
+    "w1": 20,
+    "w2": 20
+   }
+  },
+  {
+   "setup": "1 process with 4 places",
+   "trial": 3,
+   "position": 0,
+   "requests": 40,
+   "done": 40,
+   "failed": [],
+   "secondAttempts": 0,
+   "firstMs": 1554.5,
+   "p90Ms": 2730.5,
+   "longestMs": 3717.5,
+   "totalMs": 1696.5,
+   "makespanMs": 3837.4,
+   "work": "7ef50a72acf7",
+   "jain": 0.5197,
+   "byWorker": {
+    "w1": 40
+   }
+  },
+  {
+   "setup": "1 process",
+   "trial": 3,
+   "position": 1,
+   "requests": 40,
+   "done": 40,
+   "failed": [],
+   "secondAttempts": 0,
+   "firstMs": 6556.2,
+   "p90Ms": 11339,
+   "longestMs": 13300.4,
+   "totalMs": 6699.8,
+   "makespanMs": 13420.8,
+   "work": "7ef50a72acf7",
+   "jain": 0.2806,
+   "byWorker": {
+    "w1": 40
+   }
+  },
+  {
+   "setup": "2 processes",
+   "trial": 3,
+   "position": 2,
+   "requests": 40,
+   "done": 40,
+   "failed": [],
+   "secondAttempts": 0,
+   "firstMs": 3268.1,
+   "p90Ms": 5623.4,
+   "longestMs": 6792.1,
+   "totalMs": 3412.4,
+   "makespanMs": 6916.8,
+   "work": "7ef50a72acf7",
+   "jain": 0.3857,
+   "byWorker": {
+    "w1": 19,
+    "w2": 21
+   }
+  },
+  {
+   "setup": "4 processes",
+   "trial": 3,
+   "position": 3,
+   "requests": 40,
+   "done": 40,
+   "failed": [],
+   "secondAttempts": 0,
+   "firstMs": 1562.8,
+   "p90Ms": 2750,
+   "longestMs": 3728.8,
+   "totalMs": 1706.2,
+   "makespanMs": 3850.5,
+   "work": "7ef50a72acf7",
+   "jain": 0.5225,
+   "byWorker": {
+    "w1": 7,
+    "w2": 8,
+    "w3": 10,
+    "w4": 15
+   }
+  }
+ ],
+ "times": {
+  "1 process": {
+   "makespanMs": 15180.8,
+   "speedup": 1
+  },
+  "2 processes": {
+   "makespanMs": 7704.5,
+   "speedup": 1.97
+  },
+  "4 processes": {
+   "makespanMs": 4098,
+   "speedup": 3.69
+  },
+  "1 process with 4 places": {
+   "makespanMs": 4071,
+   "speedup": 3.71
+  }
+ }
+}

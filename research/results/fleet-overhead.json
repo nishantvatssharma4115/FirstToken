@@ -1,0 +1,140 @@
+{
+ "kind": "synthetic workers, real processes",
+ "what": "Fleet study \"overhead\"",
+ "warning": "The workers wait instead of computing. This measures coordination on one laptop, not computing power.",
+ "environment": {
+  "at": "2027-01-01T19:55:00.878Z",
+  "cpu": "Apple M3",
+  "node": "v22.18.0",
+  "loadAverage": [
+   1.95,
+   2.11,
+   1.99
+  ],
+  "longestPauseMs": 0,
+  "codeSha256": "001ee27c8fd46b7f"
+ },
+ "tookSeconds": 411,
+ "rows": [
+  {
+   "trial": 0,
+   "single": {
+    "firstMs": 139.44,
+    "totalMs": 428.12
+   },
+   "fleet": {
+    "firstMs": 144.39,
+    "totalMs": 433.72
+   }
+  },
+  {
+   "trial": 1,
+   "fleet": {
+    "firstMs": 144.33,
+    "totalMs": 433.96
+   },
+   "single": {
+    "firstMs": 139.4,
+    "totalMs": 428.12
+   }
+  },
+  {
+   "trial": 2,
+   "single": {
+    "firstMs": 139.61,
+    "totalMs": 428.23
+   },
+   "fleet": {
+    "firstMs": 144.52,
+    "totalMs": 433.63
+   }
+  },
+  {
+   "trial": 3,
+   "fleet": {
+    "firstMs": 144.5,
+    "totalMs": 434.03
+   },
+   "single": {
+    "firstMs": 139.31,
+    "totalMs": 427.46
+   }
+  },
+  {
+   "trial": 4,
+   "single": {
+    "firstMs": 139.53,
+    "totalMs": 428.23
+   },
+   "fleet": {
+    "firstMs": 144.55,
+    "totalMs": 433.81
+   }
+  },
+  {
+   "trial": 5,
+   "fleet": {
+    "firstMs": 144.45,
+    "totalMs": 433.87
+   },
+   "single": {
+    "firstMs": 139.46,
+    "totalMs": 427.79
+   }
+  }
+ ],
+ "perRequest": {
+  "firstText": {
+   "difference": 4.99833333333333,
+   "low": 4.89120833333333,
+   "high": 5.105458333333331,
+   "trials": 6
+  },
+  "total": {
+   "difference": 5.844999999999989,
+   "low": 5.397431801280509,
+   "high": 6.2925681987194695,
+   "trials": 6
+  }
+ },
+ "load": [
+  {
+   "trial": 0,
+   "single": {
+    "makespanMs": 8441.9,
+    "answersPerSecond": 23.7
+   },
+   "fleet": {
+    "makespanMs": 8469.6,
+    "answersPerSecond": 23.6
+   }
+  },
+  {
+   "trial": 1,
+   "fleet": {
+    "makespanMs": 8492.9,
+    "answersPerSecond": 23.5
+   },
+   "single": {
+    "makespanMs": 8462.7,
+    "answersPerSecond": 23.6
+   }
+  },
+  {
+   "trial": 2,
+   "single": {
+    "makespanMs": 8442.6,
+    "answersPerSecond": 23.7
+   },
+   "fleet": {
+    "makespanMs": 8483.9,
+    "answersPerSecond": 23.6
+   }
+  }
+ ],
+ "loadDifferencePercent": 0.4,
+ "means": {
+  "single": 139.45833333333334,
+  "fleet": 144.45666666666668
+ }
+}
