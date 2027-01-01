@@ -7,6 +7,7 @@ import {pairedInterval} from '../real/analyze.mjs';
 import {conclusions} from './real-conclusions.mjs';
 
 const load = name => JSON.parse(fs.readFileSync(new URL(`results/${name}.json`, import.meta.url), 'utf8'));
+const maybe = name => fs.existsSync(new URL(`results/${name}.json`, import.meta.url)) ? load(name) : null; // a study that is not finished yet
 export const must = (ok, claim) => { if (!ok) throw new Error('The results no longer support: ' + claim); };
 const n = (v, d = 1) => Number.isFinite(v) ? v.toFixed(d).replace(/^-/, '−') : '–', s = (ms, d = 1) => n(ms / 1000, d), sign = (v, d = 1) => (v > 0 ? '+' : '') + n(v, d);
 const iv = (x, k = 1000, d = 1) => x.low === null ? `${sign(x.difference / k, d)} [one trial]` : `${sign(x.difference / k, d)} [${n(x.low / k, d)}, ${n(x.high / k, d)}]`;
@@ -14,7 +15,7 @@ const row = c => `| ${c.join(' | ')} |`, table = (head, rows) => [row(head), row
 
 export function buildRealReport() {
   const hw = load('real-hardware'), low = load('real-hardware-low-power'), cal = load('real-calibration'), pol = load('real-policies'), sim = load('real-simulation'), val = load('real-simulation-validation');
-  const one = load('real-side-1'), four = load('real-side-4'), len = load('real-lengths'), led = load('real-ledger'), env = pol.environment, m = env.model;
+  const one = maybe('real-side-1'), four = maybe('real-side-4'), len = load('real-lengths'), led = load('real-ledger'), env = pol.environment, m = env.model;
   const C = Object.fromEntries(pol.conditions.map(c => [c.id, c])), names = c => Object.keys(c.policies), label = (c, k) => c.policies[k].label;
   const level = k => hw.together.byLevel.find(x => x.inFlight === k), h1 = level(1), h4 = level(4);
   const say = conclusions({hw, low, cal, pol, sim, val, one, four, len, led, C, must, n, s, sign, iv, pairedInterval});
@@ -31,7 +32,7 @@ ${table(['Rule', 'First text', 'In %', 'Long prompts', 'Short prompts', 'Longest
   const fairness = table(['Condition', 'Rule', "Jain's index", 'Difference [95%]', 'Mean slowdown', 'Overtaken at most', 'Longest wait s'], pol.conditions.flatMap(c => names(c).map(k => { const p = c.policies[k], v = c.versusFifo[k]; return [c.label.split(',')[0], p.label, n(p.jain, 3), v ? iv(v.jain, 1, 3) : '', n(p.slowdownMean, 1) + '×', p.maxPassed, s(p.worstMs)]; })));
   const simTable = r => table(['Condition', 'Rule', 'Measured s', 'Calibrated simulation s', 'Error %', 'Original simulation s', 'Error %'], r.conditions.flatMap(c => Object.values(c.policies).map(p => [c.label.split(',')[0], p.label, s(p.measuredFirstMs), s(p.simulatedFirstMs), sign(100 * (p.simulatedFirstMs / p.measuredFirstMs - 1), 0), s(p.originalSimulationFirstMs), sign(100 * (p.originalSimulationFirstMs / p.measuredFirstMs - 1), 0)])));
   const errorTable = table(['Prompts', 'Simulation', 'Requests', 'Mean absolute error s', 'Root mean square error s', 'Bias s', 'Of the measured mean'], [['Validation', val], ['Evaluation', sim]].flatMap(([w, r]) => [['calibrated', r.errors], ['original', r.errors.original]].map(([k, e]) => [w, k, e.n, s(e.meanAbsoluteMs, 2), s(e.rmseMs, 2), s(e.biasMs, 2), n(e.percent, 0) + '%'])));
-  const side = ['fifo', 'short'].map(k => { const a = one.conditions[0].policies[k], b = four.conditions[0].policies[k]; return [a.label, s(a.firstMeanMs), s(b.firstMeanMs), iv(pairedInterval(b.perTrialFirstMeanMs.map((v, i) => v - a.perTrialFirstMeanMs[i]))), s(a.totalMeanMs), s(b.totalMeanMs), s(a.tookMs, 0), s(b.tookMs, 0)]; });
+  const side = !one || !four ? null : ['fifo', 'short'].map(k => { const a = one.conditions[0].policies[k], b = four.conditions[0].policies[k]; return [a.label, s(a.firstMeanMs), s(b.firstMeanMs), iv(pairedInterval(b.perTrialFirstMeanMs.map((v, i) => v - a.perTrialFirstMeanMs[i]))), s(a.totalMeanMs), s(b.totalMeanMs), s(a.tookMs, 0), s(b.tookMs, 0)]; });
   const T = led.totals;
 
   return `# FirstToken: Evaluating Intelligent Request Scheduling for Local Language Model Inference
@@ -118,11 +119,11 @@ Calibration on other prompts: reading ${n(cal.rates.inputRate, 0)} tokens per se
 
 ${results}
 
-Rule or machine? The same 4 bursts of 24 requests with one worker and with four:
+${side ? `Rule or machine? The same 4 bursts of 24 requests with one worker and with four:
 
 ${table(['Rule', 'First text s, 1 worker', '4 workers', 'Difference [95%]', 'Finished s, 1 worker', '4 workers', 'Whole burst s, 1 worker', '4 workers'], side)}
 
-${say.results}
+` : ''}${say.results}
 
 ## 14. Simulation against measurement
 
