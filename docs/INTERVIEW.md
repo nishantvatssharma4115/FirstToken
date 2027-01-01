@@ -74,19 +74,38 @@ If a worker fails three times in a row, a circuit breaker stops sending it work,
 News flows only from the server to the page. Commands are ordinary requests. Every connection starts with a full snapshot and then gets numbered events, so a page that missed something starts again from a correct state.
 
 **21. Why not Kafka?**
-Kafka moves long, ordered streams of events between many services. I need the opposite: pick any waiting request, change the order at every step and drop cancelled ones. And there is one process, so a list in memory is enough. For several servers I would first look at a shared store with leases, so that a crashed server gives its jobs back.
+Kafka moves long, ordered streams of events between many services. I need the opposite: pick any waiting request, change the order at every step and drop cancelled ones. One process owns the queue, so a list in memory is enough, with a small database file when the waiting requests must survive a crash. In the worker fleet, leases do what people often want a broker for: a dead worker loses its request, and another one gets it.
 
 **22. Why SQLite and no framework?**
 One program on one computer writes the data. SQLite is one file and comes with Node. No framework means nothing to install and every line is mine to explain. The price is more code to test. PostgreSQL makes sense once several machines write at the same time.
 
 **23. What would break first at scale?**
-First, the queue lives in the memory of one process. A restart loses the waiting requests, and a second server would not share them. Next, each decision walks through all waiting requests. The queue is limited to 1,000, so that is fine today. For tens of thousands I would use a structure that keeps them sorted. Last, a model server with its own queue can undo my order, because it reorders out of my sight.
+First, there is one coordinator. With `--fleet` its waiting requests survive a crash, but while it is down nobody is served, and a second one would not share them. Next, each decision walks through all waiting requests. The queue is limited to 1,000, so that is fine today. For tens of thousands I would use a structure that keeps them sorted. Last, a model server with its own queue can undo my order, because it reorders out of my sight.
 
 **24. How would you put this in front of a real model server?**
 I did it with llama.cpp on one laptop. Measure its reading and writing speed first. Then use the cost of a token to the machine, not the speed one request sees, because a batch shares each step. Send only as many requests as the server has places for, so its own queue stays empty. I tested that: with four requests and two places, two waited inside the server. Expect less from predictions: with batching, their advantage over prompt length fell from 1,131 to 90 ms for chat-like work.
 
 **25. What was the worst mistake in the project?**
 The simulator told the rules how slowly one request writes in a batch, not what a token costs the machine. That made prediction and pausing look worse, and waiting credit better, than they are. It was found by asking whether a surprising result came from the setup itself. It was fixed, a regression test was added, all six experiments ran again, and the report says what changed. The lesson: check a surprising result before you present it.
+
+## Several worker processes
+
+**26. A worker process dies in the middle of a request. What happens?**
+The coordinator hears nothing for six seconds and declares the worker's hold on the request, its lease, over. If no text was shown, the request goes back to its old place in the queue and another worker takes it. If the person had read a part, the request fails with a clear reason, because a second answer could say something else.
+
+**27. Is that "exactly once"?**
+No. A silent worker may still be computing when the second one starts. I guarantee less, and say so: only one attempt can change a request. Every attempt has its own number, and a message with an old number is refused. That is called fencing.
+
+**28. Why does the worker stop by itself before its lease ends?**
+It stops after five seconds without an answer, one second before the coordinator gives its work away. Otherwise a worker that is merely cut off would go on writing an answer that nobody may use.
+
+**29. Did four worker processes make it four times faster?**
+Only with synthetic workers that wait. That shows that coordination is not the limit. On one laptop with one graphics chip, four processes do not make the model faster, and I do not claim it.
+
+**30. What does the routing rule bring?**
+ROUTING_ANSWER
+
+More of these, from easy to hard, are in [LEARN_DISTRIBUTED_SYSTEMS.md](LEARN_DISTRIBUTED_SYSTEMS.md).
 
 ## Resume bullets
 

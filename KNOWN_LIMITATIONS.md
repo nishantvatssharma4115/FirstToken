@@ -26,10 +26,26 @@ What this project does not do, has not checked, or cannot claim.
 
 - **A cancelled request can hold its place for some seconds.** llama.cpp reads a prompt to the end before it notices. The place stays taken until then, so that the next request does not wait where nobody sees it.
 - **Requests that arrive while the model loads** use up their retries quickly. If the model server comes back with fewer places, nothing lowers the number of workers. If the gateway is killed with SIGKILL, the model server stays.
-- **One process, one machine.** The queue lives in memory. A restart loses waiting requests, though stored experiments survive.
+- **One machine.** `node serve.js` is one process with its queue in memory: a restart loses waiting requests. `node serve.js --fleet` stores them, but only the coordinator and the workers on this computer take part.
+- **A burst of more than 128 new connections** in the same instant is cut by macOS (`kern.ipc.somaxconn`), before the gateway sees it. Clients should keep connections open.
 - **No preemption of a live request.** Neither the synthetic worker nor Ollama can pause a generation and continue it later, so preemptive scheduling exists only in the simulator, and the gateway refuses it.
 - **A model server with its own queue can undo the chosen order.** If Ollama accepts fewer requests at a time than the gateway sends, it queues the rest itself, out of sight of the scheduler.
 - **Fair sharing between tenants needs to know the worker's speed.** The synthetic worker states it. For Ollama it is unknown, so a request that fails is charged for the text it produced, not for the time it held the model.
 - **Refusing late requests needs a deadline and a known speed.** Only requests that state a deadline can be refused. For Ollama the speed is unknown, so a request is refused only once its deadline has passed.
 - **A bypass limit is not a time limit.** It bounds how often a request is overtaken, not how long it waits.
 - **No user accounts or encryption.** The gateway listens on this computer only by default and is not built to be exposed to a network.
+
+## Limits of the worker fleet
+
+- **One coordinator.** When it is down, nothing is accepted and nothing runs. It is a single point of failure on purpose: several of them would need consensus.
+- **Never tried on several computers.** All processes share one clock, one drive and one processor. Real networks lose and delay messages in ways that loopback does not. The listener refuses addresses that are not local, and the connections are not encrypted.
+- **Synthetic workers wait, they do not compute.** More worker processes look faster only because waiting costs nothing. This says nothing about more graphics chips.
+- **A request may run twice.** A worker that is silent may still be computing when another one starts. Only one attempt can change the request, and text is never shown from both. This is not "exactly once".
+- **An answer that had begun is not repeated.** If its worker dies, the request fails with `interrupted_after_output`, although another worker may be free.
+- **Requests with a prompt do not survive a crash of the coordinator.** Prompts are never stored, so these requests end with `resubmit_required`.
+- **Power cuts are not covered.** The store survives the death of the process. On macOS it does not ask the drive to empty its own cache (`fullfsync` is off, which would cost about 4 ms per write).
+- **Just after a coordinator restart, a shared model server can get more work than its places**, until the old workers are back, at most one lease of 6 s.
+- **A start that is confirmed too late can run twice for a moment.** The late one is stopped and cannot change the request.
+- **A backend is known by host and port.** Two computers that both say 127.0.0.1 would share one budget. A llama worker states its model only when it registers.
+- **If the launcher itself is killed with SIGKILL**, a worker that was frozen at that moment stays frozen, and the temporary folder stays.
+- **No test notices if the last message is acknowledged before the end is stored.** The code stores first. Ten faults were planted on purpose and this is the only one that no test found.

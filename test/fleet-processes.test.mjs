@@ -85,7 +85,7 @@ function scenario(name, options, body) {
     const store = openFleetStore(path.join(dir, 'fleet.sqlite')), journal = options.journal?.(store) ?? store, kind = options.kind ?? 'synthetic';
     const registry = createRegistry({times: {...TIMES, ...options.times}, breaker: {threshold: 0}});
     const fleet = createFleet({store, registry, router: createRouter(), kind, token: TOKEN, port: 0, rates: {inputRate: 4000, outputRate: 33}});
-    const queue = createQueue({worker: fleet, journal, fatal: e => { fatal.push(e); fleet.halt(e); }, policy: 'fifo', workers: 2, maxRetries: 2, retryBaseMs: 20, timeoutMs: 20000, stopGraceMs: 5000,
+    const queue = createQueue({worker: fleet, journal, fatal: e => { fatal.push(e); fleet.halt(e); }, policy: 'fifo', workers: 2, maxRetries: 2, retryBaseMs: 20, timeoutMs: 20000, stopGraceMs: 5000, ...options.queue,
       observe: e => events.push(e), output: (type, id, data) => { if (type === 'text') answers.set(id, [...answers.get(id) ?? [], data]); }});
     fleet.onEvent((type, data) => queue.emit(type, data));
     const sys = {fleet, registry, queue, store, events, fatal, hands: [], url: `http://127.0.0.1:${await fleet.listen()}`,
@@ -208,7 +208,7 @@ scenario('16: the coordinator itself was frozen: the attempt is lost because the
   const id = s.submit(5000); await s.accepted(id);
   Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 1500); // nothing runs in this process, as if it were stopped
   const j = await s.end(id);
-  assert.deepEqual([j.state, j.attempts, j.lastError], ['done', 2, 'not_held']);
+  assert.deepEqual([j.state, j.attempts, j.lastError], ['done', 2, 'stopped_itself']);
   assert.ok(s.fleet.snapshot().counters.pauses >= 1);
   assert.ok(!s.events.some(e => e.type === 'fleet_worker' && e.to === 'unreachable'), 'its silence was not held against the worker');
 });
@@ -248,6 +248,33 @@ scenario('two worker processes on one model server never give it more than it ha
     assert.equal(fake.state.peak, 2); assert.equal(fake.state.waitPeak, 0, 'nobody waited inside the model server');
     assert.equal(s.fleet.snapshot().backends.length, 1);
   } finally { await fake.close(); }
+});
+
+scenario('one worker process cancels while another keeps the same model server busy: it stays ready and gets its place back', {kind: 'real'}, async s => {
+  const fake = await startFakeLlama({slots: 2, readMsPerToken: 2, tokenMs: 15});
+  try {
+    s.spawn('m1', '--kind', 'llama', '--url', fake.url); s.spawn('m2', '--kind', 'llama', '--url', fake.url);
+    await s.is('m1', 'ready'); await s.is('m2', 'ready');
+    const other = s.queue.submit({inputTokens: 5, prompt: 'ANSWER:600 go on', maxTokens: 600}).id; await s.writing(other);
+    const mine = s.queue.submit({inputTokens: 200, prompt: 'word '.repeat(200)}).id, w = await s.accepted(mine);
+    assert.notEqual(w, s.job(other).assignment.worker);
+    const states = new Set(), watch = setInterval(() => { const x = s.worker(w); states.add(x.state + ':' + x.reason); }, 20);
+    try {
+      s.queue.cancel(mine);
+      await until('the place to be free', () => s.worker(w).active === 0 && !s.worker(w).stopping, 4900);
+      assert.equal(s.job(other).state, 'streaming', 'the other answer still goes on, or this test says nothing');
+      await sleep(1200);
+    } finally { clearInterval(watch); }
+    assert(![...states].some(x => x.startsWith('unhealthy')), [...states].join());
+  } finally { await fake.close(); }
+});
+
+scenario('a worker that accepts and then hangs is counted as failed when the time of the request is over', {queue: {timeoutMs: 400}}, async s => {
+  const h = await new Hand(s, 'w1').start(), id = s.submit(), {attempt} = await h.started();
+  await h.say(attempt, 'accepted'); assert.equal((await s.end(id)).error, 'timeout');
+  await until('the cancel', () => h.commands.some(c => c.type === 'cancel')); await h.finish(attempt, 'cancelled');
+  assert.equal(s.worker('w1').failed, 1);
+  const other = s.submit(), b = await h.started(1); s.queue.cancel(other); await h.finish(b.attempt, 'cancelled'); assert.equal(s.worker('w1').failed, 1, 'a person who cancels says nothing about the worker');
 });
 
 /* ---------- exact moments ---------- */

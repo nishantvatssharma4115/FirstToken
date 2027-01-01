@@ -304,7 +304,7 @@ function createAgent({url, token, workerId, incarnation, replaces = null, places
     while (!stopped() && mine === registration) {
       const sentAt = clock();
       try {
-        const a = await call('register', {workerId, incarnation, ...(replaces && !everRegistered ? {replaces} : {}), places: room(), models, kind, backend, ...(rates ? {rates: {...rates}} : {}), ready: isReady(), holding: [...work.keys()]});
+        const a = await call('register', {workerId, incarnation, ...(replaces && !everRegistered ? {replaces} : {}), places: room(), models, kind, backend, ...(rates ? {rates: {...rates}} : {}), ready: isReady(), holding: [...work.keys()], stopped: [...work.values()].filter(x => x.obsolete).map(x => x.id)});
         if (stopped() || mine !== registration) return;
         if (clock() - sentAt > a.selfStopMs) continue; // frozen between question and answer: that session is over already
         ({session, epoch, selfStopMs} = a); beatEvery = a.heartbeatMs;

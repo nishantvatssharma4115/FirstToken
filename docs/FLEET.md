@@ -1,6 +1,6 @@
 # Fleet: one coordinator, several worker processes
 
-Status: **design, version 2**, after an independent review that found 15 faults in version 1 ([SESSION_02_DECISIONS.md](../SESSION_02_DECISIONS.md)). Contract between the parts of Session 2. Code that differs from this file is wrong, or this file is changed first.
+Status: **implemented and tested on one computer**. Contract version 2, after an independent review that found 15 faults in version 1 ([SESSION_02_DECISIONS.md](../SESSION_02_DECISIONS.md)). Contract between the parts of Session 2. Code that differs from this file is wrong, or this file is changed first.
 
 Words: a **coordinator** is the process that owns the queue and every decision. A **worker process** runs requests. A **place** is room for one running request inside a worker process.
 A **backend** is what really computes: a synthetic timer, or one model server. Several worker processes may share one backend. That is not the same as several models, and several processes on one
@@ -78,7 +78,7 @@ Defaults: heartbeat every 1,000 ms, suspect after 2,500 ms without contact, **le
 
 - The coordinator ends a lease 6,000 ms after the last contact, by its own monotonic clock.
 - A worker measures from the moment it **sent** the last heartbeat that was answered. After 5,000 ms without a newer answer it aborts all its work and discards the results. So it stops before the coordinator gives the work away, if both clocks run at about the same rate and the process gets processor time.
-- A stopped process (SIGSTOP, sleep) breaks that assumption. Then two executions can overlap. Fencing still guarantees that only one result is accepted. On waking, a worker checks its own time before it does anything else. After a self-stop it always registers again. A sleep of the laptop longer than 5 s costs all running attempts if the monotonic clock goes on during sleep. That has not been checked on this Mac.
+- A stopped process (SIGSTOP, sleep) breaks that assumption. Then two executions can overlap. Fencing still guarantees that only one result is accepted. On waking, a worker checks its own time before it does anything else. After a self-stop it always registers again. A sleep of the laptop longer than 5 s costs all running attempts, because Node's monotonic clock goes on during sleep (checked on this Mac on 2 January 2027: it had counted 176,639 s since the start, the clock that stops in sleep 86,759 s).
 - Timestamps of different processes are never subtracted. Workers report durations. All times shown for a job are on the coordinator's clock.
 - If the coordinator itself was asleep (its timer comes back more than 2,000 ms late), it first grants every live session a fresh full lease, because silence says nothing about the workers then.
 - Queue settings in fleet mode: `stopGraceMs` = lease + 3,000; `timeoutMs` must be larger than the lease.
@@ -90,16 +90,16 @@ The worker opens every connection. It needs no port of its own, which is also wh
 
 | Call | Body | Answer |
 |---|---|---|
-| `POST /fleet/v1/register` | `{workerId, incarnation, replaces?, places, models: [id], kind: 'synthetic'\|'llama'\|'ollama', backend: {id, places}, rates?: {inputRate, outputRate}, ready, holding: [attemptId]}` | `{session, epoch, heartbeatMs, selfStopMs, leaseMs, stop: [attemptId]}`. `stop`: attempts it must abort |
+| `POST /fleet/v1/register` | `{workerId, incarnation, replaces?, places, models: [id], kind: 'synthetic'\|'llama'\|'ollama', backend: {id, places}, rates?: {inputRate, outputRate}, ready, holding: [attemptId], stopped?: [attemptId]}` | `{session, epoch, heartbeatMs, selfStopMs, leaseMs, stop: [attemptId]}`. `stop`: attempts it must abort |
 | `GET /fleet/v1/commands?session=&seen=` | | endless lines of JSON: `{c, type: 'start', attempt, job}`, `{c, type: 'cancel', attempt}`, `{c, type: 'drain'}`, `{c, type: 'resume'}`, `{type: 'ping'}` every second. A second call for the same session replaces the first |
 | `POST /fleet/v1/heartbeat` | `{session, n, ready, places, holding: [attemptId], draining, seen: c, stats: {active, done, failed, inputRate, outputRate, rssMB}}` | `{n, stop: [attemptId], ack: {attemptId: seq}}` |
 | `POST /fleet/v1/events` | `{session, events: [{attempt, seq, type, ...}]}` up to 64 | `{ack: {attemptId: seq}, stale: [attemptId]}` |
 | `POST /fleet/v1/leave` | `{session}` | `{}` |
 
 Commands carry a rising number `c` per session. A worker ignores every `c` up to the highest it has read in this session. When a stream opens, only starts of current attempts and open cancels above `seen` are sent again. A worker reopens the stream after 2,500 ms without a line.
-`start` carries `job: {id, inputTokens, prompt?, model, maxTokens, planKey, generation, predictedOutput, timeoutMs}`. A start that is neither accepted nor rejected within 3,000 ms of the coordinator's clock is lost and not charged, and a `cancel` follows; the place stays taken, and the job is not started elsewhere, until the worker has read past the start and `holding` omits the attempt, or its lease ends. An attempt that `holding` lists counts as confirmed. A cancel for an unknown attempt is answered with `cancelled`.
+`start` carries `job: {id, inputTokens, prompt?, model, maxTokens, planKey, generation, predictedOutput, timeoutMs}`. A start that is neither accepted nor rejected within 3,000 ms of the coordinator's clock is lost and not charged, and a `cancel` follows; the job goes back to the queue at once, but the place stays taken until the worker has read past the start and `holding` omits the attempt, or its lease ends. So for a moment two runs of this job can exist. The late one cannot change it. An attempt that `holding` lists counts as confirmed. A cancel for an unknown attempt is answered with `cancelled`.
 
-**`holding`** lists every attempt that is running, stopping or has unacknowledged events. Heartbeats with an `n` not above the last are ignored. A current attempt that is missing from `holding` is lost at once if its start command is `<= seen`; at registration it is lost whatever `seen` says.
+**`holding`** lists every attempt that is running, stopping or has unacknowledged events. Heartbeats with an `n` not above the last are ignored. A current attempt that is missing from `holding` is lost at once if its start command is `<= seen`; at registration it is lost whatever `seen` says. After a self-stop a worker registers again and names in `stopped` what it has given up but what has not ended yet: that is lost at once (`stopped_itself`), and its place is free when `holding` omits it.
 A worker has at most one heartbeat and one events request in flight, each with a time limit of 2 s. 400, 413 and 426 mean a defect: the worker prints it and exits. Batches are at most 128 KiB, one text event at most 32 KiB. A run that has not settled 5 s after its abort makes the worker report `ready: false`.
 
 Attempt events, `seq` from 1 without gaps: `accepted {}`, `rejected {reason}` (`full`, `draining`, `not_ready`, `model`), `headers`, `progress {processed, total}`, `text {text, tokens?}`, `usage {...}`, then exactly one of `done`, `failed {code, retryable}`, `cancelled`.
@@ -166,11 +166,11 @@ A restored job that had an attempt waits until the incarnation that held it has 
 | 2 | At most one attempt's result is accepted | always, by fencing |
 | 3 | Execution is **at least once** for jobs without visible text, up to the limit of attempts. It is **not** exactly once | a worker may have finished without being able to say so |
 | 4 | Nothing is shown twice or out of order within one client stream, and an answer is never silently restarted after text was shown | the client drops numbers it already has; after a coordinator restart the stream ends with an error |
-| 5 | Two executions of one job do not overlap, also across a coordinator restart | both clocks run at about the same rate and no process is frozen. Otherwise overlap is possible and harmless to the result, but costs work |
+| 5 | Two executions of one job do not overlap, also across a coordinator restart | both clocks run at about the same rate, no process is frozen, and the start was confirmed within 3 s. Otherwise overlap is possible and harmless to the result, but costs work |
 | 6 | No worker gets more than its places, no backend more than its places | workers tell the truth about themselves, and none is frozen: see shared backends. After a coordinator restart a shared backend can get more, until the old workers have registered again (at most one lease) |
 | 7 | A job does not stay assigned for ever | the coordinator runs. At the latest: lease end, or the job's own time limit |
 | 8 | The same idempotency key never makes a second job within 24 hours | the database file survives |
-| 9 | An accepted job survives a crash of the coordinator process | only with recipe `generated`. Power failure is not claimed: macOS does not flush the disk's own cache here |
+| 9 | An accepted job survives a crash of the coordinator process | only with recipe `generated`. Power failure is not claimed: on macOS, SQLite asks the drive to empty its own cache only with `fullfsync`, which is off. It would cost 4.0 ms instead of 0.04 ms per write, measured here |
 
 ## 10. Choosing a worker
 
@@ -187,6 +187,7 @@ The queue binds late: a request is given to a process only when that process has
 
 Admission stays in `queue.js` (`maxQueue`, `dropLate`, 429 with `retry-after`). New in fleet mode: `maxQueuePerTenant` (off by default), `retry-after` computed from the waiting work and the configured nominal speed and number of places (1 to 60 s), and backoff with full jitter. Storms are bounded by the limit of attempts, the backoff and the breaker per worker.
 A model that no worker has stated in the last 10 minutes is refused at submission with 400 `unknown_model`, if any worker is live. In fleet mode the coordinator has no tokenizer: sizes of prompts are estimates and labelled as such.
+A request that runs out of its time counts as a failure of its worker, as in one process. The failure lab is refused (403 `local_only`) unless the server listens on this computer alone.
 With no live worker, requests are accepted until the queue is full, and `/v1/ready` says 503 `no_worker`.
 
 ## 12. Files and interfaces

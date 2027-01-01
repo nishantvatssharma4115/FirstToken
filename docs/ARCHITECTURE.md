@@ -6,7 +6,7 @@ This page shows the parts, the path of one request, and the main decisions. `doc
 
 ```mermaid
 flowchart LR
-  browser["Browser: web/app, eight pages"] -->|"HTTP requests"| gateway["gateway.js and runtime/api-v1.js"]
+  browser["Browser: web/app, nine pages"] -->|"HTTP requests"| gateway["gateway.js and runtime/api-v1.js"]
   gateway -->|"server-sent events"| browser
   gateway --> queue["queue.js: jobs, timeouts, retries"]
   queue --> scheduler["scheduler/index.mjs: twelve rules"]

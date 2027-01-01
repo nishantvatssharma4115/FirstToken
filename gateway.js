@@ -8,7 +8,7 @@ const {createQueue, HttpError, liveReason} = require('./queue');
 const {createMockWorker} = require('./mock-worker');
 const {runComparison, formatReport} = require('./compare');
 const {createHistory, replay} = require('./history');
-const {send, readJson, sizeFrom, openSse, requestId, hostGuard, parseHosts, checkBind} = require('./runtime/http');
+const {send, readJson, sizeFrom, openSse, requestId, hostGuard, parseHosts, checkBind, isLoopback} = require('./runtime/http');
 const {createStatic} = require('./runtime/static');
 const {createStreams} = require('./runtime/streams');
 const {createMetrics} = require('./runtime/metrics');
@@ -72,7 +72,7 @@ function createGateway(opts = {}) {
     return {mock: s.mock, policy: s.config.policy, scenario, ids};
   }
   const experiments = createExperiments({queue, worker, now, store, champion});
-  const api = createApi({queue, worker, streams, metrics, experiments, burst, liveReason, champion, idempotency, fleet, root: __dirname, modelRoot: modelRoot ?? __dirname, version: VERSION, startedAt: Date.now()});
+  const api = createApi({queue, worker, streams, metrics, experiments, burst, liveReason, champion, idempotency, fleet, local: isLoopback(bind), root: __dirname, modelRoot: modelRoot ?? __dirname, version: VERSION, startedAt: Date.now()});
 
   // Comparisons get the worker to themselves. They stop when the caller disconnects, so live jobs never wait for nobody.
   async function exclusively(res, run) {

@@ -28,6 +28,7 @@ const LOSS = {
   worker_left: w => `${w} has signed off.`,
   worker_stopped: w => `${w} stopped working on the request without being asked to.`,
   not_held: w => `${w} reports that it does not have the request.`,
+  stopped_itself: w => `${w} had no answer from the coordinator for too long and gave its work up.`,
   start_unconfirmed: w => `${w} did not confirm that it had started.`,
   coordinator_restarted: () => 'The coordinator was started again, and work from before does not count any more.',
 };

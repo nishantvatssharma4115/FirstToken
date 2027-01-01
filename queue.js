@@ -298,7 +298,7 @@ function createQueue(opts = {}) {
     const slot = j.slot;
     slots.stopping(slot);
     emit('worker', {worker: slot.id, state: 'stopping', jobId: j.id, reason: error ?? state});
-    j.ac.abort();
+    j.ac.abort(Object.assign(new DOMException('This operation was aborted', 'AbortError'), {why: error ?? state}));
     finish(j, state, error);
     pump();
   }

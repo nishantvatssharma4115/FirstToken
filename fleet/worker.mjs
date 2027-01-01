@@ -13,6 +13,9 @@ const require = createRequire(import.meta.url);
 const {createAgent} = require('./agent.js');
 const {createMockWorker, sleep} = require('../mock-worker.js');
 
+// Other worker processes may keep the same model server busy, and then it never looks as if it had let go of our request. The longest
+// such wait that was measured is 3.7 s. It must stay below the 5 s after which a run counts as stuck and the worker as not ready.
+const RELEASE_MS = 4000;
 const MS_PER_INPUT_TOKEN = 0.25, MS_PER_PIECE = 30;
 
 // The text depends on the job alone (its planKey and size, see mock-worker.js), so two runs of one job can be compared.
@@ -38,7 +41,7 @@ export function syntheticAdapter({speed = 1, fail = 0, seed = 'w'} = {}) {
 // Never loads a model: it waits until the server answers, and is not ready whenever the server is not.
 async function llamaAdapter(url, log) {
   const {createLlamaWorker} = require('../llama-worker.js'), {sizedPrompt} = require('../ollama-worker.js');
-  const worker = createLlamaWorker({baseUrl: url, promptFor: sizedPrompt});
+  const worker = createLlamaWorker({baseUrl: url, promptFor: sizedPrompt, releaseTimeoutMs: RELEASE_MS});
   for (let told = null; ;) {
     const h = await worker.health({fresh: true});
     if (h.ok && worker.maxParallel) return worker;

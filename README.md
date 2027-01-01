@@ -57,6 +57,17 @@ The last two rows count the whole workload, reading included. Source: `research/
 
 [docs/LEARN_REAL_MODEL.md](docs/LEARN_REAL_MODEL.md) explains what changes with a real model. [real/PROTOCOL.md](real/PROTOCOL.md) says how the experiment was planned before the first comparison.
 
+## Several worker processes
+
+```
+node fleet/launcher.mjs               three worker processes, page at http://127.0.0.1:8787/app/#/fleet
+node fleet/launcher.mjs --demo all    three demonstrations that kill real processes and check what happens
+```
+
+One process, the coordinator, keeps the queue and decides. Separate worker processes do the work. Each one can be killed, frozen or cut off, on the page or in the demonstrations, and you can watch what happens to its request: it goes to another worker if no text was shown yet, and it fails with a clear reason if the person had already read a part. The waiting requests are stored, so they survive a crash of the coordinator.
+
+These workers are **synthetic**. They wait instead of computing, and everything runs on one computer. It shows how coordination and recovery work, not how fast more hardware would be. Contract: [docs/FLEET.md](docs/FLEET.md). Explained from the beginning: [docs/LEARN_DISTRIBUTED_SYSTEMS.md](docs/LEARN_DISTRIBUTED_SYSTEMS.md). Results: [SESSION_02_FINAL_REPORT.md](SESSION_02_FINAL_REPORT.md).
+
 ## Main findings
 
 Square brackets hold 95% intervals. Findings 1 to 8 are simulated with assumed speeds. Finding 9 and the second half of finding 8 use real clocks and a synthetic worker. None of the nine uses a language model. The real model has its own results, which come first.
@@ -114,6 +125,8 @@ flowchart LR
   llama --> server["llama-server: the model server, llama.cpp"]
   queue --> ollama["ollama-worker.js: optional, never run against a real Ollama"]
   gateway --> store[("SQLite: stored experiments")]
+  queue --> fleet["fleet/: leases, routing, durable queue (only with --fleet)"]
+  fleet --> workers["worker processes"]
   page -->|"policy lab"| sim["sim/: simulator"]
   sim --> scheduler
   research["research/: experiments"] --> sim
@@ -143,7 +156,8 @@ The live server, the simulator and the browser load the same scheduler file. A r
 | **Simulated, calibrated on this machine** | The same simulator with speeds fitted to the real model on one laptop. It is tested against measured times, and holds only for that model and machine |
 | **Measured with a synthetic worker** | The live queue, the stored experiments and finding 9. Queueing, timing, cancelling and failures really happen. The answers are filler text |
 | **Measured with a real model** | The Real model and Measured pages and `real/`. One small model, one laptop, real prompts and real answers. The quality of the answers was not studied |
-| **Never verified** | The Ollama adapter has not run against a real Ollama. Prometheus and Grafana have never been connected |
+| **Measured with several processes** | The worker fleet. Messages, stored state, crashes and clocks are real, the workers only wait |
+| **Never verified** | Nothing has run on several computers. The Ollama adapter has not run against a real Ollama. Prometheus and Grafana have never been connected |
 | **Checked on another machine** | GitHub runs the tests, the frozen benchmark and the model checks on Linux for every pushed change. No real model runs there. It also builds the container, starts it and waits for an answer |
 
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) has the full list.
@@ -156,11 +170,12 @@ The live server, the simulator and the browser load the same scheduler file. A r
 | `queue.js`, `gateway.js`, `serve.js`, `runtime/` | The live server: jobs, worker slots, retries, circuit breaker, API, metrics, storage, and the model in use |
 | `mock-worker.js`, `llama-worker.js`, `ollama-worker.js` | The synthetic worker, the llama.cpp worker for a real model, and an optional adapter for Ollama |
 | `runtime/llama-server.js` | Starts and stops the installed model server |
+| `fleet/` | The coordinator's side of the worker fleet, the worker process, the launcher, the demonstrations and the measurements |
 | `real/`, `workloads/` | The experiment on the real model, and its prompts |
 | `sim/`, `research/`, `validation/` | The simulator, the experiments, and the comparison with the live server |
 | `ml/`, `mlops/` | Estimators of the answer size, and their checks, registry, drift report and rollback |
 | `advisor/` | Recommends a rule from the traffic it has seen |
-| `web/app/` | The eight pages |
+| `web/app/` | The nine pages |
 | `ops/` | Runbook, alerts, dashboard, and one command that checks everything |
 | `engine.js`, `bench.js`, `train.py`, `models.json`, `results/`, `data/` | The original study, kept as a frozen reference |
 | `test/`, `testing/` | Tests, and helpers for them |
@@ -173,6 +188,8 @@ The live server, the simulator and the browser load the same scheduler file. A r
 | `node serve.js --real` | The same with a real model. See [docs/REAL_MODEL.md](docs/REAL_MODEL.md) |
 | `node serve.js --health` | Ask a running server whether it is alive |
 | `node serve.js --smoke` | Start on a free port, run a burst of ten, print the result, stop |
+| `node fleet/launcher.mjs` | Start one coordinator and three synthetic worker processes. `--demo all` runs the demonstrations |
+| `node fleet/measure.mjs routing` | Measure the fleet, see [fleet/PLAN.md](fleet/PLAN.md). Also `overhead`, `scaling`, `capacity`, `recovery`, `overload` |
 | `node --test` | Run the tests |
 | `node ops/verify.mjs` | Run every check and print a table. The last full result is in [VERIFIED_RESULTS.md](VERIFIED_RESULTS.md) |
 | `node bench.js --check` | Recalculate the original study and compare |

@@ -23,3 +23,21 @@ The rehearsal of `overhead`, `scaling`, `recovery` and `overload` served to find
 | Study | Question | Design | Expected |
 |---|---|---|---|
 | `capacity` | How many requests per second can one coordinator hand out and finish? | 400 requests at once, each about 35 ms long, on 8, 16, 32 and 64 places (1, 2, 4 and 8 processes with 8 places), 4 trials | Almost double from 8 to 16 places, then less and less. Somewhere at a few hundred requests per second the coordinator is the limit |
+
+## Changed after an independent review, before the runs that count
+
+A first series was started and stopped after 2 minutes, when the review of this program arrived. It had finished only `capacity`. None of it is used. What was wrong, and what is done now:
+
+| Fault | Now |
+|---|---|
+| In `recovery`, the same worker died in every trial. After several deaths in a row it is given a longer and longer rest, and the 7th trial would have waited in vain | Every trial has fresh processes. So the trials are independent too |
+| In `overload`, a queue that never got empty would have counted as emptied at once | It is watched for 45 s instead of 24 s. If it is not empty by then, the report says so and gives no interval |
+| The total time began at the planned moment of sending, not at the arrival | It begins when the first request arrives at the coordinator |
+| The length of an answer depends on the number in the order of arrival. Requests sent at the same moment could arrive in another order for another rule | Requests are sent one after another, each when the last was accepted. The program compares the answers and stops if two rules did not get the same work |
+| 120 intervals for the routing rules, of which about 6 would look clear by chance | Only the time to the first text is judged, 24 comparisons. Those that also hold for all 24 together (Bonferroni) are marked |
+| The load was 4% below the stated one, and setups always ran in the same order | Corrected: 10.1 pieces on average. The order changes from trial to trial, also in `overload` |
+| `capacity` asked for the whole state every 10 ms, which costs the coordinator time | It asks only for the last ten requests |
+
+`overhead` was expected to add two store writes per request. There are three before the first text and four in all.
+
+The review also found faults in the fleet itself (SESSION_02_FINAL_REPORT.md, section 16). They were repaired first, so all runs use the repaired code.

@@ -4,6 +4,8 @@ State on 2 January 2027. All parts are integrated and tested. GitHub shows the s
 
 **Real model:** `node serve.js --real`, explained in [docs/REAL_MODEL.md](docs/REAL_MODEL.md). **What Session 1 found:** [SESSION_01_FINAL_REPORT.md](SESSION_01_FINAL_REPORT.md).
 
+**Worker fleet:** `node fleet/launcher.mjs`, explained in [docs/FLEET.md](docs/FLEET.md) and [docs/LEARN_DISTRIBUTED_SYSTEMS.md](docs/LEARN_DISTRIBUTED_SYSTEMS.md). **What Session 2 found:** [SESSION_02_FINAL_REPORT.md](SESSION_02_FINAL_REPORT.md).
+
 **Check it:** `node ops/verify.mjs`. **Run it:** `node serve.js`, then open http://127.0.0.1:8787/app/.
 
 **Restore point:** `.snapshots/baseline-2026-12-30-0706.tar.gz`, kept on the owner's computer, and the first commit in this repository.
@@ -16,9 +18,10 @@ State on 2 January 2027. All parts are integrated and tested. GitHub shows the s
 | Simulator compared with the live server | `validation/` | Done, synthetic worker only |
 | Gateway: slots, retries, breaker, stored experiments, metrics, idempotency keys | `queue.js`, `gateway.js`, `runtime/` | Done |
 | Real model with llama.cpp: adapter, hardware test, calibration, study, pages | `llama-worker.js`, `real/`, `research/REAL_MODEL.md` | Done, except for the side study with one worker |
+| Worker fleet: one coordinator, several worker processes, leases, durable queue, launcher, failure lab | `fleet/`, `docs/FLEET.md` | Done on one computer with synthetic workers |
 | Ollama adapter | `ollama-worker.js` | Tested against a synthetic server, never with a real model |
 | Six estimators, release gate, registry, rollback | `ml/`, `mlops/` | Done. The constant stays, five challengers refused |
-| Eight pages | `web/app/` | Done |
+| Nine pages and the failure lab for the fleet | `web/app/` | Done |
 | Container and CI | `Containerfile`, `.github/` | Built and started on GitHub |
 | Prometheus, Grafana, compose file | `ops/` | Written, never started |
 

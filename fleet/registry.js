@@ -12,10 +12,10 @@ const {randomBytes} = require('node:crypto');
 const {createBreaker} = require('../runtime/breaker');
 const {LIMITS, checkTimes, parseAttempt, refuse} = require('./protocol');
 
-const ENDED = {left: 'worker_left', unreachable: 'lease_expired', replaced: 'worker_replaced'}; // why attempts are lost; also: not_held, start_unconfirmed
+const ENDED = {left: 'worker_left', unreachable: 'lease_expired', replaced: 'worker_replaced'}; // why attempts are lost; also: not_held, stopped_itself, start_unconfirmed
 // request_fault: it failed, but for a reason in the request itself, which says nothing about the worker.
 // lost: the caller gives it up without a word from the worker, so the place stays taken until the worker no longer lists it.
-const OUTCOMES = ['done', 'failed', 'request_fault', 'cancelled', 'rejected', 'lost'];
+const OUTCOMES = ['done', 'failed', 'timeout', 'request_fault', 'cancelled', 'rejected', 'lost'];
 const positive = v => Number.isFinite(v) && v > 0 ? v : null;
 
 // kind: refuse workers of another kind. breaker: options of runtime/breaker.js. newId: makes session ids.
@@ -88,11 +88,15 @@ function createRegistry({clock = () => performance.now(), times, breaker = {}, k
   // Compares what the worker says it holds with what it should hold. An attempt that it does not list is over there, but only if the
   // worker had read the start when it made the list: `a.listed` (an earlier list had it) or a command number that it has seen.
   // Without a number, a start counts as read after the time in which it should have been confirmed.
-  function reconcile(e, list, now, seen) {
+  // `dropped`: those on the list whose work the worker has given up. They still fill a place, but nobody will get a result from them.
+  function reconcile(e, list, now, seen, dropped = []) {
     const listed = new Set(list), losses = [], stop = [], registering = seen === null;
     const read = a => registering || a.listed || (a.c === null ? now >= a.at + T.startMs : a.c <= seen);
     for (const a of own(e)) {
-      if (listed.has(a.id)) a.listed = true;
+      if (listed.has(a.id)) {
+        a.listed = true;
+        if (dropped.includes(a.id)) losses.push(lose(a, 'stopped_itself', true, Infinity, now));
+      }
       // Missing at registration without any sign that it ever arrived: that is an unconfirmed start, so it is not charged.
       else if (read(a)) losses.push(lose(a, 'not_held', !registering || a.accepted || a.listed, 0, now));
     }
@@ -138,7 +142,7 @@ function createRegistry({clock = () => performance.now(), times, breaker = {}, k
     Object.assign(e, {session: newId(), places: m.places, models: [...m.models], kind: m.kind, backend: {...m.backend}, rates: m.rates ? {...m.rates} : null,
       ready: m.ready, stream: false, n: 0, heard: now, lastContact: now, end: null, endedAt: null});
     workers.set(e.workerId, e); sessions.set(e.session, e);
-    const r = reconcile(e, m.holding, now, null);
+    const r = reconcile(e, m.holding, now, null, m.stopped);
     return answer([...losses, ...r.losses], {session: e.session, stop: r.stop});
   }
   function heartbeat(m) {
@@ -278,7 +282,7 @@ function createRegistry({clock = () => performance.now(), times, breaker = {}, k
     a.entry.settled.set(id, a);
     if (outcome === 'done') { r.done++; r.trial = null; r.breaker.success(); return true; }
     if (outcome === 'rejected') r.lost++; else if (outcome !== 'cancelled') r.failed++;
-    if (outcome === 'failed' || outcome === 'rejected') blame(a.entry, now);
+    if (outcome === 'failed' || outcome === 'rejected' || outcome === 'timeout') blame(a.entry, now);
     else if (r.trial === id) { r.trial = null; r.breaker.abandon(now); } // it proved nothing
     return true;
   }

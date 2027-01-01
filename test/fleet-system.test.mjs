@@ -7,6 +7,7 @@ import {mkdtempSync, readdirSync, readFileSync, rmSync, statSync} from 'node:fs'
 import {createRequire} from 'node:module';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
+import {Readable} from 'node:stream';
 import {fileURLToPath} from 'node:url';
 import {createLauncher} from '../fleet/launcher.mjs';
 import {DEMOS, runDemo} from '../fleet/demos.mjs';
@@ -54,7 +55,8 @@ test('17, 19, 20: the coordinator is killed with work running, waiting and priva
     assert.deepEqual(jobs.map(j => j.attempts).sort(), [1, 1, 2, 2]);
     const s = await c.end(secret); assert.deepEqual([s.state, s.error], ['failed', 'resubmit_required']);
     const f = await c.fleet(); assert.equal(f.epoch, 2); assert.deepEqual([f.recovery.restored, f.recovery.resubmit, f.recovery.interrupted], [4, 1, 0]);
-    // The attempts of both lives, in the order in which they happened, never at the same time.
+    // The attempts of both lives, in the order in which they were written down. That the second
+    // waits until the first has really ended is tested with exact moments in fleet-processes and fleet-queue.
     for (const j of jobs.filter(x => x.attempts === 2)) {
       const log = (await c.ask('GET', '/v1/fleet/history?after=0')).body.events.filter(e => e.job === j.id).map(e => e.type);
       assert.deepEqual(log.filter(t => ['assigned', 'recovered', 'done'].includes(t)), ['assigned', 'recovered', 'assigned', 'done']);
@@ -186,4 +188,15 @@ test('the launcher is killed without warning: no process stays behind', {timeout
 
 for (const name of Object.keys(DEMOS)) test('demonstration: ' + DEMOS[name].title, {timeout: 60000}, async () => {
   const lines = []; await system({...DEMOS[name].system}, async l => { assert.ok(await runDemo(name, l, x => lines.push(x)), lines.join('\n')); });
+});
+
+test('the failure lab, which can end processes, is closed when the server can be reached from other computers', async () => {
+  const {createApi} = require('../runtime/api-v1.js'), calls = [];
+  const ask = async local => {
+    const api = createApi({queue: {inspect() {}, state: () => ({})}, champion: {}, fleet: {lab: async b => { calls.push(b); return {ok: true}; }, store: {}}, local, root, startedAt: 0});
+    const req = Object.assign(Readable.from([Buffer.from('{"action":"kill","workerId":"w1"}')]), {method: 'POST', headers: {'content-type': 'application/json'}}); let status = null;
+    await api.handle(req, {setHeader() {}, writeHead(s) { status = s; }, end() {}}, '/v1/fleet/lab', new URLSearchParams()); return status;
+  };
+  await assert.rejects(ask(false), e => e.status === 403 && e.code === 'local_only'); assert.equal(calls.length, 0);
+  assert.equal(await ask(true), 200); assert.equal(calls.length, 1);
 });

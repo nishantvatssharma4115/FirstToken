@@ -1,6 +1,6 @@
 # Showing the project
 
-Two scripts: 90 seconds and five minutes. Text in quotation marks is what you can say. Practise the clicks once before you present.
+Three scripts: 90 seconds, five minutes, and three minutes about worker processes that die. Text in quotation marks is what you can say. Practise the clicks once before you present.
 
 ## Before you start
 
@@ -90,3 +90,26 @@ What to say about the rules on the real model:
 Do not use **Hang a worker** in a short talk. The time limit is 30 seconds, so nothing seems to happen for a long time.
 
 For the questions afterwards, read [INTERVIEW.md](INTERVIEW.md).
+
+## Three minutes about failures: the worker fleet
+
+Stop `node serve.js` first, because the fleet uses the same port. Run `node fleet/launcher.mjs` and open http://127.0.0.1:8787/app/#/failures/fleet. You see three synthetic worker processes.
+
+**0:00. Worker fleet page.**
+"One process keeps the queue and decides. Three other processes do the work. They only wait instead of computing, so this is about coordination, not speed. Every second each worker says that it is alive."
+
+**0:30. Failure lab, worker processes. Experiment "A worker dies before any text was shown". Do its two steps.**
+"I have really killed that process. It cannot say goodbye. So the coordinator waits six seconds, and then gives the request to another worker. The person sees one complete answer and never learns about it."
+
+**1:20. Experiment "A worker dies after text was shown".**
+"The same failure, but now the person has read the first words. A second attempt could say something else. So the request fails and says why. I prefer an honest failure to a mixed answer."
+
+**2:00. The third experiment, which ends the coordinator.**
+"The hardest case: the process that decides everything dies. The waiting requests were written to a file before they were accepted, so they come back. Old workers have to register again, and what they still send from before is refused."
+
+**2:40.**
+"Is this exactly once? No. A request can run twice. But only one attempt can change it. And all of this is one laptop. I have not tested several computers."
+
+Without the page: `node fleet/launcher.mjs --demo all` does the same in the terminal in about a minute. It says what should happen before each step and compares.
+
+Stop with Ctrl-C. The launcher ends the coordinator first, then the workers, and leaves no process behind.

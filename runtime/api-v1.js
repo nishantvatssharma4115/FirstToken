@@ -12,7 +12,7 @@ function only(body, allowed) {
 }
 const missing = what => new HttpError(404, 'not_found', 'unknown ' + what);
 
-function createApi({queue, worker, streams, metrics, experiments, burst, liveReason, champion, idempotency, fleet = null, root, modelRoot = root, version, startedAt}) {
+function createApi({queue, worker, streams, metrics, experiments, burst, liveReason, champion, idempotency, fleet = null, local = true, root, modelRoot = root, version, startedAt}) {
   const state = () => ({...queue.state(), estimator: champion.info});
   // A fleet's store still knows jobs that memory has forgotten or that an earlier coordinator finished.
   const job = id => queue.inspect(id) ?? fleet?.store.job(id) ?? (() => { throw missing('job'); })();
@@ -94,7 +94,12 @@ function createApi({queue, worker, streams, metrics, experiments, burst, liveRea
       if (!Number.isSafeInteger(after) || after < 0) throw new HttpError(400, 'invalid_request', 'after must be a whole number');
       send(res, 200, {events: needFleet().store.history(after, 200)});
     }],
-    ['POST', '/v1/fleet/lab', async ({req, res}) => { const b = await readJson(req); send(res, 200, await needFleet().lab(b)); }],
+    ['POST', '/v1/fleet/lab', async ({req, res}) => {
+      needFleet();
+      // These controls end processes, and there is no sign-in.
+      if (!local) throw new HttpError(403, 'local_only', 'the failure lab works only while the server listens on this computer alone');
+      send(res, 200, await fleet.lab(await readJson(req)));
+    }],
     ['GET', '/v1/experiments', ({res}) => send(res, 200, {experiments: experiments.list(), storage: {kind: experiments.store.kind, reason: experiments.store.reason}})],
     ['POST', '/v1/experiments', async ({req, res}) => {
       const b = only(await readJson(req), ['policies', 'seed', 'count', 'params', 'metric', 'label']);

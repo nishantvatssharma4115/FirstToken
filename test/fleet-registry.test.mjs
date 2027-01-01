@@ -43,6 +43,22 @@ test('the same process again: a new session, its attempts go on, what it no long
   assert.deepEqual(f.beat(two.session, {places: 3, holding: [], seen: 0}).lost, ['a.1.1']);
 });
 
+test('the same process again after it gave its work up: the attempt is lost at once, its place only when the work has really ended', () => {
+  const f = fleet(), {reg} = f, one = f.join('w1'); reg.assign('w1', 'a.1.1', {c: 1}); reg.assign('w1', 'b.1.2', {c: 2}); reg.accepted('a.1.1'); reg.accepted('b.1.2');
+  f.skip(5100); const two = f.join('w1', {holding: ['a.1.1', 'b.1.2'], stopped: ['a.1.1']});
+  assert.notEqual(two.session, one.session);
+  assert.deepEqual(brief(two.losses), [['a.1.1', 'stopped_itself', true]]); assert.deepEqual(two.stop, ['a.1.1']);
+  assert.equal(reg.owner('a.1.1'), null); assert.equal(reg.owner('b.1.2').workerId, 'w1', 'the other one goes on');
+  assert.equal(reg.free(), 0, 'both places are still taken');
+  f.beat(two.session, {holding: ['b.1.2']}); assert.equal(reg.free(), 1);
+});
+
+test('a worker that lets requests run out of time is rested like one that fails', () => {
+  const f = fleet({breaker: {threshold: 2, cooldownMs: 1000}}), {reg} = f; f.join('w1');
+  for (const id of ['a.1.1', 'b.1.2']) { reg.assign('w1', id, {c: 1}); reg.settle(id, 'timeout'); }
+  assert.equal(f.row('w1').failed, 2); assert.equal(f.row('w1').reason, 'breaker_open');
+});
+
 test('another process with the same id is refused while the first has a lease, and the first does not notice', () => {
   const f = fleet(), {reg} = f, one = f.join('w1');
   reg.assign('w1', 'a.1.1', {c: 1});

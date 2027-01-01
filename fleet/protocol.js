@@ -95,7 +95,7 @@ const REJECTIONS = Object.freeze(['full', 'draining', 'not_ready', 'model']);
 
 const registration = object({workerId, incarnation: hex, places: whole(0, LIMITS.places), models: distinct(list(LIMITS.models, label)), kind: oneOf(KINDS),
   backend: object({id: label, places: whole(1, LIMITS.backendPlaces)}), ready: flag, holding},
-{replaces: hex, rates: object({}, {inputRate: speed, outputRate: speed})});
+{replaces: hex, stopped: holding, rates: object({}, {inputRate: speed, outputRate: speed})});
 function register(v) {
   const m = registration(v);
   if (m.replaces === m.incarnation) throw bad('message.replaces must name another process');

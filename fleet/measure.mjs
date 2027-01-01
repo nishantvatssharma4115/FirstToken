@@ -15,8 +15,8 @@ const wait = ms => new Promise(r => setTimeout(r, ms)), root = fileURLToPath(new
 const mean = a => a.reduce((x, y) => x + y, 0) / a.length, sorted = a => [...a].sort((x, y) => x - y), quantile = (a, q) => { const s = sorted(a), p = (s.length - 1) * q, i = Math.floor(p); return s[i] + (s[Math.min(i + 1, s.length - 1)] - s[i]) * (p - i); };
 function rng(seed) { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const between = (r, lo, hi) => Math.round(lo * (hi / lo) ** r()); // evenly spread on a logarithmic scale
-// 70% short, 30% long requests. Service on a worker of speed 1: a quarter of a millisecond per token, then about ten pieces of 30 ms.
-const sizes = (n, r) => Array.from({length: n}, () => r() < 0.7 ? between(r, 50, 1000) : between(r, 2000, 12000)), PIECES = 11, serviceMs = x => x * 0.25 + PIECES * 30;
+// 70% short, 30% long requests. Service on a worker of speed 1: a quarter of a millisecond per token, then 10.1 pieces of 30 ms on average.
+const sizes = (n, r) => Array.from({length: n}, () => r() < 0.7 ? between(r, 50, 1000) : between(r, 2000, 12000)), PIECES = 10.1, serviceMs = x => x * 0.25 + PIECES * 30;
 // Arrival times with random gaps, stretched so that the work asked for is exactly `load` times what the pool can do until the last arrival.
 function arrivals(list, r, {load, power}) {
   if (!load) return list.map(() => 0);
@@ -50,19 +50,25 @@ async function single(workers) { // the ordinary server: queue and synthetic wor
   return {base, async stop() { await stop(); running.delete(stop); }};
 }
 
-// Sends requests at given times and reads every one back when all are over. Times come from the coordinator's clock.
+// Sends requests at given times, each one after the last was accepted: the length of an answer depends on the number in the order of arrival, so
+// only then does every rule get the same work. Reads every one back when all are over. Times come from the coordinator's clock.
 async function play(base, list, at = list.map(() => 0), {during} = {}) {
-  const t0 = performance.now() + 30, ids = await Promise.all(list.map(async (x, i) => { await wait(Math.max(0, t0 + at[i] - performance.now())); return (await call(base, 'POST', '/v1/jobs', {inputTokens: x})).id; }).concat(during ? [during(t0)] : []));
-  const jobs = []; for (const id of ids.slice(0, list.length)) jobs.push(await until(id + ' to end', 120000, async () => { const j = await jobOf(base, id); return over(j) && j; }, 30));
-  const ends = jobs.map((j, i) => at[i] + j.totalMs); return {jobs, makespan: Math.max(...ends), first: jobs.map(j => j.firstTextMs), total: jobs.map(j => j.totalMs)};
+  const t0 = performance.now() + 30, side = during?.(t0), ids = [];
+  for (let i = 0; i < list.length; i++) { const early = t0 + at[i] - performance.now(); if (early > 0) await wait(early); ids.push((await call(base, 'POST', '/v1/jobs', {inputTokens: list[i]})).id); }
+  const jobs = []; for (const id of ids) jobs.push(await until(id + ' to end', 120000, async () => { const j = await jobOf(base, id); return over(j) && j; }, 30)); await side;
+  const inMemory = jobs.every(j => Number.isFinite(j.arrivedAt)); // after 200 requests the first ones come from the store, without this clock
+  return {jobs, makespan: inMemory ? Math.max(...jobs.map(j => j.arrivedAt + j.totalMs)) - jobs[0].arrivedAt : null, first: jobs.map(j => j.firstTextMs), total: jobs.map(j => j.totalMs)};
 }
+const sameWork = (rows, what) => { if (new Set(rows.map(x => x.work)).size !== 1) throw new Error(`${what}: the answers were not the same, so the comparison is not fair`); };
 const reset = base => call(base, 'POST', '/v1/reset').then(() => until('an empty queue', 30000, async () => { const s = await call(base, 'GET', '/v1/state'); return !s.queued.length && s.workers.every(w => w.state === 'idle'); }));
 function summary({jobs, makespan, first, total}, sizesSent, speed) {
   const shown = first.filter(Number.isFinite), alone = jobs.map((j, i) => (sizesSent[i] * 0.25 + (j.outputTokens ?? PIECES) * 30) / speed);
-  return {requests: jobs.length, done: jobs.filter(j => j.state === 'done').length, failed: jobs.filter(j => j.state === 'failed').map(j => j.error), secondAttempts: jobs.filter(j => j.attempts > 1).length, firstMs: round(mean(shown)), p90Ms: round(quantile(shown, 0.9)), longestMs: round(Math.max(...shown)), totalMs: round(mean(total)), makespanMs: round(makespan), jain: round(jain(alone.map((a, i) => a / total[i])), 4),
-    byWorker: Object.fromEntries([...Map.groupBy(jobs, j => j.assignment?.worker ?? 'none')].sort().map(([w, l]) => [w, l.length]))};
+  return {requests: jobs.length, done: jobs.filter(j => j.state === 'done').length, failed: jobs.filter(j => j.state === 'failed').map(j => j.error), secondAttempts: jobs.filter(j => j.attempts > 1).length, firstMs: round(mean(shown)), p90Ms: round(quantile(shown, 0.9)), longestMs: round(Math.max(...shown)), totalMs: round(mean(total)), makespanMs: makespan === null ? null : round(makespan), work: createHash('sha256').update(jobs.map(j => j.outputTokens).join()).digest('hex').slice(0, 12), jain: round(jain(alone.map((a, i) => a / total[i])), 4),
+    byWorker: Object.fromEntries([...Map.groupBy(jobs, j => j.assignment?.worker ?? j.attemptLog?.at(-1)?.worker ?? 'none')].sort().map(([w, l]) => [w, l.length]))};
 }
-const diff = (a, b, k) => { const v = pairedInterval(a.map((x, i) => x[k] - b[i][k])); return {...v, percent: round(100 * v.difference / mean(b.map(x => x[k])))}; };
+const diff = (a, b, k) => { if ([...a, ...b].some(x => !Number.isFinite(x[k]))) return null; const v = pairedInterval(a.map((x, i) => x[k] - b[i][k])); return {...v, percent: round(100 * v.difference / mean(b.map(x => x[k])))}; };
+// 24 comparisons with round robin: an interval that holds for all of them together is 5.9 / 2.571 times as wide (Bonferroni, 6 trials).
+const strictly = v => v.trials === 6 && Math.abs(v.difference) > (v.high - v.difference) * 5.9 / 2.571;
 const clear = v => v.low > 0 ? 'higher' : v.high < 0 ? 'lower' : 'undecided';
 
 const STUDIES = {
@@ -73,7 +79,7 @@ const STUDIES = {
       const row = {trial: t}; for (const m of t % 2 ? ['fleet', 'single'] : ['single', 'fleet']) {
         const s = await modes[m](); await play(s.base, [100, 100, 100]); await reset(s.base); const first = [], total = [];
         for (const x of one) { const p = await play(s.base, [x]); const j = p.jobs[0], out = j.outputTokens; first.push(j.firstTextMs); total.push(j.totalMs); (row[m + 'Out'] ??= []).push(out); }
-        row[m] = {firstMs: round(mean(first), 2), totalMs: round(mean(total), 2), aboveTimersMs: round(mean(first.map((f, i) => f - one[i] * 0.25)), 2), medianAboveTimersMs: round(quantile(first.map((f, i) => f - one[i] * 0.25), 0.5), 2)}; await s.stop();
+        row[m] = {firstMs: round(mean(first), 2), totalMs: round(mean(total), 2)}; await s.stop();
       }
       if (row.singleOut.join() !== row.fleetOut.join()) throw new Error('the two modes did not give the same answers'); delete row.singleOut; delete row.fleetOut; rows.push(row); console.log(row);
     }
@@ -82,23 +88,20 @@ const STUDIES = {
     return {rows, perRequest: {firstText: d('firstMs'), total: d('totalMs')}, load, loadDifferencePercent: round(100 * (mean(load.map(x => x.fleet.makespanMs)) / mean(load.map(x => x.single.makespanMs)) - 1)), means: {single: mean(of('single').map(x => x.firstMs)), fleet: mean(of('fleet').map(x => x.firstMs))}};
   },
   async scaling(trials = 4) {
-    const setups = {'1 process': {speeds: [2]}, '2 processes': {speeds: [2, 2]}, '4 processes': {speeds: [2, 2, 2, 2]}, '1 process with 4 places': {speeds: [2], places: 4}}, rows = [];
-    for (const [name, o] of Object.entries(setups)) { const s = await pool(o); for (let t = 0; t < trials; t++) { await reset(s.base); const list = sizes(40, rng(100 + t)), p = await play(s.base, list); rows.push({setup: name, trial: t, ...summary(p, list, 2)}); console.log(rows.at(-1).setup, t, rows.at(-1).makespanMs); } await s.stop(); }
+    const setups = {'1 process': {speeds: [2]}, '2 processes': {speeds: [2, 2]}, '4 processes': {speeds: [2, 2, 2, 2]}, '1 process with 4 places': {speeds: [2], places: 4}}, rows = [], names = Object.keys(setups);
+    for (let t = 0; t < trials; t++) { const list = sizes(40, rng(100 + t)); for (let i = 0; i < names.length; i++) { const name = names[(i + t) % names.length], s = await pool(setups[name]); rows.push({setup: name, trial: t, position: i, ...summary(await play(s.base, list), list, 2)}); console.log(name, t, rows.at(-1).makespanMs); await s.stop(); } sameWork(rows.slice(-names.length), 'scaling'); }
     const of = n => rows.filter(x => x.setup === n), base = of('1 process');
     return {rows, times: Object.fromEntries(Object.keys(setups).map(n => [n, {makespanMs: round(mean(of(n).map(x => x.makespanMs))), speedup: round(mean(of(n).map((x, i) => base[i].makespanMs / x.makespanMs)), 2)}]))};
   },
   async capacity(trials = 4) { // speed 10, so a request takes about 35 ms and the coordinator has to hurry
-    const rows = [], n = 400;
-    for (const processes of [1, 2, 4, 8]) {
-      const s = await pool({speeds: Array(processes).fill(10), places: 8}); await play(s.base, Array(40).fill(1));
-      for (let t = 0; t < trials; t++) {
-        await reset(s.base); const t0 = performance.now();
-        const ids = await Promise.all(Array.from({length: n}, async () => (await call(s.base, 'POST', '/v1/jobs', {inputTokens: 1})).id)), accepted = performance.now() - t0;
-        await until('everything to end', 60000, async () => { const x = await call(s.base, 'GET', '/v1/state'); return !x.queued.length && x.workers.every(w => w.state === 'idle'); }, 10); const took = performance.now() - t0;
-        const jobs = []; for (const id of ids) jobs.push(await jobOf(s.base, id));
-        rows.push({processes, places: 8 * processes, trial: t, done: jobs.filter(j => j.state === 'done').length, acceptedMs: round(accepted), tookMs: round(took), perSecond: round(1000 * n / took)}); console.log(rows.at(-1));
-      }
-      await s.stop();
+    const rows = [], n = 400, sizesOfPool = [1, 2, 4, 8];
+    for (let t = 0; t < trials; t++) for (let i = 0; i < 4; i++) {
+      const processes = sizesOfPool[(i + t) % 4], s = await pool({speeds: Array(processes).fill(10), places: 8}); await play(s.base, Array(40).fill(1)); await reset(s.base); const t0 = performance.now();
+      const ids = await Promise.all(Array.from({length: n}, async () => (await call(s.base, 'POST', '/v1/jobs', {inputTokens: 1})).id)), accepted = performance.now() - t0;
+      // Asking costs the coordinator time too, so only the last ten are asked, every 20 ms. Then all are read.
+      for (const id of ids.slice(-10)) await until(id, 60000, async () => over(await jobOf(s.base, id))); const took = performance.now() - t0;
+      const jobs = []; for (const id of ids) jobs.push(await until(id, 60000, async () => { const j = await jobOf(s.base, id); return over(j) && j; }));
+      rows.push({processes, places: 8 * processes, trial: t, position: i, done: jobs.filter(j => j.state === 'done').length, acceptedMs: round(accepted), tookMs: round(took), perSecond: round(1000 * n / took)}); console.log(rows.at(-1)); await s.stop();
     }
     return {rows, table: [1, 2, 4, 8].map(k => { const g = rows.filter(x => x.processes === k); return {processes: k, places: 8 * k, perSecond: round(mean(g.map(x => x.perSecond))), lowest: Math.min(...g.map(x => x.perSecond)), highest: Math.max(...g.map(x => x.perSecond)), done: g.reduce((a, x) => a + x.done, 0), requests: n * g.length}; })};
   },
@@ -112,41 +115,42 @@ const STUDIES = {
           const rule = rules[(i + turn) % rules.length]; await reset(s.base); await call(s.base, 'POST', '/v1/fleet/routing', {strategy: rule});
           rows.push({pool: pn, load: ln, trial: t, rule, position: i, ...summary(await play(s.base, list, at), list, power / speeds.length)});
         }
-        console.log(pn, ln, t, rows.slice(-5).map(x => `${x.rule} ${x.firstMs}`).join(' | '));
+        sameWork(rows.slice(-5), `${pn} ${ln} ${t}`); console.log(pn, ln, t, rows.slice(-5).map(x => `${x.rule} ${x.firstMs}`).join(' | '));
       }
       await s.stop();
     }
     const table = []; for (const pn of Object.keys(POOLS)) for (const ln of Object.keys(LOADS)) { const of = rule => rows.filter(x => x.pool === pn && x.load === ln && x.rule === rule), base = of('round_robin');
-      for (const rule of rules) { const g = of(rule), m = k => round(mean(g.map(x => x[k])), k === 'jain' ? 3 : 0), d = rule === 'round_robin' ? null : Object.fromEntries(['firstMs', 'longestMs', 'totalMs', 'makespanMs', 'jain'].map(k => { const v = diff(g, base, k); return [k, {...v, conclusion: clear(v)}]; }));
+      for (const rule of rules) { const g = of(rule), m = k => round(mean(g.map(x => x[k])), k === 'jain' ? 3 : 0), d = rule === 'round_robin' ? null : Object.fromEntries(['firstMs', 'longestMs', 'totalMs', 'makespanMs', 'jain'].map(k => { const v = diff(g, base, k); return [k, k === 'firstMs' ? {...v, conclusion: clear(v), strict: strictly(v)} : v]; }));
         table.push({pool: pn, load: ln, rule, firstMs: m('firstMs'), p90Ms: m('p90Ms'), longestMs: m('longestMs'), totalMs: m('totalMs'), makespanMs: m('makespanMs'), jain: m('jain'), done: g.reduce((a, x) => a + x.done, 0), requests: g.reduce((a, x) => a + x.requests, 0), versusRoundRobin: d}); } }
     return {pools: POOLS, loads: LOADS, rows, table};
   },
   async recovery(trials = 10) {
-    const rows = [], s = await pool({speeds: [0.5, 0.5]}), r = rng(5), start = async () => { await reset(s.base); const id = (await call(s.base, 'POST', '/v1/jobs', {inputTokens: 16000})).id; return {id, j: await until('a start', 5000, async () => { const j = await jobOf(s.base, id); return j.assignment && j; }, 5)}; };
-    for (const kind of ['kill', 'freeze']) for (let t = 0; t < trials; t++) {
-      await ready(s.base, 2); const {id, j} = await start(), victim = j.assignment.worker; await wait(200 + 1000 * r()); const t0 = performance.now();
+    const rows = [], r = rng(5), start = async s => { const id = (await call(s.base, 'POST', '/v1/jobs', {inputTokens: 16000})).id; return {id, j: await until('a start', 5000, async () => { const j = await jobOf(s.base, id); return j.assignment && j; }, 5)}; };
+    for (const kind of ['kill', 'freeze']) for (let t = 0; t < trials; t++) { // a fresh pool every time: a worker that has died often is given a rest
+      const s = await pool({speeds: [0.5, 0.5]}); const {id, j} = await start(s), victim = j.assignment.worker; await wait(200 + 1000 * r()); const t0 = performance.now();
       await s.launcher.act(kind, {workerId: victim, ...(kind === 'freeze' ? {ms: 12000} : {})});
       const noticed = await until('the loss to be noticed', 20000, async () => (await fleetOf(s.base)).workers.find(w => w.workerId === victim)?.state === 'unreachable', 10) && performance.now() - t0;
       const again = await until('the second attempt', 20000, async () => { const x = await jobOf(s.base, id); return x.attempts === 2 && x.assignment?.worker !== victim && x.state !== 'queued' && x; }, 10) && performance.now() - t0;
       const end = await until('the end', 30000, async () => { const x = await jobOf(s.base, id); return over(x) && x; }); rows.push({kind, trial: t, noticedMs: round(noticed, 0), runningAgainMs: round(again, 0), state: end.state, attempts: end.attempts}); console.log(rows.at(-1));
-      if (kind === 'kill') await s.launcher.act('restart', {workerId: victim}); else await until('the frozen one to return', 30000, async () => (await fleetOf(s.base)).workers.find(w => w.workerId === victim)?.state === 'ready');
+      await s.stop();
     }
     for (let t = 0; t < trials; t++) {
-      await ready(s.base, 2); const {id} = await start(); await wait(200 + 1000 * r()); const t0 = performance.now(), crash = s.launcher.crashCoordinator({downMs: 0}); await wait(5);
+      const s = await pool({speeds: [0.5, 0.5]}); const {id} = await start(s); await wait(200 + 1000 * r()); const t0 = performance.now(), crash = s.launcher.crashCoordinator({downMs: 0}); await wait(5);
       const answers = await until('an answer', 20000, () => call(s.base, 'GET', '/v1/state'), 5) && performance.now() - t0;
       const back = await until('both workers', 20000, async () => (await fleetOf(s.base)).workers.filter(w => ['ready', 'busy'].includes(w.state)).length === 2, 10) && performance.now() - t0;
       const again = await until('the request to run', 30000, async () => { const x = await jobOf(s.base, id); return ['running', 'streaming', 'done'].includes(x.state) && x; }, 10) && performance.now() - t0;
-      const end = await until('the end', 40000, async () => { const x = await jobOf(s.base, id); return over(x) && x; }); await crash; rows.push({kind: 'coordinator', trial: t, answersAgainMs: round(answers, 0), workersBackMs: round(back, 0), runningAgainMs: round(again, 0), state: end.state, attempts: end.attempts}); console.log(rows.at(-1));
+      const end = await until('the end', 40000, async () => { const x = await jobOf(s.base, id); return over(x) && x; }); await crash; await s.stop(); rows.push({kind: 'coordinator', trial: t, answersAgainMs: round(answers, 0), workersBackMs: round(back, 0), runningAgainMs: round(again, 0), state: end.state, attempts: end.attempts}); console.log(rows.at(-1));
     }
-    await s.stop(); const of = (k, f) => rows.filter(x => x.kind === k).map(x => x[f]), five = a => ({median: round(quantile(a, 0.5), 0), lowest: Math.min(...a), highest: Math.max(...a)});
+    const of = (k, f) => rows.filter(x => x.kind === k).map(x => x[f]), five = a => ({median: round(quantile(a, 0.5), 0), lowest: Math.min(...a), highest: Math.max(...a)});
     return {note: 'The pause of 0.5 s that the launcher normally makes before it starts the coordinator again was set to 0 here.', rows, kill: {noticed: five(of('kill', 'noticedMs')), runningAgain: five(of('kill', 'runningAgainMs'))}, freeze: {noticed: five(of('freeze', 'noticedMs')), runningAgain: five(of('freeze', 'runningAgainMs'))}, coordinator: {answersAgain: five(of('coordinator', 'answersAgainMs')), workersBack: five(of('coordinator', 'workersBackMs')), runningAgain: five(of('coordinator', 'runningAgainMs'))}, allDone: rows.every(x => x.state === 'done')};
   },
   async overload(trials = 5) {
-    const speeds = [2, 2, 2, 2], power = 8, rows = [], phase = (r, seconds, load) => { const list = [], at = []; let t = 0; while (t < seconds * 1000) { const [x] = sizes(1, r); list.push(x); at.push(t); t += serviceMs(x) / power / load * 2 * r(); } return {list, at}; };
-    for (let t = 0; t < trials; t++) for (const [name, policy, kill] of [['arrival order', 'fifo'], ['shortest first', 'short'], ['arrival order, one worker lost', 'fifo', true]]) {
-      const s = await pool({speeds}); await call(s.base, 'POST', '/v1/config', {policy}); const r = rng(500 + t), a = phase(r, 6, 0.5), b = phase(r, 5, 1.8), c = phase(r, 25, 0.5), list = [...a.list, ...b.list, ...c.list], at = [...a.at, ...b.at.map(x => x + 6000), ...c.at.map(x => x + 11000)], depth = [];
-      const p = await play(s.base, list, at, {async during(t0) { if (kill) setTimeout(() => s.launcher.act('kill', {workerId: 'w2'}).catch(() => {}), t0 + 8000 - performance.now()); while (performance.now() < t0 + 35000) { const st = await call(s.base, 'GET', '/v1/state'); depth.push([Math.round(performance.now() - t0), st.queued.length]); await wait(50); } }});
-      const end = 11000, empty = depth.find(([x, n]) => x > end && n === 0)?.[0] ?? null; rows.push({trial: t, setup: name, emptyAfterMs: empty === null ? null : empty - end, deepest: Math.max(...depth.map(d => d[1])), ...summary(p, list, 2), waitedOver3s: p.first.filter(x => x > 3000).length, depth: depth.filter((_, i) => i % 10 === 0)}); const {depth: _, byWorker, ...show} = rows.at(-1); console.log(show); await s.stop();
+    const WATCH = 45000, speeds = [2, 2, 2, 2], power = 8, rows = [], phase = (r, seconds, load) => { const list = [], at = []; let t = 0; while (t < seconds * 1000) { const [x] = sizes(1, r); list.push(x); at.push(t); t += serviceMs(x) / power / load * 2 * r(); } return {list, at}; };
+    for (let t = 0; t < trials; t++) for (let i = 0; i < 3; i++) {
+      const [name, policy, kill] = [['arrival order', 'fifo'], ['shortest first', 'short'], ['arrival order, one worker lost', 'fifo', true]][(i + t) % 3];
+      const s = await pool({speeds}); await call(s.base, 'POST', '/v1/config', {policy}); const r = rng(500 + t), a = phase(r, 6, 0.5), b = phase(r, 5, 1.8), c = phase(r, WATCH / 1000, 0.5), list = [...a.list, ...b.list, ...c.list], at = [...a.at, ...b.at.map(x => x + 6000), ...c.at.map(x => x + 11000)], depth = [];
+      const p = await play(s.base, list, at, {async during(t0) { if (kill) setTimeout(() => s.launcher.act('kill', {workerId: 'w2'}).catch(() => {}), t0 + 8000 - performance.now()); while (performance.now() < t0 + 11000 + WATCH) { const st = await call(s.base, 'GET', '/v1/state'); depth.push([Math.round(performance.now() - t0), st.queued.length]); await wait(50); } }});
+      const end = 11000, empty = depth.find(([x, n]) => x > end && n === 0)?.[0] ?? null; rows.push({trial: t, setup: name, position: i, emptyAfterMs: empty === null ? null : empty - end, deepest: Math.max(...depth.map(d => d[1])), ...summary(p, list, 2), waitedOver3s: p.first.filter(x => x > 3000).length, depth: depth.filter((_, i) => i % 10 === 0)}); const {depth: _, byWorker, ...show} = rows.at(-1); console.log(show); await s.stop();
     }
     const of = n => rows.filter(x => x.setup === n), names = [...new Set(rows.map(x => x.setup))];
     return {rows, table: names.map(n => ({setup: n, ...Object.fromEntries(['emptyAfterMs', 'deepest', 'firstMs', 'longestMs', 'waitedOver3s', 'done', 'requests', 'secondAttempts'].map(k => [k, of(n).some(x => x[k] === null) ? null : round(mean(of(n).map(x => x[k])))]))})), against: Object.fromEntries(names.slice(1).map(n => [n, Object.fromEntries(['emptyAfterMs', 'firstMs', 'longestMs'].map(k => [k, diff(of(n), of(names[0]), k)]))]))};

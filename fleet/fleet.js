@@ -160,7 +160,7 @@ function createFleet({store = null, registry, router, kind = 'synthetic', rates,
   function over(r, outcome, error) {
     if (runs.get(r.attempt) !== r) return;
     runs.delete(r.attempt); remember(finished, r.attempt, r.seq);
-    if (!r.loss) registry.settle(r.attempt, REQUEST_FAULTS.has(error?.code) ? 'request_fault' : outcome);
+    if (!r.loss) registry.settle(r.attempt, REQUEST_FAULTS.has(error?.code) ? 'request_fault' : outcome === 'cancelled' && r.ctx.signal?.reason?.why === 'timeout' ? 'timeout' : outcome); // a worker that lets requests run out of time is not well
     counters[outcome]++;
     changed();
     if (error) r.reject(r.stopping ? err('aborted') : error); else r.resolve();
