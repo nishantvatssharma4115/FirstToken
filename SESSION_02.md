@@ -16,7 +16,7 @@ Local work only. No push without the user's permission. Nothing here is merged i
 | `fleet/launcher.mjs`, `fleet/demos.mjs` | yes | yes, never run | | |
 | Pages: `#/fleet`, `#/failures/fleet` | yes | yes | never run, never seen | |
 | Metrics, experiments | yes | | | |
-| `docs/LEARN_DISTRIBUTED_SYSTEMS.md` | | | | |
+| `docs/LEARN_DISTRIBUTED_SYSTEMS.md` | yes | draft, 10 results missing | | |
 
 ## Order of work
 
@@ -50,4 +50,8 @@ Each file has one owner at a time. `queue.js` belongs to B, then to nobody but t
 - Just after a coordinator restart, a shared model server can get more work than its places until the old workers have registered again (at most one lease).
 - A start that is confirmed later than 3 s can run twice for a moment. Fencing keeps the result single.
 - A llama worker states its model only when it registers.
+- After a lease ends on a shared backend, the job waits 2 s more, not only the place.
+- Times of the fleet cannot be set from `serve.js`.
+- A backend is known by host and port. Two machines that both say 127.0.0.1 would share one budget.
+- `KNOWN_LIMITATIONS.md` must be brought up to date (real model, several processes).
 - Not known yet: whether `performance.now()` advances while the Mac sleeps; what `synchronous=FULL` costs per request.
