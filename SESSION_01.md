@@ -74,3 +74,13 @@ measurements have ended and a Session 1 baseline has passed `node ops/verify.mjs
 
 **Power during the main study.** Started 1 Jan 22:10 when the charger was connected. macOS reports battery power from about 23:04 on (70%, Low Power Mode off). The study was not stopped: it stops by itself only below 20% or if Low Power Mode changes.
 The analysis must compare the trials before and after this moment, and name the trial in which it happened.
+
+## Main study finished, 2 Jan 00:01
+
+88 of 88 runs, 2,816 answers, all done, none repeated, no sleep, one session. 38 runs on mains, 50 on battery (from trial `burst/2` on). Results in `research/results/real-policies.json`, `real-simulation.json`, `real-lengths.json`, `real-ledger.json`.
+
+- Overload: shortest first -2.58 s (-4.01 to -1.14), limit 3 -1.77 s (-3.01 to -0.52), credit for waiting -2.45 s (-3.92 to -0.98) in the mean time to first text, against 7.98 s in arrival order. All 8 trials point the same way, on mains and on battery.
+- Busy: undecided for all three rules. Light: no measurable difference.
+- Burst: sooner for two rules, but 3 of its 4 trials were uneven (more than 25% between the runs), and the conclusion does not survive without them: undecided, as fixed in `444c771` before the results.
+- Simulator: right order in 10 of 10 clear pairs, but 4 of 14 means are more than 15% off (busy, arrival order: -23.8%). The criterion written before measuring is **not met**.
+- Side studies with 1 and 4 workers: stopped by the battery guard after one run each (set aside). They continue when the charger is connected. Until then the files that they load must not be edited.

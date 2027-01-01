@@ -1,0 +1,93 @@
+{
+ "kind": "real model",
+ "what": "Predicting the length of real answers from the prompt",
+ "train": {
+  "prompts": 92,
+  "splits": [
+   "calibration",
+   "development",
+   "validation"
+  ]
+ },
+ "test": {
+  "prompts": 100,
+  "split": "evaluation"
+ },
+ "promptLengthVersusAnswerLength": 0.36,
+ "promptLengthVersusWork": 0.589,
+ "meanAnswerByShape": {
+  "SS": 26,
+  "SL": 309,
+  "LS": 45,
+  "LL": 350
+ },
+ "accuracy": {
+  "constant": {
+   "meanAbsoluteTokens": 147.2,
+   "rankCorrelation": 0,
+   "pairsInRightOrder": 0.727
+  },
+  "prompt length only": {
+   "meanAbsoluteTokens": 136.8,
+   "rankCorrelation": 0.7,
+   "pairsInRightOrder": 0.767
+  },
+  "words of the request": {
+   "meanAbsoluteTokens": 65.2,
+   "rankCorrelation": 0.765,
+   "pairsInRightOrder": 0.847
+  },
+  "words and answer limit": {
+   "meanAbsoluteTokens": 35.1,
+   "rankCorrelation": 0.889,
+   "pairsInRightOrder": 0.931
+  }
+ },
+ "value": [
+  {
+   "id": "overload",
+   "label": "Overload, 1.3 times what the machine can do",
+   "simulatedFirstMs": {
+    "fifo": 7194,
+    "shortest prompt": 4912,
+    "predicted work (words of the request)": 4850,
+    "predicted work (words and answer limit)": 4748,
+    "true work (nobody can know this)": 4690
+   }
+  },
+  {
+   "id": "busy",
+   "label": "Busy, 0.9",
+   "simulatedFirstMs": {
+    "fifo": 1744,
+    "shortest prompt": 1654,
+    "predicted work (words of the request)": 1676,
+    "predicted work (words and answer limit)": 1651,
+    "true work (nobody can know this)": 1652
+   }
+  },
+  {
+   "id": "burst",
+   "label": "Everybody at once",
+   "simulatedFirstMs": {
+    "fifo": 24145,
+    "shortest prompt": 17196,
+    "predicted work (words of the request)": 16321,
+    "predicted work (words and answer limit)": 15542,
+    "true work (nobody can know this)": 15302
+   }
+  },
+  {
+   "id": "light",
+   "label": "Light, 0.5",
+   "simulatedFirstMs": {
+    "fifo": 1011,
+    "shortest prompt": 1011,
+    "predicted work (words of the request)": 1011,
+    "predicted work (words and answer limit)": 1011,
+    "true work (nobody can know this)": 1011
+   }
+  }
+ ],
+ "caution": "One small corpus written for this project. Its short and long answers are deliberately clear cut, so real traffic will be harder to predict."
+}
