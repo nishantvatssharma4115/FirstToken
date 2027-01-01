@@ -374,6 +374,26 @@ scenario('a silent worker on a shared backend: the job goes on, its place is kep
   assert.ok(performance.now() - t0 >= TIMES.marginMs - 50, `${performance.now() - t0} ms`);
 });
 
+scenario('only the process that holds an attempt may speak for it, also if another one knows its number', {}, async s => {
+  const h = await new Hand(s, 'w1').start(), id = s.submit(), {attempt} = await h.started();
+  await h.say(attempt, 'accepted');
+  const other = await new Hand(s, 'w2').start();
+  other.seqs.set(attempt, 1);
+  await other.say(attempt, {type: 'text', text: 'foreign'}, 'done');
+  assert.deepEqual([s.job(id).state, s.text(id), s.fleet.snapshot().counters.stale], ['running', '', 2]);
+  await h.finish(attempt, {type: 'text', text: 'own'}, 'done');
+  assert.deepEqual([s.job(id).state, s.text(id)], ['done', 'own']);
+});
+
+// The queue hears of the end a little after the message. The answer to the worker has to wait for it, because it then forgets the result.
+scenario('the last message is acknowledged only after the end is stored', {}, async s => {
+  const h = await new Hand(s, 'w1').start(), order = [], final = s.store.final;
+  s.store.final = (...a) => { final(...a); order.push('stored'); };
+  const id = s.submit(), {attempt} = await h.started();
+  await h.say(attempt, 'accepted', 'done'); order.push('acknowledged');
+  assert.deepEqual(order, ['stored', 'acknowledged']); assert.equal(s.store.job(id).state, 'done');
+});
+
 scenario('what cannot be stored is not acknowledged, and nothing more is given out', {journal: store => Object.create(store, {outputStarted: {value() { throw Object.assign(new Error(), {code: 'store_unavailable', clean: false}); }}})}, async s => {
   const h = await new Hand(s, 'w1').start(), id = s.submit(), {attempt} = await h.started();
   await assert.rejects(h.say(attempt, 'accepted', TEXT), 'the connection ends without an answer');
