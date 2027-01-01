@@ -75,6 +75,11 @@ export function analyse(plan, runs, {alone, categories = {}} = {}) {
   for (const r of runs.filter(x => x.policy !== 'fifo')) { const f = runs.find(x => x.condition === r.condition && x.trial === r.trial && x.policy === 'fifo'); f?.requests.forEach((a, i) => { const b = r.requests[i]; if (a.state === 'done' && b?.state === 'done') { pairs++; if (a.answer === b.answer) same++; lengths.push(b.answerTokens - a.answerTokens); } }); }
   return {conditions, problems, drift, sameAnswers: {share: pairs ? same / pairs : null, pairs, meanLengthDifference: mean(lengths), note: 'Share of requests whose answer was identical, character by character, to the one under arrival order.'}};
 }
+// A trial in which the machine was much slower for one rule than for another, whatever the reason. The limit of 25% was fixed before any result was seen.
+export function unevenTrials(runs, limit = 1.25) {
+  const pace = r => median(r.requests.filter(q => q.answerTokens > 20).map(q => q.writeMs / q.answerTokens)), trials = Map.groupBy(runs, r => r.condition + '/' + r.trial);
+  return [...trials].map(([key, rs]) => { const p = rs.map(pace); return {key, ratio: round(Math.max(...p) / Math.min(...p), 3), msPerToken: Object.fromEntries(rs.map((r, i) => [r.policy, round(p[i], 1)]))}; }).filter(x => x.ratio > limit);
+}
 const tidy = v => typeof v === 'number' ? round(v, Math.abs(v) < 10 ? 3 : 1) : Array.isArray(v) ? v.map(tidy) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, tidy(x)])) : v;
 export const readRuns = name => fs.readFileSync(new URL(`data/${name}.jsonl`, import.meta.url), 'utf8').trim().split('\n').map(l => JSON.parse(l));
 export const readJson = p => JSON.parse(fs.readFileSync(new URL(p, import.meta.url), 'utf8'));
@@ -86,6 +91,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const plan = JSON.parse(fs.readFileSync(args.plan, 'utf8')), runs = readRuns(plan.name), planHash = createHash('sha256').update(JSON.stringify(plan)).digest('hex').slice(0, 12);
   if (runs.some(r => r.planHash !== planHash)) throw new Error('these runs were made with a different plan');
   const a = analyse(plan, runs, {alone: aloneFrom(readJson('../research/results/real-calibration.json').alone), categories: Object.fromEntries(readWorkload(plan.workload).map(r => [r.id, r.category]))});
+  const uneven = unevenTrials(runs), skip = new Set(uneven.map(x => x.key)), even = analyse(plan, runs.filter(r => !skip.has(r.condition + '/' + r.trial)), {alone: aloneFrom(readJson('../research/results/real-calibration.json').alone)});
+  a.sensitivity = {what: 'The same comparison without trials in which the machine wrote more than 25% slower for one rule than for another', uneven, conditions: even.conditions.map(c => ({id: c.id, trials: c.trials, versusFifo: Object.fromEntries(Object.entries(c.versusFifo).map(([n, v]) => [n, {firstMeanMs: v.firstMeanMs, longFirstMeanMs: v.longFirstMeanMs, verdict: v.verdict}]))}))};
+  for (const c of a.conditions) for (const [n, v] of Object.entries(c.versusFifo)) { const e = a.sensitivity.conditions.find(x => x.id === c.id)?.versusFifo[n]; v.conclusion = e && e.verdict === v.verdict ? v.verdict : 'undecided'; }
   for (const c of a.conditions) {
     console.log(`\n${c.label}: ${c.trials} trials of ${c.requestsPerRun} requests`);
     console.table(Object.fromEntries(Object.entries(c.policies).map(([n, p]) => [n, {'first text s': round(p.firstMeanMs / 1000), 'long prompts': round(p.longFirstMeanMs / 1000), 'short prompts': round(p.shortFirstMeanMs / 1000), 'worst': round(p.worstMs / 1000), 'on time %': round(100 * p.onTimeRate, 1), passed: p.maxPassed, jain: round(p.jain, 3), 'took s': round(p.tookMs / 1000, 1), done: `${p.done}/${p.requests}`}])));

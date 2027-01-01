@@ -73,3 +73,10 @@ of them can exclude zero by chance. Percentiles above the 90th are not reported.
 
 The simulator counts as useful if it ranks the rules as measured wherever the measured difference is clear, and if its mean time per condition is within 15%.
 It receives the measured answer lengths, because it must know how long the machine is busy; the simulated rules do not see them.
+
+## Added on 1 January 2027, 22:20, while the first trial was running and before any result of a rule had been seen
+
+Connecting the charger made macOS start its own maintenance (updates, photo analysis), which shares the processor and the graphics chip. Nothing is switched off for
+the experiment. Instead, fixed in advance: a trial is called **uneven** if the median writing time per token of its slowest run is more than 25% above that
+of its fastest run, among the runs of that trial. The main result uses **all** trials. Next to it stands the same analysis without the uneven ones, and how many
+there were. If the two disagree about a conclusion, the conclusion is called undecided.

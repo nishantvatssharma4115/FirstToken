@@ -37,6 +37,8 @@ Goal: find out whether the scheduling results, so far simulated, survive a real 
 - 31 Dec 23:12 to 23:18 validation plan run on the real model (192 answers, all finished). The simulator ranks the four rules as measured in both conditions; the means
   of all eight cells are within 13%. Single requests are less exact (mean absolute error 1.4 s). The original simulation with assumed speeds is off by 83%.
 - The runner did not exit afterwards (it and its keep-awake helper waited for each other) and sat idle until 1 Jan 22:10. Fixed. It now also stops below 20% battery.
+- 1 Jan 22:17:51 main study started, charger connected. macOS did update and iCloud work in the first minutes (load average up to 28). Look at trial 0 for it.
+- 1 Jan: the user withdrew the approval to push. Nothing goes to GitHub without their word. They asked for `SESSION_01_FINAL_REPORT.md` with 15 named points.
 
 ## Next steps, in this order
 

@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {schedule, makeTrial, estimator, runOnce} from '../real/run.mjs';
-import {analyse, pairedInterval, jain, aloneFrom} from '../real/analyze.mjs';
+import {analyse, pairedInterval, jain, aloneFrom, unevenTrials} from '../real/analyze.mjs';
 import {serverFrom, simulateRun, agreement} from '../real/simulate.mjs';
 import {leastSquares} from '../real/client.mjs';
 import {facts} from '../real/lengths.mjs';
@@ -55,6 +55,11 @@ test('the analysis pairs trials, names what is missing, and calls an unclear res
   const partial = analyse(plan, runs.slice(0, 5)); assert.equal(partial.conditions[0].trials, 2); assert.match(partial.problems.join(), /2 of 3 planned/);
   const other = structuredClone(runs); other[5].lowPowerMode = true; other[3].requests[0].id = 'other';
   assert.match(analyse(plan, other).problems.join(), /different requests.*power states/);
+});
+test('a trial in which the machine was much slower for one rule is named', () => {
+  const at = (policy, trial, ms) => ({condition: 'c', trial, policy, requests: [30, 40, 50].map(n => ({answerTokens: n, writeMs: n * ms}))});
+  const u = unevenTrials([at('fifo', 0, 20), at('short', 0, 24), at('fifo', 1, 20), at('short', 1, 26)]);
+  assert.deepEqual(u, [{key: 'c/1', ratio: 1.3, msPerToken: {fifo: 20, short: 26}}]);
 });
 test('a request that never showed text stays in the denominator and makes the trial suspicious', () => {
   const r = analyse({...plan, conditions: [{id: 'c', label: 'c', trials: 1}]}, [run('fifo', 0, [500, 700]), run('short', 0, [500, null])]);
