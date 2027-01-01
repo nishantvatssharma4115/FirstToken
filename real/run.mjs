@@ -12,7 +12,7 @@ import {fileURLToPath} from 'node:url';
 import fs from 'node:fs';
 import http from 'node:http';
 import net from 'node:net';
-import {createSampler, environment, powerState, watchPauses} from './system.mjs';
+import {createSampler, environment, powerState, batteryLow, watchPauses} from './system.mjs';
 import {sleep, rng, shuffle, readWorkload, round, mean, median} from './client.mjs';
 const require = createRequire(import.meta.url);
 const {startLlamaServer, findModel} = require('../runtime/llama-server.js');
@@ -101,10 +101,10 @@ export async function startSystem({slots, workers, rates}) {
   const model = findModel(here('.firsttoken/models'), process.env.FIRSTTOKEN_LLAMA_MODEL), server = await startLlamaServer({model, parallel: slots, context: 4096});
   const port = await freePort(), gateway = spawn(process.execPath, [here('serve.js'), '--real'], {stdio: ['ignore', 'ignore', 'inherit'],
     env: {...process.env, FIRSTTOKEN_LLAMA_URL: server.url, FIRSTTOKEN_PORT: String(port), FIRSTTOKEN_DB: 'off', FIRSTTOKEN_WORKERS: String(workers), FIRSTTOKEN_TIMEOUT_MS: '180000', FIRSTTOKEN_MAX_QUEUE: '500', FIRSTTOKEN_RETRIES: '0', ...(rates ? {FIRSTTOKEN_LLAMA_RATES: `${rates.inputRate},${rates.outputRate}`} : {})}});
-  const awake = spawn('caffeinate', ['-i', '-w', String(process.pid)], {stdio: 'ignore'}); awake.on('error', () => {}); // only for as long as this runs
+  const awake = spawn('caffeinate', ['-i', '-w', String(process.pid)], {stdio: 'ignore'}); awake.on('error', () => {}); awake.unref(); // only for as long as this runs. Without unref each would wait for the other to end
   const kill = () => gateway.kill('SIGKILL'); process.once('exit', kill);
   for (let n = 0; !await listening(port); n++) { if (n > 200 || gateway.exitCode !== null) { await server.stop(); throw new Error('the gateway did not start'); } await sleep(50); }
-  return {port, server, model, async stop() { process.off('exit', kill); gateway.kill('SIGTERM'); await new Promise(r => gateway.exitCode !== null ? r() : gateway.once('exit', r)); await server.stop(); }};
+  return {port, server, model, async stop() { awake.kill(); process.off('exit', kill); gateway.kill('SIGTERM'); await new Promise(r => gateway.exitCode !== null ? r() : gateway.once('exit', r)); await server.stop(); }};
 }
 
 // Every trial runs once under every rule. The order follows a Williams square: over four trials each rule is once first, second, third and
@@ -160,6 +160,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
           const machine = Object.fromEntries(Object.entries(sampler.between(begin, end)).map(([k, v]) => [k, Array.isArray(v) ? v : round(v, 2)]));
           records.push({key: s.key, planHash, condition: s.condition, trial: s.trial, seed: s.seed, policy: s.policy.name, position: s.position, session, ...after, ...(slept ? {sleptMs: slept} : {}), startedAt: new Date().toISOString().slice(0, 19), tookMs: round(end - begin, 0), corpus: corpus.version, rates, environment: env, machine, requests: rows});
           if (slept) break;
+          if (await batteryLow()) { console.log('The battery is below 20% and the charger is not connected. Stopping here; run the same command to continue.'); stop = true; }
           const bad = rows.filter(x => x.state !== 'done').length; // no result of a rule is shown while the experiment runs
           console.log(`${s.key.padEnd(28)} ${((end - begin) / 1000).toFixed(0).padStart(4)} s${bad ? `  NOT DONE: ${bad}` : ''}  free memory ${machine.memoryFreeMin}%  writing ${round(median(rows.filter(x => x.answerTokens > 20).map(x => x.writeMs / x.answerTokens)), 1)} ms per token`);
           if (machine.memoryFreeMin !== null && machine.memoryFreeMin < 8) { console.log('Memory is almost used up. Stopping here to protect the machine; run the same command to continue.'); stop = true; }

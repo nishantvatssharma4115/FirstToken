@@ -24,7 +24,7 @@ export function serverFrom(cal, workers) {
   return {server: {model: 'batch', workers: 1, maxBatch: workers, kvTokens: 1e9, prefillRate: read, stepBaseMs, stepPerSeqMs}, extra: extra(stepBaseMs + stepPerSeqMs)};
 }
 export function simulateRun(requests, policy, params, {server, extra}) {
-  const rows = requests.map((r, i) => ({id: i, arrival: r.at, input: Math.max(1, Math.round(r.promptTokens + extra)), output: Math.max(1, Math.round(r.answerTokens))}));
+  const rows = requests.map((r, i) => ({id: i, arrival: Math.max(0, r.at), input: Math.max(1, Math.round(r.promptTokens + extra)), output: Math.max(1, Math.round(r.answerTokens))}));
   const {results} = simulate({requests: rows, policy: {id: policy, params}, server: {...server, target: 1000}, seed: 1});
   return requests.map((_, i) => results.find(x => x.id === i));
 }

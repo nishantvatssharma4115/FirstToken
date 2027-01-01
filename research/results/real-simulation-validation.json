@@ -1,0 +1,301 @@
+{
+ "kind": "real model",
+ "what": "Simulated against measured time to the first text",
+ "workload": "validation",
+ "calibratedOn": "calibration",
+ "workers": 4,
+ "conditions": [
+  {
+   "id": "overload",
+   "label": "Overload, 1.3",
+   "policies": {
+    "fifo": {
+     "label": "Arrival order",
+     "measuredFirstMs": 8433,
+     "simulatedFirstMs": 8604,
+     "originalSimulationFirstMs": 200
+    },
+    "short": {
+     "label": "Shortest prompt first",
+     "measuredFirstMs": 6150,
+     "simulatedFirstMs": 5352,
+     "originalSimulationFirstMs": 198
+    },
+    "capped": {
+     "label": "Shortest first, limit 3",
+     "measuredFirstMs": 7198,
+     "simulatedFirstMs": 6604,
+     "originalSimulationFirstMs": 198
+    },
+    "aging": {
+     "label": "Shortest first, credit for waiting",
+     "measuredFirstMs": 6414,
+     "simulatedFirstMs": 5787,
+     "originalSimulationFirstMs": 205
+    }
+   },
+   "rankMeasured": [
+    "short",
+    "aging",
+    "capped",
+    "fifo"
+   ],
+   "rankSimulated": [
+    "short",
+    "aging",
+    "capped",
+    "fifo"
+   ],
+   "rankOriginal": [
+    "short",
+    "capped",
+    "fifo",
+    "aging"
+   ],
+   "agreement": 1,
+   "agreementOriginal": 0.16666666666666666
+  },
+  {
+   "id": "burst",
+   "label": "Everybody at once",
+   "policies": {
+    "fifo": {
+     "label": "Arrival order",
+     "measuredFirstMs": 18396,
+     "simulatedFirstMs": 18673,
+     "originalSimulationFirstMs": 4109
+    },
+    "short": {
+     "label": "Shortest prompt first",
+     "measuredFirstMs": 10985,
+     "simulatedFirstMs": 10648,
+     "originalSimulationFirstMs": 2688
+    },
+    "capped": {
+     "label": "Shortest first, limit 3",
+     "measuredFirstMs": 15375,
+     "simulatedFirstMs": 15228,
+     "originalSimulationFirstMs": 3478
+    },
+    "aging": {
+     "label": "Shortest first, credit for waiting",
+     "measuredFirstMs": 11303,
+     "simulatedFirstMs": 10843,
+     "originalSimulationFirstMs": 3302
+    }
+   },
+   "rankMeasured": [
+    "short",
+    "aging",
+    "capped",
+    "fifo"
+   ],
+   "rankSimulated": [
+    "short",
+    "aging",
+    "capped",
+    "fifo"
+   ],
+   "rankOriginal": [
+    "short",
+    "aging",
+    "capped",
+    "fifo"
+   ],
+   "agreement": 1,
+   "agreementOriginal": 1
+  }
+ ],
+ "errors": {
+  "n": 192,
+  "meanAbsoluteMs": 1365,
+  "rmseMs": 3052,
+  "biasMs": -314,
+  "measuredMeanMs": 10532,
+  "percent": 13,
+  "wait": {
+   "n": 192,
+   "meanAbsoluteMs": 1437,
+   "rmseMs": 3303,
+   "biasMs": -62,
+   "measuredMeanMs": 9446,
+   "percent": 15.2
+  },
+  "finished": {
+   "n": 192,
+   "meanAbsoluteMs": 1626,
+   "rmseMs": 3903,
+   "biasMs": -244,
+   "measuredMeanMs": 15801,
+   "percent": 10.3
+  },
+  "original": {
+   "n": 192,
+   "meanAbsoluteMs": 8753,
+   "rmseMs": 11252,
+   "biasMs": -8734,
+   "measuredMeanMs": 10532,
+   "percent": 83.1
+  },
+  "sameOrderShare": 0.698,
+  "byCondition": {
+   "burst": {
+    "n": 96,
+    "meanAbsoluteMs": 909,
+    "rmseMs": 1825,
+    "biasMs": -167,
+    "measuredMeanMs": 14015,
+    "percent": 6.5
+   },
+   "overload": {
+    "n": 96,
+    "meanAbsoluteMs": 1821,
+    "rmseMs": 3910,
+    "biasMs": -462,
+    "measuredMeanMs": 7049,
+    "percent": 25.8
+   }
+  },
+  "byPolicy": {
+   "aging": {
+    "n": 48,
+    "meanAbsoluteMs": 1584,
+    "rmseMs": 2664,
+    "biasMs": -544,
+    "measuredMeanMs": 8859,
+    "percent": 17.9
+   },
+   "capped": {
+    "n": 48,
+    "meanAbsoluteMs": 1027,
+    "rmseMs": 2063,
+    "biasMs": -370,
+    "measuredMeanMs": 11286,
+    "percent": 9.1
+   },
+   "fifo": {
+    "n": 48,
+    "meanAbsoluteMs": 300,
+    "rmseMs": 410,
+    "biasMs": 224,
+    "measuredMeanMs": 13415,
+    "percent": 2.2
+   },
+   "short": {
+    "n": 48,
+    "meanAbsoluteMs": 2551,
+    "rmseMs": 5072,
+    "biasMs": -568,
+    "measuredMeanMs": 8568,
+    "percent": 29.8
+   }
+  },
+  "byCategory": {
+   "classification": {
+    "n": 16,
+    "meanAbsoluteMs": 684,
+    "rmseMs": 908,
+    "biasMs": -484,
+    "measuredMeanMs": 8348,
+    "percent": 8.2
+   },
+   "code_explanation": {
+    "n": 8,
+    "meanAbsoluteMs": 676,
+    "rmseMs": 848,
+    "biasMs": -515,
+    "measuredMeanMs": 6368,
+    "percent": 10.6
+   },
+   "code_generation": {
+    "n": 12,
+    "meanAbsoluteMs": 958,
+    "rmseMs": 1494,
+    "biasMs": -263,
+    "measuredMeanMs": 14152,
+    "percent": 6.8
+   },
+   "debugging": {
+    "n": 20,
+    "meanAbsoluteMs": 2717,
+    "rmseMs": 6908,
+    "biasMs": 2460,
+    "measuredMeanMs": 12295,
+    "percent": 22.1
+   },
+   "explanation": {
+    "n": 12,
+    "meanAbsoluteMs": 2795,
+    "rmseMs": 4209,
+    "biasMs": -2488,
+    "measuredMeanMs": 11553,
+    "percent": 24.2
+   },
+   "extraction": {
+    "n": 12,
+    "meanAbsoluteMs": 563,
+    "rmseMs": 963,
+    "biasMs": -433,
+    "measuredMeanMs": 7706,
+    "percent": 7.3
+   },
+   "factual": {
+    "n": 20,
+    "meanAbsoluteMs": 1264,
+    "rmseMs": 2062,
+    "biasMs": -874,
+    "measuredMeanMs": 9582,
+    "percent": 13.2
+   },
+   "json": {
+    "n": 12,
+    "meanAbsoluteMs": 2026,
+    "rmseMs": 3177,
+    "biasMs": -962,
+    "measuredMeanMs": 9191,
+    "percent": 22
+   },
+   "long_context": {
+    "n": 16,
+    "meanAbsoluteMs": 972,
+    "rmseMs": 1359,
+    "biasMs": -441,
+    "measuredMeanMs": 16939,
+    "percent": 5.7
+   },
+   "math": {
+    "n": 20,
+    "meanAbsoluteMs": 709,
+    "rmseMs": 1095,
+    "biasMs": -504,
+    "measuredMeanMs": 6810,
+    "percent": 10.4
+   },
+   "multi_step": {
+    "n": 24,
+    "meanAbsoluteMs": 834,
+    "rmseMs": 1656,
+    "biasMs": -555,
+    "measuredMeanMs": 8755,
+    "percent": 9.5
+   },
+   "rewriting": {
+    "n": 8,
+    "meanAbsoluteMs": 3653,
+    "rmseMs": 5106,
+    "biasMs": 910,
+    "measuredMeanMs": 6298,
+    "percent": 58
+   },
+   "summarization": {
+    "n": 12,
+    "meanAbsoluteMs": 921,
+    "rmseMs": 1579,
+    "biasMs": -610,
+    "measuredMeanMs": 18425,
+    "percent": 5
+   }
+  }
+ },
+ "note": "The simulator was given the measured answer lengths, because it has to know how long the machine is busy. The simulated rules did not see them."
+}

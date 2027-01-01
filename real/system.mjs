@@ -42,6 +42,11 @@ export async function powerState() {
   return {power: /AC Power/.test(batt) ? 'mains' : /Battery Power/.test(batt) ? 'battery' : null, lowPowerMode: /lowpowermode\s+1/.test(set)};
 }
 
+export async function batteryLow(limit = 20) {
+  const batt = await run('pmset', ['-g', 'batt']), percent = /(\d+)%/.exec(batt)?.[1];
+  return /Battery Power/.test(batt) && percent !== undefined && Number(percent) < limit;
+}
+
 // What a result depends on. No user name, host name or path.
 export async function environment({server, model} = {}) {
   const [macos, power, build] = await Promise.all([run('sw_vers', ['-productVersion']), powerState(), run('llama-server', ['--version'])]);

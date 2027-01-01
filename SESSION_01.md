@@ -33,6 +33,10 @@ Goal: find out whether the scheduling results, so far simulated, survive a real 
   (whole workload). Under steady load writing falls by a quarter within 150 seconds, so the machine warms up. Four workers confirmed.
 - 23:07 First calibration thrown away: the lid was closed and the Mac slept 410 seconds inside it. The code had saved it without a word. Now a pause is
   detected in calibration and experiment; the calibration refuses to save, and the experiment repeats the whole trial.
+- Second calibration: sound (four at once 1.89 times the throughput). Tuning first ran with one worker, so without a queue; fixed, credit 0.1 by the written rule.
+- 31 Dec 23:12 to 23:18 validation plan run on the real model (192 answers, all finished). The simulator ranks the four rules as measured in both conditions; the means
+  of all eight cells are within 13%. Single requests are less exact (mean absolute error 1.4 s). The original simulation with assumed speeds is off by 83%.
+- The runner did not exit afterwards (it and its keep-awake helper waited for each other) and sat idle until 1 Jan 22:10. Fixed. It now also stops below 20% battery.
 
 ## Next steps, in this order
 
