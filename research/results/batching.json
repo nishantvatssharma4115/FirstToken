@@ -94,7 +94,7 @@
    "sim/stats.mjs",
    "sim/workloads.mjs"
   ],
-  "sha256": "9887a125c3de7c09131e503e9aee73d8a351e1268d8cf5564c905231f777cd46"
+  "sha256": "b4ce76770c96b6deeb2f4e398507c58ac5f221a0d16927b6f4e97c834b4f2ec5"
  },
  "sjfVsShort": {
   "code|slot": {
@@ -14531,7 +14531,7 @@
  },
  "run": {
   "node": "v22.18.0",
-  "at": "2026-12-30T02:16:17.963Z",
-  "elapsedMs": 6357
+  "at": "2027-01-01T18:39:16.520Z",
+  "elapsedMs": 3885
  }
 }

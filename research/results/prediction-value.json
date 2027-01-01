@@ -64,7 +64,7 @@
    "sim/stats.mjs",
    "sim/workloads.mjs"
   ],
-  "sha256": "9887a125c3de7c09131e503e9aee73d8a351e1268d8cf5564c905231f777cd46"
+  "sha256": "b4ce76770c96b6deeb2f4e398507c58ac5f221a0d16927b6f4e97c834b4f2ec5"
  },
  "promptLengthRankCorrelationWithWork": {
   "code": 0.633,
@@ -7163,7 +7163,7 @@
  },
  "run": {
   "node": "v22.18.0",
-  "at": "2026-12-30T02:16:11.605Z",
-  "elapsedMs": 3783
+  "at": "2027-01-01T18:39:12.634Z",
+  "elapsedMs": 2556
  }
 }

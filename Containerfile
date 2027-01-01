@@ -10,6 +10,7 @@ COPY scheduler ./scheduler
 COPY sim ./sim
 COPY advisor ./advisor
 COPY runtime ./runtime
+COPY fleet ./fleet
 COPY ml/runtime.mjs ml/features.mjs ./ml/
 COPY ml/artifacts ./ml/artifacts
 COPY mlops/registry.json mlops/registry.mjs mlops/artifacts.mjs ./mlops/

@@ -208,4 +208,4 @@ The 48,000-token KV limit gives almost the same results as no limit, so a server
 - **Prediction noise is idealised** (independent, unbiased in the logarithm). Real estimators fail in correlated ways.
 - **Not modelled:** prefix caching, chunked prompt reading, network delay, streaming back-pressure, different models on one worker.
 
-Code fingerprint (sha256 of scheduler, simulator and runner): `9887a125c3de7c09`. All six experiments share it: yes.
+Code fingerprint (sha256 of scheduler, simulator and runner): `b4ce76770c96b6de`. All six experiments share it: yes.
