@@ -10,9 +10,9 @@ Local work only. No push without the user's permission. Nothing here is merged i
 | Part | Designed | Written | Tested | Reviewed |
 |---|---|---|---|---|
 | Contract `docs/FLEET.md` | yes, version 2 | yes | | yes, 15 faults found and answered |
-| `fleet/protocol.js`, `router.js`, `registry.js` | yes | | | |
-| `fleet/store.js`, journal and restore in `queue.js` | yes | | | |
-| `fleet/fleet.js`, `agent.js`, `worker.mjs` | yes | | | |
+| `fleet/protocol.js`, `router.js`, `registry.js` | yes | yes | never run | |
+| `fleet/store.js`, journal and restore in `queue.js` | yes | yes | never run | |
+| `fleet/fleet.js`, `agent.js`, `worker.mjs`, `coordinator.js` | yes | yes | never run | |
 | `fleet/launcher.mjs`, `fleet/demos.mjs` | yes | yes, never run | | |
 | Pages fleet and lab | yes | | | |
 | Metrics, experiments | yes | | | |
@@ -36,7 +36,17 @@ Each file has one owner at a time. `queue.js` belongs to B, then to nobody but t
 - 22:42 Four builders at work, each with its own files: protocol/router/registry; store/queue/scheduler; fleet/agent/worker; pages.
 - 22:44 Launcher and three demonstrations written by the integrator. Only the syntax has been checked.
 
+- 23:01 Protocol, registry, router, store, queue, fleet, agent and worker written by three engineers and wired into `gateway.js`, `serve.js --fleet`, `runtime/api-v1.js`, `runtime/metrics.js`. About 150 KB of code and tests that have only passed `node --check`. Pages still in work.
+
 ## Next, for the integrator
 
-1. Read the four reports, settle mismatches. Wire `gateway.js`, `serve.js --fleet`, `runtime/api-v1.js`, `runtime/metrics.js`.
-2. After the measurements: Session 1 analysis and baseline first, then the tests here, smallest first.
+1. After the measurements: Session 1 analysis and baseline in `../FirstToken` first.
+2. Then here, in this order: `node --test test/scheduler-can.test.mjs test/fleet-store.test.mjs test/fleet-queue.test.mjs`; `test/fleet-protocol`, `-router`, `-registry`; `test/fleet-agent`; `test/fleet-processes`; the old suite; `node fleet/launcher.mjs --demo all`.
+3. `scheduler/index.mjs` changed, so the fingerprint of the frozen research is stale: run it again and confirm that only the fingerprint differs.
+
+## Known gaps to settle
+
+- Just after a coordinator restart, a shared model server can get more work than its places until the old workers have registered again (at most one lease).
+- A start that is confirmed later than 3 s can run twice for a moment. Fencing keeps the result single.
+- A llama worker states its model only when it registers.
+- Not known yet: whether `performance.now()` advances while the Mac sleeps; what `synchronous=FULL` costs per request.

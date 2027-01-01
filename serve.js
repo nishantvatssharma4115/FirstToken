@@ -2,6 +2,7 @@
 // CLI.  node serve.js          start the gateway on 127.0.0.1:8787 (mock worker, FIFO)
 //       node serve.js --real   the same with a real language model: starts the installed llama-server with the model file in
 //                              .firsttoken/models/ and stops it again on exit. Never downloads anything (docs/REAL_MODEL.md)
+//       node serve.js --fleet  only the coordinator: worker processes connect to it (docs/FLEET.md). node fleet/launcher.mjs starts both
 //       node serve.js --smoke  start on a random port, run the 10-job burst once, print a result, exit
 const path = require('node:path');
 const {createGateway, configFromEnv, HOST} = require('./gateway');
@@ -66,6 +67,17 @@ async function realWorker(cfg, env = process.env) {
   return {worker, server};
 }
 
+// The coordinator of worker processes that are started elsewhere. With --real they must be workers for a real model, and nothing else is let in.
+function fleetFor(cfg, real, env = process.env) {
+  const {createCoordinator, createLauncherLink, tokenFrom} = require('./fleet/coordinator');
+  const home = path.join(__dirname, '.firsttoken'), link = createLauncherLink(), given = /^([\d.]+),([\d.]+)$/.exec(env.FIRSTTOKEN_LLAMA_RATES ?? '');
+  const port = Number(env.FIRSTTOKEN_FLEET_PORT || 8788);
+  if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error('FIRSTTOKEN_FLEET_PORT must be 0..65535');
+  const fleet = createCoordinator({file: env.FIRSTTOKEN_FLEET_DB || path.join(home, 'fleet.sqlite'), kind: real ? 'real' : 'synthetic', port, link, routing: env.FIRSTTOKEN_FLEET_ROUTING || undefined,
+    token: env.FIRSTTOKEN_FLEET_TOKEN || tokenFrom(path.join(home, 'fleet-token')), ...(real && given ? {rates: {inputRate: Number(given[1]), outputRate: Number(given[2])}} : {})});
+  return {fleet, link};
+}
+
 async function main(argv) {
   if (argv.includes('--health')) {
     const r = await healthCheck();
@@ -80,10 +92,14 @@ async function main(argv) {
     return;
   }
   const cfg = configFromEnv();
-  const real = argv.includes('--real') || process.env.FIRSTTOKEN_WORKER === 'llama';
+  const real = argv.includes('--real') || process.env.FIRSTTOKEN_WORKER === 'llama', asFleet = argv.includes('--fleet');
   if (real && process.env.FIRSTTOKEN_TIMEOUT_MS === undefined) cfg.timeoutMs = 120000; // a real answer takes seconds, and the limit covers reading the prompt too
-  let extra = {}, modelServer = null;
-  if (real) { ({worker: extra.worker, server: modelServer} = await realWorker(cfg)); extra.goalMs = 10000; } // a small computer needs seconds; the study uses the same goal
+  let extra = {}, modelServer = null, link = null;
+  if (asFleet) {
+    ({fleet: extra.fleet, link} = fleetFor(cfg, real));
+    if (real) extra.goalMs = 10000;
+    extra.onFatal = e => { console.error(`The job store cannot be used (${e.message}). Stopping, so that nothing is promised that is not stored.`); setTimeout(() => process.exit(1), 100); }; // a moment for the last words to clients
+  } else if (real) { ({worker: extra.worker, server: modelServer} = await realWorker(cfg)); extra.goalMs = 10000; } // a small computer needs seconds; the study uses the same goal
   else if (process.env.FIRSTTOKEN_WORKER === 'ollama') { // opt-in; needs an already-installed model, never pulls one
     const {createOllamaWorker, checkOllama, sizedPrompt} = require('./ollama-worker');
     const model = process.env.FIRSTTOKEN_OLLAMA_MODEL, baseUrl = process.env.FIRSTTOKEN_OLLAMA_URL || undefined;
@@ -95,7 +111,8 @@ async function main(argv) {
   const db = process.env.FIRSTTOKEN_DB || path.join(__dirname, '.firsttoken', 'experiments.sqlite');
   const gw = createGateway({...cfg, ...extra, modelRoot: __dirname, dbFile: db === 'off' ? null : db});
   const port = await gw.listen();
-  console.log(`FirstToken (${real ? 'real local model ' + extra.worker.modelId : extra.worker ? 'local Ollama model' : 'MOCK worker, no model is running'}): http://${HOST}:${port}/app/`);
+  link?.ready({port, fleetPort: gw.fleetPort});
+  console.log(`FirstToken (${asFleet ? `coordinator for ${real ? 'real' : 'SYNTHETIC'} worker processes, which connect to 127.0.0.1:${gw.fleetPort}` : real ? 'real local model ' + extra.worker.modelId : extra.worker ? 'local Ollama model' : 'MOCK worker, no model is running'}): http://${HOST}:${port}/app/`);
   console.log(`Policy ${gw.queue.config().policy}. Experiments are kept in ${gw.store.kind === 'sqlite' ? db : 'memory only' + (gw.store.reason ? ` (${db}: ${gw.store.reason})` : '')}. Ctrl-C to stop.`);
   console.log(gw.estimator.source === 'registry' ? `Answer lengths are predicted by ${gw.estimator.id}, the champion in the model registry.`
     : `Answer lengths are NOT predicted, a constant is used instead: ${gw.estimator.reason}.`);
@@ -104,11 +121,13 @@ async function main(argv) {
   const stop = () => {
     if (stopping) process.exit(1); // asked twice: do not wait
     stopping = true;
-    console.log('Finishing jobs that are already in (up to 10 s). Press Ctrl-C again to stop now.');
+    console.log(`Finishing ${asFleet ? 'what is running; what waits stays stored for the next start' : 'jobs that are already in'} (up to 10 s). Press Ctrl-C again to stop now.`);
     gw.shutdown(10000).then(async clean => { if (!clean) console.log('Some jobs were dropped.'); await modelServer?.stop(); process.exit(0); });
   };
-  process.on('SIGINT', stop); process.on('SIGTERM', stop);
+  // Ctrl-C reaches every process of the terminal. Under a launcher it is the launcher that decides the order of stopping.
+  process.on('SIGINT', link ? () => {} : stop); process.on('SIGTERM', stop);
+  if (link) process.on('disconnect', () => { if (!stopping) stop(); }); // the launcher has gone, so nobody else would ever stop this process
 }
 
 if (require.main === module) main(process.argv.slice(2)).catch(e => { console.error(e.message); process.exit(1); });
-module.exports = {smoke, healthCheck, realWorker};
+module.exports = {smoke, healthCheck, realWorker, fleetFor};

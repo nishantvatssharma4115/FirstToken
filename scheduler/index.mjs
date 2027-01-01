@@ -305,15 +305,16 @@ const DEFS = {
         insertByArrival(a.line, e);
       },
       pick(s) {
-        let next = null;
+        let next = null, first = null;
         for (const a of s.state.accounts.values()) {
-          if (a.line.length && (!next || a.used < next.used || (a.used === next.used && older(a.line[0], next.line[0])))) next = a;
+          const head = s.only ? a.line.find(e => s.only.has(e)) : a.line[0]; // a tenant is represented by its oldest request that can run
+          if (head && (!next || a.used < next.used || (a.used === next.used && older(head, first)))) { next = a; first = head; }
         }
-        return indexOf(s.queue, next.line[0]);
+        return indexOf(s.queue, first);
       },
       popped(s, e) {
         const st = s.state, a = st.accounts.get(e.tenant), cost = serviceMs(e, s);
-        a.line.shift();
+        a.line.splice(indexOf(a.line, e), 1); // the head, unless the head could not run
         st.clock = Math.max(st.clock, a.used);
         a.used += cost / e.weight; a.running++;
         st.charges.set(e.id, {account: a, cost, weight: e.weight, inputTokens: e.inputTokens});
@@ -335,7 +336,7 @@ const DEFS = {
         const rows = [];
         for (const a of s.state.accounts.values()) {
           let start = a.used;
-          a.line.forEach((e, k) => { rows.push({e, k, start, name: a.name}); start += serviceMs(e, s) / e.weight; });
+          (s.only ? a.line.filter(e => s.only.has(e)) : a.line).forEach((e, k) => { rows.push({e, k, start, name: a.name}); start += serviceMs(e, s) / e.weight; });
         }
         return rows.sort((a, b) => a.start - b.start || (older(a.e, b.e) ? -1 : 1)).map(({e, k, start, name}, place) => {
           const ahead = start - s.state.clock, share = `${ahead >= 0.5 ? `${dur(ahead)} ahead of` : 'not ahead of'} its share${e.weight === 1 ? '' : ` at weight ${e.weight}`}`;
@@ -479,13 +480,22 @@ class Scheduler {
     this.#impl.pushed?.(s, e);
   }
 
+  // The same state, but the rule sees only the requests for which can(ticket) is true. `only` is for rules with lists of their own.
+  #among(s, can) {
+    const queue = s.queue.filter(e => can(e.ticket));
+    return {...s, queue, only: new Set(queue)};
+  }
+
   // Returns the caller's own object with `passed` brought up to date.
-  pop(now) {
-    const s = this.#at(now);
-    if (!s.queue.length) return null;
-    const i = this.#impl.pick(s), e = s.queue[i];
-    for (let k = 0; k < i; k++) s.queue[k].ticket.passed = ++s.queue[k].passed;
-    this.#take(i, e);
+  // can(ticket): whether it could start now. The rule then chooses among those, and null means that none could. The others keep
+  // their place, and are not counted as overtaken: they did not wait because of the rule. State that describes the whole queue (its
+  // depth, late requests waiting) still counts them.
+  pop(now, can) {
+    const s = this.#at(now), open = can ? this.#among(s, can) : s;
+    if (!open.queue.length) return null;
+    const i = this.#impl.pick(open), e = open.queue[i];
+    for (let k = 0; k < i; k++) open.queue[k].ticket.passed = ++open.queue[k].passed;
+    this.#take(can ? indexOf(s.queue, e) : i, e);
     this.#impl.popped?.(s, e);
     return e.ticket;
   }
@@ -504,8 +514,8 @@ class Scheduler {
     e.ticket.passed = e.passed;
   }
 
-  peek(now) {
-    const s = this.#at(now);
+  peek(now, can) {
+    const all = this.#at(now), s = can ? this.#among(all, can) : all;
     return s.queue.length ? s.queue[this.#impl.pick(s)].id : null;
   }
 
@@ -514,10 +524,13 @@ class Scheduler {
   // The id of the running request to pause, or null. Always null for a policy that never pauses work.
   shouldPreempt(running, now) { return this.#impl.preempt?.(this.#at(now), running) ?? null; }
 
-  explain(now) {
-    const s = this.#at(now);
-    const order = s.queue.length ? this.#impl.order(s).map(({e, score, reason}) => ({id: e.id, score, passed: e.passed, waited: waited(e, s), reason})) : [];
-    return {policy: this.#id, rule: this.#impl.rule(s), chosen: order.length ? order[0].id : null, order};
+  // With can, the requests that could start now come first, in the order of the rule. The others follow, marked `blocked`.
+  explain(now, can) {
+    const s = this.#at(now), open = can ? this.#among(s, can) : s;
+    const list = v => v.queue.length ? this.#impl.order(v) : [], row = ({e, score, reason}) => ({id: e.id, score, passed: e.passed, waited: waited(e, s), reason});
+    const order = list(open).map(row), chosen = order.length ? order[0].id : null;
+    if (can && open.queue.length < s.queue.length) order.push(...list(s).filter(o => !open.only.has(o.e)).map(o => ({...row(o), blocked: true})));
+    return {policy: this.#id, rule: this.#impl.rule(s), chosen, order};
   }
 
   tickets() {

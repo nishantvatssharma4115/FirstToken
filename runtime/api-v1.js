@@ -12,9 +12,11 @@ function only(body, allowed) {
 }
 const missing = what => new HttpError(404, 'not_found', 'unknown ' + what);
 
-function createApi({queue, worker, streams, metrics, experiments, burst, liveReason, champion, idempotency, root, modelRoot = root, version, startedAt}) {
+function createApi({queue, worker, streams, metrics, experiments, burst, liveReason, champion, idempotency, fleet = null, root, modelRoot = root, version, startedAt}) {
   const state = () => ({...queue.state(), estimator: champion.info});
-  const job = id => queue.inspect(id) ?? (() => { throw missing('job'); })();
+  // A fleet's store still knows jobs that memory has forgotten or that an earlier coordinator finished.
+  const job = id => queue.inspect(id) ?? fleet?.store.job(id) ?? (() => { throw missing('job'); })();
+  const needFleet = () => fleet ?? (() => { throw new HttpError(409, 'not_in_fleet_mode', 'this needs worker processes: node fleet/launcher.mjs'); })();
   // A comparison ends when the person who asked for it goes away; otherwise live jobs would wait for nobody.
   const whileConnected = res => { const ac = new AbortController(); res.on?.('close', () => { if (!res.writableEnded) ac.abort(); }); return {signal: ac.signal}; };
   // The size a rule goes by. A worker that has the model's own tokenizer is asked; otherwise, or if that fails, characters / 4.
@@ -52,23 +54,27 @@ function createApi({queue, worker, streams, metrics, experiments, burst, liveRea
       const receivedAt = queue.clock();
       const b = only(await readJson(req), ['prompt', 'inputTokens', 'priority', 'tenant', 'deadlineMs', 'maxTokens', 'model', 'temperature', 'seed', 'stop']);
       const size = await measured(b);
-      const create = () => queue.inspect(queue.submit({...b, ...size, receivedAt}).id); // a prompt is kept only for a real model, only until the job ends
+      const create = stored => queue.inspect(queue.submit({...b, ...size, receivedAt}, {key: stored ?? null}).id); // a prompt is kept only for a real model, only until the job ends
       const key = req.headers['idempotency-key'], r = key === undefined ? {job: create()} : idempotency.once(key, b, create);
       send(res, 202, queue.inspect(r.job.id) ?? r.job, {location: '/v1/jobs/' + r.job.id, ...(r.replayed ? {'idempotency-replayed': 'true'} : {})});
     }],
     ['GET', '/v1/jobs/:id', ({res, id}) => send(res, 200, job(id))],
-    ['DELETE', '/v1/jobs/:id', ({res, id}) => { queue.cancel(id); send(res, 200, job(id)); }],
+    ['DELETE', '/v1/jobs/:id', ({res, id}) => {
+      if (!queue.inspect(id) && fleet?.store.job(id)) throw new HttpError(409, 'already_finished', 'job is ' + fleet.store.job(id).state);
+      queue.cancel(id); send(res, 200, job(id));
+    }],
     ['GET', '/v1/jobs/:id/stream', ({res, id}) => {
-      job(id);
-      const out = openSse(res); let done = false;
+      const known = job(id), out = openSse(res); let done = false;
+      if (known.stored) { out.write('end', {state: known.state, error: known.error, truncated: known.startedOutput}); return out.end(); } // its text was never stored
       const off = streams.follow(id, (type, data) => { out.write(type, data, type === 'text' ? data.i : undefined); if (type === 'end') { done = true; out.end(); } });
       if (!done) out.onClose(off);
     }],
-    ['POST', '/v1/config', async ({req, res}) => send(res, 200, queue.configure(only(await readJson(req), ['policy', 'params', 'workers', 'maxQueue', 'timeoutMs', 'dropLate'])))],
+    ['POST', '/v1/config', async ({req, res}) => send(res, 200, queue.configure(only(await readJson(req), ['policy', 'params', 'workers', 'maxQueue', 'timeoutMs', 'dropLate', 'maxQueuePerTenant'])))],
     ['POST', '/v1/reset', ({res}) => { worker.clearFaults?.(); queue.reset(); send(res, 200, state()); }],
     ['POST', '/v1/demo/burst', async ({req, res}) => send(res, 202, burst(only(await readJson(req), ['policy', 'params', 'scenario', 'dropLate'])))],
     ['POST', '/v1/faults', async ({req, res}) => {
       const b = only(await readJson(req), ['kind', 'count', 'factor', 'afterChunks', 'stopMs']);
+      if (fleet) throw new HttpError(409, 'not_in_fleet_mode', 'in a fleet, use the failure lab: POST /v1/fleet/lab');
       if (!worker.injectFault) throw new HttpError(409, 'not_mock', 'faults can only be injected into the mock worker');
       if (queue.state().held) throw new HttpError(409, 'compare_running', 'a comparison is running; faults would distort it');
       let state;
@@ -76,6 +82,19 @@ function createApi({queue, worker, streams, metrics, experiments, burst, liveRea
       queue.emit('fault', {kind: b.kind, count: b.count ?? 1, applied: false});
       send(res, 200, state);
     }],
+    ['GET', '/v1/fleet', ({res}) => send(res, 200, fleet ? fleet.snapshot() : {mode: 'single'})],
+    ['POST', '/v1/fleet/routing', async ({req, res}) => {
+      const {strategy} = only(await readJson(req), ['strategy']), f = needFleet();
+      if (!f.snapshot().strategies.includes(strategy)) throw new HttpError(400, 'invalid_strategy', 'strategy must be one of ' + f.snapshot().strategies.join(', '));
+      send(res, 200, {routing: f.setRouting(strategy)});
+    }],
+    ['GET', '/v1/fleet/dead', ({res}) => send(res, 200, {jobs: needFleet().store.dead(50)})],
+    ['GET', '/v1/fleet/history', ({res, query}) => {
+      const after = Number(query.get('after') ?? 0);
+      if (!Number.isSafeInteger(after) || after < 0) throw new HttpError(400, 'invalid_request', 'after must be a whole number');
+      send(res, 200, {events: needFleet().store.history(after, 200)});
+    }],
+    ['POST', '/v1/fleet/lab', async ({req, res}) => { const b = await readJson(req); send(res, 200, await needFleet().lab(b)); }],
     ['GET', '/v1/experiments', ({res}) => send(res, 200, {experiments: experiments.list(), storage: {kind: experiments.store.kind, reason: experiments.store.reason}})],
     ['POST', '/v1/experiments', async ({req, res}) => {
       const b = only(await readJson(req), ['policies', 'seed', 'count', 'params', 'metric', 'label']);
@@ -105,7 +124,7 @@ function createApi({queue, worker, streams, metrics, experiments, burst, liveRea
       send(res, 200, {reports: names});
     }],
     ['GET', '/v1/research/:id', ({res, id}) => { const s = /^[\w-][\w.-]*$/.test(id) ? readReport(path.join(reports, id + '.json')) : null; if (s === null) throw missing('report'); send(res, 200, s); }],
-    ['GET', '/metrics', ({res}) => send(res, 200, metrics.render(queue), {'content-type': 'text/plain; version=0.0.4; charset=utf-8'})],
+    ['GET', '/metrics', ({res}) => send(res, 200, metrics.render(queue, fleet?.snapshot()), {'content-type': 'text/plain; version=0.0.4; charset=utf-8'})],
   ].map(([method, pattern, run]) => ({method, run, re: new RegExp('^' + pattern.replace(':id', '([^/]+)') + '$')}));
 
   return {

@@ -48,7 +48,7 @@ export function createLauncher({workers = 3, places = 1, speeds = [], port = 878
   async function startCoordinator() {
     expected = false;
     const child = coordinator = start(path.join(root, 'serve.js'), ['--fleet'],
-      {FIRSTTOKEN_PORT: String(ports.port), FIRSTTOKEN_FLEET_PORT: String(ports.fleetPort), FIRSTTOKEN_FLEET_DB: file, FIRSTTOKEN_DB: process.env.FIRSTTOKEN_DB ?? 'off'});
+      {FIRSTTOKEN_WORKERS: String(Math.min(8, Math.max(1, workers * places))), FIRSTTOKEN_PORT: String(ports.port), FIRSTTOKEN_FLEET_PORT: String(ports.fleetPort), FIRSTTOKEN_FLEET_DB: file, FIRSTTOKEN_DB: process.env.FIRSTTOKEN_DB ?? 'off'});
     child.on('message', m => { if (m?.type === 'lab') lab(child, m); });
     child.on('exit', code => { if (coordinator === child && !expected && !stopping) revive(code); });
     const ready = await new Promise((resolve, reject) => {
