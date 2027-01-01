@@ -361,14 +361,17 @@ scenario('12: the same process registers again: its attempt goes on, and only th
   assert.deepEqual([s.job(id).state, s.job(id).attempts, s.text(id)], ['done', 1, 'one two']);
 });
 
-scenario('a silent worker on a shared backend keeps its place a little longer than its lease', {}, async s => {
+scenario('a silent worker on a shared backend: the job goes on, its place is kept a little longer than the lease', {}, async s => {
   const h = await new Hand(s, 'w1', {backend: 'shared'}).start(), id = s.submit(), {attempt} = await h.started();
   await h.say(attempt, 'accepted');
   await new Hand(s, 'w2', {backend: 'shared'}).start();
   h.silence();
   const lost = await until('the loss', () => s.events.find(e => e.type === 'attempt_lost' && e.id === id));
-  const gone = s.events.find(e => e.type === 'fleet_worker' && e.to === 'unreachable');
-  assert.ok(lost.t - gone.t >= TIMES.marginMs - 20, `${lost.t - gone.t} ms`);
+  assert.equal(lost.next, 'requeued', 'the job is given back at once');
+  const held = () => s.fleet.snapshot().backends.find(b => b.id === 'shared').held, t0 = performance.now();
+  assert.equal(held(), 1, 'the model server may still be busy with it');
+  await until('the place', () => held() === 0);
+  assert.ok(performance.now() - t0 >= TIMES.marginMs - 50, `${performance.now() - t0} ms`);
 });
 
 scenario('what cannot be stored is not acknowledged, and nothing more is given out', {journal: store => Object.create(store, {outputStarted: {value() { throw Object.assign(new Error(), {code: 'store_unavailable', clean: false}); }}})}, async s => {
