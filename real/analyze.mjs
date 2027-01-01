@@ -1,6 +1,6 @@
 // Turns the raw runs of real/run.mjs into the tables of the report. Reads only, computes, and says how sure it is.
 //
-//   node real/analyze.mjs --plan real/plans/NAME.json [--save]
+//   node real/analyze.mjs --plan real/plans/NAME.json [--save] [--out NAME]
 //
 // The unit of repetition is the TRIAL (one draw of prompts and arrival times, run once under every rule), not the request: requests
 // in one queue delay each other, so they are not independent. Every comparison is the mean of the per-trial differences, with a 95%
@@ -87,7 +87,7 @@ export const readJson = p => JSON.parse(fs.readFileSync(new URL(p, import.meta.u
 export const aloneFrom = c => r => c.overheadMs + r.promptTokens * c.readMsPerToken + (r.answerTokens - 1) * c.writeMsPerToken;
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const {values: args} = parseArgs({options: {plan: {type: 'string'}, save: {type: 'boolean', default: false}}});
+  const {values: args} = parseArgs({options: {plan: {type: 'string'}, save: {type: 'boolean', default: false}, out: {type: 'string', default: 'real-policies'}}});
   const plan = JSON.parse(fs.readFileSync(args.plan, 'utf8')), runs = readRuns(plan.name), planHash = createHash('sha256').update(JSON.stringify(plan)).digest('hex').slice(0, 12);
   if (runs.some(r => r.planHash !== planHash)) throw new Error('these runs were made with a different plan');
   const a = analyse(plan, runs, {alone: aloneFrom(readJson('../research/results/real-calibration.json').alone), categories: Object.fromEntries(readWorkload(plan.workload).map(r => [r.id, r.category]))});
@@ -100,5 +100,5 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     for (const [n, v] of Object.entries(c.versusFifo)) console.log(`${n.padEnd(8)} first text ${round(v.firstMeanMs.difference / 1000)} s (${round(v.firstMeanMs.low / 1000)} to ${round(v.firstMeanMs.high / 1000)}), long prompts ${round(v.longFirstMeanMs.difference / 1000)} s (${round(v.longFirstMeanMs.low / 1000)} to ${round(v.longFirstMeanMs.high / 1000)}), sooner ${v.better}, later ${v.worse}`);
   }
   console.log('\nsame answers', a.sameAnswers, 'problems', a.problems);
-  if (args.save) save('real-policies', tidy({kind: 'real model', what: 'Scheduling rules compared on real answers from a local language model', environment: runs[0].environment, workload: {name: plan.workload, version: runs[0].corpus, sha256: readJson('../workloads/manifest.json').splits[plan.workload].sha256}, planHash, workers: plan.workers, goalMs: plan.goalMs, longPromptTokens: 400, ...a}));
+  if (args.save) save(args.out, tidy({kind: 'real model', what: 'Scheduling rules compared on real answers from a local language model', environment: runs[0].environment, workload: {name: plan.workload, version: runs[0].corpus, sha256: readJson('../workloads/manifest.json').splits[plan.workload].sha256}, planHash, workers: plan.workers, goalMs: plan.goalMs, longPromptTokens: 400, ...a}));
 }

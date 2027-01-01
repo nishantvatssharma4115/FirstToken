@@ -42,19 +42,15 @@ Goal: find out whether the scheduling results, so far simulated, survive a real 
 
 ## Next steps, in this order
 
-0. `node real/characterize.mjs --save` again, in the new power state (about 4 minutes).
-1. `node real/calibrate.mjs --workers 4 --save` on a quiet machine (about 6 minutes). Not while other work runs. Same power state as the runs that follow.
-2. `node real/simulate.mjs --tune` prints the aging credit. Then write the plans: `python3 real/make-plans.py CREDIT` creates `real/plans/*.json`.
-3. `node real/run.mjs --plan real/plans/validation-4-workers.json`, then `node real/simulate.mjs --plan ... --save real-simulation-validation`. This also rehearses the pipeline.
-4. Commit the plans. Then the main study: `node real/run.mjs --plan real/plans/main-4-workers.json` (about 3 hours, resumable, repeat the command after an interruption),
-   then `side-1-worker` and `side-4-workers` (about 25 minutes together). Nothing else may use the machine heavily: no test suites, no browser work.
-5. `node real/lengths.mjs --collect` (about 6 minutes).
-6. `real/analyze.mjs --plan main --save`, `real/simulate.mjs --plan main --save real-simulation`, `real/lengths.mjs --plan main --save`.
-7. Report generator for `research/REAL_MODEL.md` (22 sections of the brief, numbers from the JSON files, guarded conclusions), learning chapter `docs/LEARN_REAL_MODEL.md`,
-   interview questions, README, CHECKPOINT, VERIFIED_RESULTS, KNOWN_LIMITATIONS, ACTIVE_BACKLOG, INTERFACES (worker contract: headers, progress, tokens, usage; job fields:
-   phase, progress, timing, engine; API: temperature, seed, stop, prompt_too_long, too_many_workers; `rates`, `maxParallel`, `countTokens`).
-8. Try the real model by hand in the browser: send, stream, cancel, compare, shut down while busy. Then an independent final review (a strong model), repairs, full
-   `node ops/verify.mjs`, scan for private strings, push.
-   The container file list (`Containerfile`, checked by `test/ops-verify.test.mjs`) must include `llama-worker.js` if `serve.js` needs it at start.
+Steps 0 to 3 of the earlier list are done. The background command of 1 Jan 22:10 runs the main study, then both side studies, by itself (check: `wc -l real/data/*.jsonl`, 88 + 8 + 8 runs).
+If it stopped, repeat `node real/run.mjs --plan real/plans/NAME.json`; whole trials are kept. Set `.firsttoken/measuring` while it runs.
 
-Helpers that were at work at 22:36: failure tests (`test/llama-worker.test.mjs`, `test/llama-gateway.test.mjs`) and the two pages (`#/real`, `#/measured`).
+1. `node real/lengths.mjs --collect` (92 answers, one at a time).
+2. `node real/analyze.mjs --plan real/plans/main-4-workers.json --save`; the same for `side-1-worker` with `--out real-side-1` and `side-4-workers` with `--out real-side-4`.
+3. `node real/simulate.mjs --plan real/plans/main-4-workers.json --save real-simulation`; `node real/lengths.mjs --plan real/plans/main-4-workers.json --save`; `node real/ledger.mjs --save`.
+4. `research/real-conclusions.mjs` must be written after looking at the results (the generator `research/real-report.mjs` imports it: abstract, results, simulation, fairness,
+   failures, conclusions, future). Then `node research/real-report.mjs` writes `research/REAL_MODEL.md`.
+5. Work in the findings of the code review and the document helper (both started 1 Jan 22:21). Fill the `<!-- RESULT` markers and the results section of `docs/LEARN_REAL_MODEL.md`.
+6. Browser check with the real model: send, stream, cancel, compare, results page with real reports at 1280 and 375 pixels, downloads.
+7. Review of the results by a second strong reviewer, repairs, `node ops/verify.mjs`, scan for private strings. `Containerfile` copies `*.js`, `runtime` and `research/results`.
+8. CHECKPOINT, VERIFIED_RESULTS, KNOWN_LIMITATIONS, ACTIVE_BACKLOG, this file, and `SESSION_01_FINAL_REPORT.md` with the 15 points the user named. Commit. **No push without the user's permission.**
