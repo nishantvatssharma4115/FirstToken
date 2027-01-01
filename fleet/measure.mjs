@@ -24,7 +24,10 @@ function arrivals(list, r, {load, power}) {
   return [0, ...gaps.map(g => t += span * g / total)];
 }
 
-async function call(base, method, path, body) {
+// macOS lets only 128 new connections wait (kern.ipc.somaxconn) and resets the rest, so at most 64 calls are open at a time.
+let open = 0; const line = [];
+async function call(...args) { if (open >= 64) await new Promise(r => line.push(r)); else open++; try { return await callNow(...args); } finally { if (line.length) line.shift()(); else open--; } }
+async function callNow(base, method, path, body) {
   const r = await fetch(base + path, {method, headers: body ? {'content-type': 'application/json'} : {}, body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(10000)}), json = await r.json().catch(() => null);
   if (!r.ok) throw Object.assign(new Error(`${method} ${path}: ${r.status} ${json?.error ?? ''}`), {status: r.status}); return json;
 }
@@ -93,7 +96,7 @@ const STUDIES = {
         const ids = await Promise.all(Array.from({length: n}, async () => (await call(s.base, 'POST', '/v1/jobs', {inputTokens: 1})).id)), accepted = performance.now() - t0;
         await until('everything to end', 60000, async () => { const x = await call(s.base, 'GET', '/v1/state'); return !x.queued.length && x.workers.every(w => w.state === 'idle'); }, 10); const took = performance.now() - t0;
         const jobs = []; for (const id of ids) jobs.push(await jobOf(s.base, id));
-        rows.push({processes, places: 8 * processes, trial: t, done: jobs.filter(j => j.state === 'done').length, acceptedMs: round(accepted), tookMs: round(took), perSecond: round(1000 * n / took), serviceMs: round(mean(jobs.map(j => j.totalMs - j.waitMs).filter(Number.isFinite)))}); console.log(rows.at(-1));
+        rows.push({processes, places: 8 * processes, trial: t, done: jobs.filter(j => j.state === 'done').length, acceptedMs: round(accepted), tookMs: round(took), perSecond: round(1000 * n / took)}); console.log(rows.at(-1));
       }
       await s.stop();
     }
