@@ -325,8 +325,11 @@ export function judgeAction(exp, seen, elapsed) {
   if (v === false && (late || exp.quiet)) return {ok: false, text: `This differs from what was expected${late ? ` within ${ms(exp.withinMs)}` : ''}. ${said}`};
   return {ok: null, text: seen.length ? `Going on. ${said}` : 'Going on. Nothing has been reported yet.'};
 }
-// Sizes for the experiments: long enough that a person can press a button while the worker still reads, short enough for the time limit.
+// Sizes for the experiments: long enough that a person can press a button while the worker still reads, short enough that the slowest
+// worker can read the whole of it and write the answer within the time limit, because it may be the one that takes over.
+export const ANSWER = 64; // tokens; the synthetic workers write fewer
 export function readingSize(f, wantMs, {timeoutMs = 30000, slower = 1, max = 60000} = {}) {
-  const rates = (f?.workers ?? []).filter(w => isConnected(w)).map(w => w.speed?.inputRate).filter(v => v > 0), fast = Math.max(...rates, 0) || 4000, slow = Math.min(...rates, fast);
-  return Math.round(Math.max(100, Math.min(max, fast / slower * wantMs / 1000, slow / slower * timeoutMs * .8 / 1000)));
+  const on = (f?.workers ?? []).filter(w => isConnected(w)), of = k => on.map(w => w.speed?.[k]).filter(v => v > 0);
+  const fast = Math.max(...of('inputRate'), 0) || 4000, slow = Math.min(...of('inputRate'), fast), writing = slower > 1 ? 0 : ANSWER * 1000 / Math.min(...of('outputRate'), 1000); // a slowed worker is stopped at its first word
+  return Math.round(Math.max(100, Math.min(max, fast / slower * wantMs / 1000, slow / slower * Math.max(0, timeoutMs * .85 - writing) / 1000)));
 }

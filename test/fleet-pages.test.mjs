@@ -193,3 +193,23 @@ test('the scripted sequence of the fixture can be followed from beginning to end
   assert.equal(lives, 2); assert(rescued > 0); assert(errors.has('interrupted_after_output')); assert(errors.has('resubmit_required')); assert(log.gaps.some(g => g.kind === 'restart'));
   for (const e of log.story) plain(e.text); assert([...log.jobs.values()].every(r => r.end !== null));
 });
+
+test('the slowest worker can read and write the request of an experiment within the time limit, also as the one that takes over', () => {
+  const speeds = [[2000, 16], [1000, 8.2], [1220, 8.2], [400, 3.3]];
+  for (const [inputRate, outputRate] of speeds) {
+    const f = fleetOf([worker('w1', {speed: {inputRate: 2000, outputRate: 16}}), worker('w2', {speed: {inputRate, outputRate}})]), n = readingSize(f, 12000, {timeoutMs: 30000});
+    assert(n / inputRate + 60 / outputRate < 30, `${n} tokens at ${inputRate} and ${outputRate} per second`);
+  }
+});
+
+test('reconcile gives every row its own node when the key is the position', async () => {
+  const {reconcile} = await import('../web/app/lib/dom.mjs'), had = Object.getOwnPropertyDescriptor(globalThis, 'document');
+  Object.defineProperty(globalThis, 'document', {value: {activeElement: null}, configurable: true});
+  try {
+    const parent = {children: [], get firstChild() { return this.children[0] ?? null; }, contains: () => false,
+      insertBefore(n, at) { this.children = this.children.filter(x => x !== n); this.children.splice(at ? this.children.indexOf(at) : this.children.length, 0, n); n.parentNode = this; }};
+    const make = () => ({dataset: {}, text: '', get nextSibling() { return parent.children[parent.children.indexOf(this) + 1] ?? null; }, remove() { parent.children = parent.children.filter(x => x !== this); }});
+    const paint = list => { reconcile(parent, list, (x, i) => i, make, (n, x) => { n.text = x; }); return parent.children.map(n => n.text); };
+    assert.deepEqual(paint(['a', 'b', 'c']), ['a', 'b', 'c']); assert.deepEqual(paint(['a', 'x', 'c']), ['a', 'x', 'c']); assert.deepEqual(paint(['z']), ['z']);
+  } finally { if (had) Object.defineProperty(globalThis, 'document', had); else delete globalThis.document; }
+});

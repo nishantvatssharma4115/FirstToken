@@ -33,7 +33,7 @@ export function reconcile(parent, items, key, create, update, {move = false} = {
   const before = move && !reducedMotion() ? new Map([...old].map(([k, n]) => [k, n.getBoundingClientRect().top])) : null;
   let cursor = null; const kept = new Set(), focused = parent.contains(document.activeElement) ? document.activeElement : null;
   items.forEach((item, i) => {
-    const k = String(key(item)); let node = old.get(k);
+    const k = String(key(item, i)); let node = old.get(k);
     if (!node) { node = create(item, i); node.dataset.key = k; }
     update?.(node, item, i); kept.add(k);
     const want = cursor ? cursor.nextSibling : parent.firstChild;

@@ -19,7 +19,7 @@ export default {mount(root, {arg}) {
   const off = [], now = () => knownNow(); if (arg) kept.id = arg;
 
   /* ---------- skeleton, built once ---------- */
-  const tag = h('span', {}), lede = h('p', {class: 'lede'}, 'Asking the coordinator who works for it.'), banner = h('div', {class: 'note live-banner', dataset: {kind: 'bad'}, role: 'alert', hidden: true}), recovery = h('div', {class: 'note', hidden: true}), body = h('div', {'aria-busy': 'true'}, h('div', {class: 'wrap'}, h('div', {class: 'skeleton fl-skeleton'})));
+  const tag = h('span', {}), lede = h('p', {class: 'lede'}, 'Asking the coordinator who works for it.'), banner = h('div', {class: 'note live-banner', dataset: {kind: 'bad'}, role: 'alert', hidden: true}), recovery = h('div', {class: 'note fl-recovery', hidden: true}), body = h('div', {'aria-busy': 'true'}, h('div', {class: 'wrap'}, h('div', {class: 'skeleton fl-skeleton'})));
   root.append(h('section', {class: 'wrap live-head'}, h('div', {}, h('h1', {}, 'Worker fleet'), tag), lede), h('div', {class: 'wrap stack'}, banner, recovery), body);
 
   // what can happen now

@@ -127,8 +127,10 @@ table.tt { width: 100%; border-collapse: collapse; font-size: var(--t-m); }
 
 /* nine entries: they come closer together before the row has to scroll */
 @media (max-width: 1420px) { .top { gap: var(--s3); } #nav a { padding-inline: 9px; font-size: .875rem; } }
+/* below this width they get a row of their own, so that none is cut off */
+@media (max-width: 1160px) { .top { flex-wrap: wrap; gap: 0 var(--s3); padding-top: 4px; } #nav { order: 3; width: 100%; margin-inline: -9px; border-top: 1px solid var(--rule); } #nav a { min-height: 40px; } }
 @media (max-width: 760px) {
-  .top { flex-wrap: wrap; gap: 0 var(--s3); padding-top: 4px; } #nav { order: 3; width: calc(100% + 32px); margin-inline: -16px; padding-inline: 8px; border-top: 1px solid var(--rule); }
+  #nav { width: calc(100% + 32px); margin-inline: -16px; padding-inline: 8px; }
   .section { padding-block: var(--s6); }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }

@@ -300,7 +300,7 @@ function createRegistry({clock = () => performance.now(), times, breaker = {}, k
   const knows = model => [...workers.values()].some(e => live(e, clock()) && e.models.includes(model)) || clock() < (offered.get(model) ?? -Infinity) + T.keepMs;
   function list() {
     const now = clock();
-    return [...workers.values()].map(e => {
+    return [...workers.values()].sort((a, b) => a.workerId.localeCompare(b.workerId, 'en', {numeric: true})).map(e => {
       const r = records.get(e.workerId), [state, reason] = look(e, now), v = speed(e);
       return {workerId: e.workerId, incarnation: e.incarnation.slice(0, 8), state, reason, kind: e.kind, places: e.places, active: active(e, now), held: holds(e, now).length,
         models: [...e.models], backend: {...e.backend}, speed: v && {inputRate: v.inputRate ?? null, outputRate: v.outputRate ?? null}, rssMB: e.rssMB,
