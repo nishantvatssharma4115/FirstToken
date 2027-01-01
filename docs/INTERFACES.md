@@ -86,7 +86,7 @@ ctx = {signal, upstream(), text(chunk), usage({promptTokens, cachedTokens, outpu
   headers(), progress({processed, total}), tokens(count)}   // optional calls: the answer's headers arrived, prompt tokens read so far, answer tokens so far
 ```
 
-`run` settles only when the work has really stopped. A slot is reused after it settles, never merely because abort was requested.
+`run` settles only when the work has really stopped. A slot is reused after it settles, never merely because abort was requested. For llama.cpp the adapter closes the connection and then asks the server (`/metrics`) until it works on no more requests than are being answered, for at most 30 seconds. This matters while a prompt is read: the server reads it to the end, up to 3.7 s in our measurement, although nobody listens any more. While it writes, it stops after about 20 ms. A server without `/metrics` cannot be asked. Then the slot counts as free once the connection is closed.
 
 A worker that knows its speed offers `rates: {inputRate, outputRate}` in tokens per second. The queue passes it to the scheduler as `ctx`.
 A worker that does not know it leaves `rates` undefined, and the scheduler's defaults apply.

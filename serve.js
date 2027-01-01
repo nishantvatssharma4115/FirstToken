@@ -83,6 +83,7 @@ async function main(argv) {
   const real = argv.includes('--real') || process.env.FIRSTTOKEN_WORKER === 'llama';
   if (real && process.env.FIRSTTOKEN_TIMEOUT_MS === undefined) cfg.timeoutMs = 120000; // a real answer takes seconds, and the limit covers reading the prompt too
   let extra = {}, modelServer = null;
+  if (!real && !['', 'mock', 'ollama'].includes(process.env.FIRSTTOKEN_WORKER ?? '')) throw new Error(`FIRSTTOKEN_WORKER=${process.env.FIRSTTOKEN_WORKER} is not known. Use "mock" or "ollama", or start with --real for a llama.cpp model.`); // never fall back to the mock in silence
   if (real) { ({worker: extra.worker, server: modelServer} = await realWorker(cfg)); extra.goalMs = 10000; } // a small computer needs seconds; the study uses the same goal
   else if (process.env.FIRSTTOKEN_WORKER === 'ollama') { // opt-in; needs an already-installed model, never pulls one
     const {createOllamaWorker, checkOllama, sizedPrompt} = require('./ollama-worker');

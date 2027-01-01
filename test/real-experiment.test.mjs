@@ -2,7 +2,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
-import {schedule, makeTrial, estimator, runOnce} from '../real/run.mjs';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {schedule, makeTrial, estimator, runOnce, onlyOne, trialJournal} from '../real/run.mjs';
 import {analyse, pairedInterval, jain, aloneFrom, unevenTrials} from '../real/analyze.mjs';
 import {serverFrom, simulateRun, agreement} from '../real/simulate.mjs';
 import {leastSquares} from '../real/client.mjs';
@@ -104,4 +107,25 @@ test('a computer that slept during a run is noticed, once', async () => {
 test('facts about a prompt come from its text alone', () => {
   const f = facts('What is 364 divided by 14? Answer with the number.'); assert.equal(f.brief, 1); assert.equal(f.targetWords, 0);
   assert.equal(facts('Write an explanation of about 200 words on tides.').targetWords, 200);
+});
+
+test('only one measurement runs at a time, and a lock whose program is gone is taken over', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ft-lock-')), file = path.join(dir, 'sub', 'measuring');
+  try {
+    const free = onlyOne(file); assert.throws(() => onlyOne(file), /another measurement is running \(process \d+\)/);
+    free(); assert.equal(fs.existsSync(file), false);
+    fs.writeFileSync(file, '99999999'); onlyOne(file)(); // no process has this number
+    fs.writeFileSync(file, ''); onlyOne(file)(); assert.equal(fs.existsSync(file), false);
+  } finally { fs.rmSync(dir, {recursive: true}); }
+});
+
+test('a finished run is on the disk at once, and a trial that was cut off is set aside, without its torn last line', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ft-journal-')), file = path.join(dir, 'x.jsonl'), read = f => fs.existsSync(path.join(dir, f)) ? fs.readFileSync(path.join(dir, f), 'utf8') : null;
+  try {
+    const j = trialJournal(file); j.add({key: 'a/0/fifo'}); assert.match(read('x.open.jsonl'), /a\/0\/fifo/); assert.equal(read('x.jsonl'), null);
+    j.add({key: 'a/0/short'}); assert.equal(j.keep(), 2); assert.equal(read('x.jsonl').trim().split('\n').length, 2); assert.equal(read('x.open.jsonl'), null);
+    j.add({key: 'a/1/fifo'}); fs.appendFileSync(path.join(dir, 'x.open.jsonl'), '{"key":"a/1/sh'); // the power went out here
+    assert.equal(trialJournal(file).setAside(), 1); assert.deepEqual(read('x.set-aside.jsonl').trim().split('\n').map(l => JSON.parse(l).key), ['a/1/fifo']);
+    assert.equal(read('x.jsonl').trim().split('\n').length, 2); assert.equal(j.setAside(), 0);
+  } finally { fs.rmSync(dir, {recursive: true}); }
 });

@@ -505,7 +505,7 @@ The second row is the most instructive. The result looked good, and the rule aga
 - Order: right in 10 of 10 clear pairs.
 - Means: 10 of 14 within 15%. The worst was 24% too low.
 
-So the test is **failed**, although the order was perfect. The simulator can tell which rule to try. It cannot promise a time. On the validation prompts it had been closer, 13% mean error against 20% here. Only new data showed the difference, and that is why chapter 15 keeps them apart.
+So the test is **failed**, although the order was perfect. The simulator can tell which rule to try. It cannot promise a time. On the validation prompts it had been closer, 13% mean error against 20% here. Only new data showed the difference, and that is why chapter 16 keeps them apart.
 
 **What is still open.** Whether the rule or the number of workers matters more. The battery ran low and stopped that side study.
 

@@ -61,7 +61,7 @@ export async function startFakeLlama({slots = 2, context = 4096, readMsPerToken 
     if (state.loading) return refuse(res, 503, 'Loading model', 'unavailable_error');
     if (req.url === '/health') return json(res, 200, {status: 'ok'});
     if (req.url === '/props') return json(res, 200, {total_slots: slots, model_alias: 'fake-model', model_path: '/somewhere/fake-model.gguf', build_info: 'fake', default_generation_settings: {n_ctx: context}});
-    if (req.url === '/metrics') { res.writeHead(200); return res.end(`llamacpp:requests_processing ${state.active}\nllamacpp:requests_deferred ${state.waiting.length}\n`); }
+    if (req.url === '/metrics' && !state.noMetrics) { res.writeHead(200); return res.end(`llamacpp:requests_processing ${state.active}\nllamacpp:requests_deferred ${state.waiting.length}\n`); }
     let b; try { b = JSON.parse(s); } catch { return refuse(res, 400, 'parse error', 'invalid_request_error'); }
     if (req.url === '/tokenize') return json(res, 200, {tokens: Array(words(b.content)).fill(1)});
     if (req.url === '/apply-template') return json(res, 200, {prompt: 'template '.repeat(OVERHEAD) + b.messages[0].content});

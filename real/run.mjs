@@ -12,6 +12,7 @@ import {fileURLToPath} from 'node:url';
 import fs from 'node:fs';
 import http from 'node:http';
 import net from 'node:net';
+import path from 'node:path';
 import {createSampler, environment, powerState, batteryLow, watchPauses} from './system.mjs';
 import {sleep, rng, shuffle, readWorkload, round, mean, median} from './client.mjs';
 const require = createRequire(import.meta.url);
@@ -99,7 +100,7 @@ const freePort = () => new Promise(resolve => { const s = net.createServer().lis
 // Model server and gateway, each in its own process, as when a person runs `node serve.js --real`.
 export async function startSystem({slots, workers, rates}) {
   const model = findModel(here('.firsttoken/models'), process.env.FIRSTTOKEN_LLAMA_MODEL), server = await startLlamaServer({model, parallel: slots, context: 4096});
-  const port = await freePort(), gateway = spawn(process.execPath, [here('serve.js'), '--real'], {stdio: ['ignore', 'ignore', 'inherit'],
+  const port = await freePort(), gateway = spawn(process.execPath, [here('serve.js'), '--real'], {stdio: ['ignore', 'ignore', 'inherit'], detached: true, // Ctrl-C reaches only this program, which then ends the run in order
     env: {...process.env, FIRSTTOKEN_LLAMA_URL: server.url, FIRSTTOKEN_PORT: String(port), FIRSTTOKEN_DB: 'off', FIRSTTOKEN_WORKERS: String(workers), FIRSTTOKEN_TIMEOUT_MS: '180000', FIRSTTOKEN_MAX_QUEUE: '500', FIRSTTOKEN_RETRIES: '0', ...(rates ? {FIRSTTOKEN_LLAMA_RATES: `${rates.inputRate},${rates.outputRate}`} : {})}});
   const awake = spawn('caffeinate', ['-i', '-w', String(process.pid)], {stdio: 'ignore'}); awake.on('error', () => {}); awake.unref(); // only for as long as this runs. Without unref each would wait for the other to end
   const kill = () => gateway.kill('SIGKILL'); process.once('exit', kill);
@@ -117,10 +118,30 @@ export function schedule(plan) {
   })).flat().sort((a, b) => a.trial - b.trial); // one trial of every condition, then the next: stopping early leaves whole trials
 }
 
+// One measurement at a time on this machine's model: a second one would slow the first and spoil both. Returns the function that lets go.
+export function onlyOne(file) {
+  fs.mkdirSync(path.dirname(file), {recursive: true});
+  for (let again = false; ; again = true) {
+    try { fs.writeFileSync(file, String(process.pid), {flag: 'wx'}); break; } catch (e) { if (e.code !== 'EEXIST' || again) throw e; }
+    const pid = Number(fs.readFileSync(file, 'utf8')); let alive = pid > 0;
+    try { if (alive) process.kill(pid, 0); } catch (e) { alive = e.code === 'EPERM'; }
+    if (alive) throw new Error(`another measurement is running (process ${pid})`);
+    fs.rmSync(file, {force: true}); // its program ended without tidying up
+  }
+  const free = () => fs.rmSync(file, {force: true}); process.once('exit', free); return () => { process.off('exit', free); free(); };
+}
+// The runs of a trial that is not whole yet. Each one is on the disk as soon as it is finished, so a crash or an empty battery loses none.
+export function trialJournal(file) {
+  const open = file.replace('.jsonl', '.open.jsonl'), aside = file.replace('.jsonl', '.set-aside.jsonl');
+  const move = to => { if (!fs.existsSync(open)) return 0; const text = fs.readFileSync(open, 'utf8'), whole = text.slice(0, text.lastIndexOf('\n') + 1); if (whole) fs.appendFileSync(to, whole); fs.rmSync(open); return whole.split('\n').length - 1; };
+  return {add: record => fs.appendFileSync(open, JSON.stringify(record) + '\n'), keep: () => move(file), setAside: () => move(aside)};
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const {values: args} = parseArgs({options: {plan: {type: 'string'}, limit: {type: 'string'}}});
   const plan = JSON.parse(fs.readFileSync(args.plan, 'utf8')), file = here(`real/data/${plan.name}.jsonl`);
-  fs.mkdirSync(here('real/data'), {recursive: true});
+  fs.mkdirSync(here('real/data'), {recursive: true}); const letGo = onlyOne(here('.firsttoken/measuring')), journal = trialJournal(file), lost = journal.setAside();
+  if (lost) console.log(`${lost} runs of a trial that was cut off are set aside; that trial starts again`);
   const planHash = createHash('sha256').update(JSON.stringify(plan)).digest('hex').slice(0, 12), corpus = JSON.parse(fs.readFileSync(here('workloads/manifest.json'), 'utf8'));
   const old = fs.existsSync(file) ? fs.readFileSync(file, 'utf8').trim().split('\n').filter(Boolean).map(l => JSON.parse(l)) : [];
   if (old.some(o => o.planHash !== planHash)) throw new Error(`${file} was made with a different plan. Give the changed plan a new name.`);
@@ -146,19 +167,18 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       // Warm-up on development prompts, thrown away: the first requests after loading are not typical.
       await runOnce({port: sys.port, trial: makeTrial({workload: 'smoke', seed: 1, pattern: 'burst'}), policy: 'fifo', workers: plan.workers});
       const warmUp = () => runOnce({port: sys.port, trial: makeTrial({workload: 'smoke', seed: 1, pattern: 'burst'}), policy: 'fifo', workers: plan.workers});
-      const append = (to, records) => records.length && fs.appendFileSync(to, records.map(r => JSON.stringify(r) + '\n').join(''));
       const trials = [...Map.groupBy(todo, s => s.condition + '/' + s.trial).values()];
       for (let n = 0; n < trials.length && !stop;) {
-        const records = []; let slept = 0;
+        let finished = 0, slept = 0;
         for (const s of trials[n]) {
           if (stop) break;
           const c = plan.conditions.find(x => x.id === s.condition), trial = makeTrial({...c, workload: plan.workload, count: c.count ?? plan.count, seed: s.seed, estimate, workers: plan.workers});
-          pauses.longest();
+          pauses.longest(); const startedAt = new Date().toISOString().slice(0, 19);
           const {begin, end, rows} = await runOnce({port: sys.port, trial, policy: s.policy.policy, params: s.policy.params, dropLate: s.policy.dropLate, deadlineMs: plan.deadlineMs, workers: plan.workers});
           slept = pauses.longest();
           const after = await powerState(); if (after.lowPowerMode !== lowPowerMode) { console.log('Low Power Mode was switched. This trial is set aside and the experiment stops here.'); stop = true; break; }
           const machine = Object.fromEntries(Object.entries(sampler.between(begin, end)).map(([k, v]) => [k, Array.isArray(v) ? v : round(v, 2)]));
-          records.push({key: s.key, planHash, condition: s.condition, trial: s.trial, seed: s.seed, policy: s.policy.name, position: s.position, session, ...after, ...(slept ? {sleptMs: slept} : {}), startedAt: new Date().toISOString().slice(0, 19), tookMs: round(end - begin, 0), corpus: corpus.version, rates, environment: env, machine, requests: rows});
+          finished++; journal.add({key: s.key, planHash, condition: s.condition, trial: s.trial, seed: s.seed, policy: s.policy.name, position: s.position, session, ...after, ...(slept ? {sleptMs: slept} : {}), startedAt, tookMs: round(end - begin, 0), corpus: corpus.version, rates, environment: env, machine, requests: rows});
           if (slept) break;
           if (await batteryLow()) { console.log('The battery is below 20% and the charger is not connected. Stopping here; run the same command to continue.'); stop = true; }
           const bad = rows.filter(x => x.state !== 'done').length; // no result of a rule is shown while the experiment runs
@@ -166,10 +186,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
           if (machine.memoryFreeMin !== null && machine.memoryFreeMin < 8) { console.log('Memory is almost used up. Stopping here to protect the machine; run the same command to continue.'); stop = true; }
         }
         // Only whole trials count. Everything else is kept in its own file, so that nothing disappears.
-        if (!slept && records.length === trials[n].length) { append(file, records); n++; continue; }
-        append(file.replace('.jsonl', '.set-aside.jsonl'), records);
+        if (!slept && finished === trials[n].length) { journal.keep(); n++; continue; }
+        journal.setAside();
         if (slept && !stop) { console.log(`The computer slept for ${Math.round(slept / 1000)} s. This trial is set aside and starts again.`); await warmUp(); }
       }
-    } finally { sampler.stop(); pauses.stop(); agent.destroy(); await sys.stop(); }
+    } finally { journal.setAside(); sampler.stop(); pauses.stop(); agent.destroy(); await sys.stop(); }
   }
+  letGo();
 }
