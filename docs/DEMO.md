@@ -76,8 +76,7 @@ Only if llama.cpp and the model file are already on the computer. [REAL_MODEL.md
 
 What to say about the rules on the real model:
 
-<!-- RESULT: one or two sentences to say about the rules on the real model -->
-The comparison of the rules on the real model is described in `research/REAL_MODEL.md`.
+"When more was asked than this laptop can serve, shortest first brought the first word 2.6 seconds sooner on average, 5.4 instead of 8.0. But one person in each run then waited about 17 seconds longer than the longest wait before, so I would use the version that lets nobody be overtaken more than three times." If somebody asks about normal load: "That was too uncertain to decide." The study is in [research/REAL_MODEL.md](../research/REAL_MODEL.md).
 
 ## If something goes wrong
 

@@ -14,7 +14,7 @@ Each chapter has the same parts: an everyday picture, the proper names, a check 
 | Estimate | Worked out from known facts. Nobody measured it |
 | Practice numbers | Invented, to make a calculation easy |
 
-Every measured speed below comes from Low Power Mode. Expect other speeds with normal power. They belong in `research/results/real-hardware.json`.
+Measured speeds in chapters 1 to 12 come from Low Power Mode unless they say otherwise. Chapter 13 puts the same measurements at normal power beside them. The last part, about the experiment, uses normal power only.
 
 ## 1. What a model file is
 
@@ -299,6 +299,19 @@ So the project takes the number of tokens from the server's counter.
 
 **What happened.** The first hardware test ran on battery with Low Power Mode on. This setting slows the chip to save energy. Then the setting was switched off. The old results were not deleted and not mixed in. They got a file name that says what they are, and every run now records the power state.
 
+**What was measured.** The same tests in both states:
+
+| | Low Power Mode | Normal power | Normal is faster by |
+|---|---:|---:|---:|
+| Reading, tokens per second | 275 | 824 | 3.0 times |
+| One at a time: tokens per second | 24.0 | 52.0 | 2.2 times |
+| Two at once, all together | 30.3 | 75.2 | 2.5 times |
+| Four at once, all together | 50.6 | 110 | 2.2 times |
+| Gap between tokens, one at a time | 32.5 ms | 13.6 ms | 2.4 times |
+| Gap between tokens, four at once | 46.7 ms | 19.3 ms | 2.4 times |
+
+Reading gained more than writing. That fits chapter 6: reading is bound by sums, and the chip now does its sums faster. Writing is bound more by memory. So "the computer is three times faster" would be wrong for writing. The lessons of the other chapters hold in both states, the numbers do not.
+
 **The proper names.** A **confounder** is something that changes together with the thing you compare. Then you cannot tell which one caused the effect. To **control** a condition is to keep it fixed. If you cannot, record it.
 
 **Check it by hand** (practice numbers). Arrival order runs first, at half speed, and takes 20 seconds. Shortest first runs at full speed and takes 9. It looks 55% better. At equal speed, arrival order would have taken 10 seconds. The real gain is 10%.
@@ -465,7 +478,42 @@ The simulator counts as useful if two things hold. It ranks the rules as measure
 
 ## Reading the results of the experiment
 
-RESULTS PENDING
+This part reads the finished study in [research/REAL_MODEL.md](../research/REAL_MODEL.md) with the tools from this guide. 2,816 requests, all answered. Four levels of demand.
+
+**Step 1. Look at the mean under overload.** Arrival order: 7.98 s until the first text. Shortest first: 5.40 s. The difference is 2.58 s, and 2.58 / 7.98 = 32%.
+
+**Step 2. Ask how sure that is.** The unit is the trial, and there were 8. The 95% interval is 1.14 to 4.01 s. Zero is not inside, so the conclusion is "sooner". But the real size may well be half of 2.58 s, or one and a half times as much. Say the interval, not only the 32%.
+
+**Step 3. Ask who pays.** The mean hides this. Look at the longest wait in each run: it grew by 17.0 s (9.5 to 24.4). One request was overtaken 24 times. With a limit of 3 overtakes, the longest wait changed by 0.9 s, with an interval from -1.4 to 3.1. Zero is inside, so no growth could be shown.
+
+**Step 4. Weigh it.** The limit still saves 1.77 s of the 2.58 s, which is 69%. You give up a third of the gain, and nobody is left behind. For a small machine that is a good bargain. This is a judgement, not a measurement.
+
+**Step 5. Look at what was not decided.**
+
+| Demand | What came out | Why it is undecided |
+|---|---|---|
+| Busy, 0.9 | All rules 0.3 to 0.5 s sooner | The intervals include zero |
+| Everybody at once | Two rules clearly sooner over all 4 trials | In 3 of the 4 trials the machine wrote more than 25% slower for one rule than for another. The plan said that such a result must survive without those trials. One trial is left, and one trial has no interval |
+| Light, 0.5 | 0.04 s | There is almost never a queue |
+
+The second row is the most instructive. The result looked good, and the rule against it had been written down before anybody saw it. Without that rule, it would have been tempting to report it.
+
+**Step 6. Ask whether something else explains it.** The charger was unplugged in the middle of the study. Does that spoil the comparison? Every trial runs all rules one after the other, and only one trial was split by the change. In the overload trials on mains, shortest first saved 3.2 to 6.0 s, on battery 0.4 to 2.6 s. The size depends on the state of the machine. The direction does not.
+
+**Step 7. Test the simulator.** The promise before measuring: every mean within 15%, and the right order wherever the difference is clear.
+
+- Order: right in 10 of 10 clear pairs.
+- Means: 10 of 14 within 15%. The worst was 24% too low.
+
+So the test is **failed**, although the order was perfect. The simulator can tell which rule to try. It cannot promise a time. On the validation prompts it had been closer, 13% mean error against 20% here. Only new data showed the difference, and that is why chapter 16 keeps them apart.
+
+**What is still open.** Whether the rule or the number of workers matters more. The battery ran low and stopped that side study.
+
+**Three sentences that you can defend:**
+
+1. "On my laptop, when demand was 1.3 times what it could serve, shortest first brought the first word 2.6 s sooner on average, with an interval from 1.1 to 4.0 s."
+2. "The price was a much longer worst wait, and a limit of three overtakes avoided it."
+3. "At normal demand I could not decide it, and my simulator missed the accuracy that I had set beforehand."
 
 ## Answers
 

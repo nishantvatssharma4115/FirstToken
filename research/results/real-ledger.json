@@ -1,0 +1,157 @@
+{
+ "kind": "real model",
+ "what": "Number of answers asked of the real model",
+ "recorded": [
+  {
+   "file": "real/data/lengths.jsonl",
+   "usedInResults": true,
+   "runs": 3,
+   "sessions": 1,
+   "attempted": 92,
+   "done": 92,
+   "failed": 0,
+   "cancelled": 0,
+   "refused": 0,
+   "cutOffAtTheLimit": 44,
+   "answerTokens": 16723,
+   "promptTokens": 66397,
+   "otherwiseNotFinished": 0
+  },
+  {
+   "file": "real/data/main-4-workers.jsonl",
+   "usedInResults": true,
+   "runs": 88,
+   "sessions": 1,
+   "attempted": 2816,
+   "done": 2816,
+   "failed": 0,
+   "cancelled": 0,
+   "refused": 0,
+   "cutOffAtTheLimit": 1324,
+   "answerTokens": 510971,
+   "promptTokens": 1951372,
+   "otherwiseNotFinished": 0
+  },
+  {
+   "file": "real/data/side-1-worker.set-aside.jsonl",
+   "usedInResults": false,
+   "runs": 1,
+   "sessions": 1,
+   "attempted": 24,
+   "done": 24,
+   "failed": 0,
+   "cancelled": 0,
+   "refused": 0,
+   "cutOffAtTheLimit": 12,
+   "answerTokens": 4640,
+   "promptTokens": 14829,
+   "otherwiseNotFinished": 0
+  },
+  {
+   "file": "real/data/side-4-workers.set-aside.jsonl",
+   "usedInResults": false,
+   "runs": 1,
+   "sessions": 1,
+   "attempted": 24,
+   "done": 24,
+   "failed": 0,
+   "cancelled": 0,
+   "refused": 0,
+   "cutOffAtTheLimit": 12,
+   "answerTokens": 4636,
+   "promptTokens": 14829,
+   "otherwiseNotFinished": 0
+  },
+  {
+   "file": "real/data/validation-4-workers.jsonl",
+   "usedInResults": true,
+   "runs": 8,
+   "sessions": 1,
+   "attempted": 192,
+   "done": 192,
+   "failed": 0,
+   "cancelled": 0,
+   "refused": 0,
+   "cutOffAtTheLimit": 92,
+   "answerTokens": 33732,
+   "promptTokens": 125564,
+   "otherwiseNotFinished": 0
+  }
+ ],
+ "derived": [
+  {
+   "what": "real-hardware-low-power",
+   "attempted": 191,
+   "finished": "all",
+   "how": {
+    "cold": 6,
+    "readAndWrite": 56,
+    "together": 73,
+    "queue": 9,
+    "cache": 8,
+    "steady": 39
+   }
+  },
+  {
+   "what": "real-hardware",
+   "attempted": 249,
+   "finished": "all",
+   "how": {
+    "cold": 6,
+    "readAndWrite": 56,
+    "together": 73,
+    "queue": 9,
+    "cache": 8,
+    "steady": 97
+   }
+  },
+  {
+   "what": "calibration, rehearsal on a busy machine, never saved",
+   "attempted": 74,
+   "finished": "the 32 alone finished; for the rest no count was kept",
+   "how": {
+    "warmUp": 10,
+    "oneAtATime": 32,
+    "fourAtOnce": 32
+   }
+  },
+  {
+   "what": "calibration during which the computer slept, thrown away",
+   "attempted": 74,
+   "finished": "the 32 alone finished; for the rest no count was kept",
+   "how": {
+    "warmUp": 10,
+    "oneAtATime": 32,
+    "fourAtOnce": 32
+   }
+  },
+  {
+   "what": "calibration in use",
+   "attempted": 74,
+   "finished": "the 32 alone finished; for the rest no count was kept",
+   "how": {
+    "warmUp": 10,
+    "oneAtATime": 32,
+    "fourAtOnce": 32
+   }
+  },
+  {
+   "what": "warm-ups of the experiments, thrown away",
+   "attempted": 20,
+   "finished": "no count was kept",
+   "how": {
+    "perSession": 10
+   }
+  }
+ ],
+ "totals": {
+  "recordedAttempted": 3148,
+  "recordedDone": 3148,
+  "recordedNotDone": 0,
+  "inResults": 3100,
+  "setAsideAfterInterruption": 48,
+  "derivedAttempted": 682,
+  "answerTokensRecorded": 570702
+ },
+ "notCounted": "Requests sent by hand: the first probe of the model server, 17 requests to measure how long a cancelled request goes on (15 of them cancelled on purpose), and the trials in the browser (16 on 2 January, 1 cancelled on purpose). Until 2 January the runner kept the runs of an unfinished trial in memory, so a crash would have lost them uncounted. No crash is known."
+}

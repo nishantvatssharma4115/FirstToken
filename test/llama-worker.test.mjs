@@ -106,6 +106,28 @@ test('abort while reading and while writing closes the upstream connection', asy
   }
 });
 
+test('a stopped run ends only when the server has let go of it, and other answers do not delay that', async t => {
+  const {fake, worker} = await setup(t, {slots: 2, readMsPerToken: 2, tokenMs: 5}), long = 'word '.repeat(170); // about 400 ms of reading
+  const other = start(worker, {prompt: 'ANSWER:200 go on'}); await until('the other answer', () => other.chunks.length > 0);
+  const a = start(worker, {prompt: long}); await until('both at work', () => fake.state.active === 2);
+  await sleep(50); const t0 = performance.now(); a.ac.abort(); await until('the closed connection', () => fake.state.closedEarly === 1);
+  assert.equal(fake.state.active, 2, 'the server still reads'); assert.equal((await a.done).code, 'aborted');
+  assert.equal(fake.state.active, 1); assert(performance.now() - t0 > 200, 'it waited'); assert.equal(other.ac.signal.aborted, false);
+  other.ac.abort(); await other.done;
+});
+
+test('a server that does not say how busy it is cannot be waited for, and a waiting run has a limit', async t => {
+  const {fake, worker} = await setup(t, {readMsPerToken: 5}); fake.state.noMetrics = true;
+  const a = start(worker, {prompt: 'word '.repeat(100)}); await until('reading', () => fake.state.active === 1); a.ac.abort(); await a.done; assert.equal(fake.state.active, 1);
+  const two = await setup(t, {readMsPerToken: 5}, {releaseTimeoutMs: 60}), b = start(two.worker, {prompt: 'word '.repeat(100)});
+  await until('reading', () => two.fake.state.active === 1); b.ac.abort(); await b.done; assert.equal(two.fake.state.active, 1);
+});
+
+test('an unknown kind of worker stops the start, it never becomes the mock', () => {
+  const r = spawnSync(process.execPath, ['serve.js'], {cwd: path.join(import.meta.dirname, '..'), env: {...process.env, FIRSTTOKEN_WORKER: 'lama', FIRSTTOKEN_DB: 'off', FIRSTTOKEN_PORT: '0'}, encoding: 'utf8', timeout: 10000});
+  assert.equal(r.status, 1); assert.match(r.stderr, /FIRSTTOKEN_WORKER=lama is not known/);
+});
+
 test('with more calls than slots the model server queues them itself; with no more it never does', async t => {
   const {fake, worker} = await setup(t, {slots: 2, tokenMs: 2});
   await Promise.all([run(worker), run(worker)]);

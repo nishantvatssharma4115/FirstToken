@@ -1,13 +1,13 @@
 # Verified results
 
-Only results that were produced by running something, with the command that repeats them. Last full run: 30 December 2026, 08:01 IST, Apple M3, 8 GB, Node 22.18.0. `ops/last-verify.json` holds the machine-readable version.
+Only results that were produced by running something, with the command that repeats them. Last full run: 2 January 2027, Apple M3, 8 GB, Node 22.18.0. `ops/last-verify.json` holds the machine-readable version.
 
 ## One command: `node ops/verify.mjs`
 
 | Check | Result |
 |---|---|
 | Offline page matches its sources | passed |
-| Tests | 281 of 281 passed, none skipped |
+| Tests | 346 of 346 passed, none skipped |
 | Original benchmark, recalculated | 60 results in 12 conditions match `results/benchmark.json` |
 | Stored research was made by the current code | passed, 6 experiments |
 | Model files, evaluations and registry | 13 of 13 checks passed |
@@ -22,6 +22,21 @@ The frozen files `engine.js`, `models.json`, `data/code.csv`, `results/benchmark
 [GitHub](https://github.com/nishantvatssharma4115/FirstToken/actions) runs the tests, the benchmark, the research and model checks, and the smoke test on Linux for every change. It also builds the container, starts it with a read-only disk and no privileges, waits for an answer, and checks that it does not run as root.
 
 Its first run failed, and rightly so: the container's own settings stopped the server from starting. That is fixed.
+
+## Measured with a real language model
+
+2,816 requests in the main study, all answered. Repeat the analysis from the stored records with `node real/analyze.mjs --plan real/plans/main-4-workers.json`.
+
+| Demand | Result for the time until the first word, against arrival order |
+|---|---|
+| Overload, 1.3 | Sooner with all three rules: shortest first 2.6 s [1.1, 4.0], credit for waiting 2.4 s [1.0, 3.9], limit 3 1.8 s [0.5, 3.0], of 8.0 s |
+| Busy, 0.9 | Undecided |
+| Everybody at once | Undecided, because 3 of 4 trials were uneven |
+| Light, 0.5 | Undecided, the difference is 0.04 s |
+
+Under overload the longest wait in a run rises by 17.0 s [9.5, 24.4] with shortest first. With the limit of 3 the change is 0.9 s [-1.4, 3.1]. Everything else: [SESSION_01_FINAL_REPORT.md](SESSION_01_FINAL_REPORT.md) and [research/REAL_MODEL.md](research/REAL_MODEL.md).
+
+A cancelled request, measured on the real server: about 20 ms until the model stops while it writes, up to 3.7 s while it reads. The place is held for that long (`test/llama-worker.test.mjs`, and seen with the real model).
 
 ## Measured with real clocks and a synthetic worker
 

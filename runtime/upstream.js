@@ -65,7 +65,7 @@ function fetchExchange({origin, path, method = 'GET', body, fetchFn}, on) {
   return {destroy() { ac.abort(); reader?.cancel().catch(() => {}); }};
 }
 
-// One small JSON request. -> {status, json}; json is null when the body is not JSON.
+// One small request. -> {status, json, text}; json is null when the body is not JSON.
 function requestJson(origin, path, {timeoutMs = 2000, body} = {}) {
   return new Promise((resolve, reject) => {
     const parts = [];
@@ -78,9 +78,9 @@ function requestJson(origin, path, {timeoutMs = 2000, body} = {}) {
       closed() {
         clearTimeout(timer);
         if (!ended) return reject(err('upstream_unreachable'));
-        let json = null;
-        try { json = JSON.parse(Buffer.concat(parts).toString('utf8')); } catch { /* reported as bad_response */ }
-        resolve({status, json});
+        const text = Buffer.concat(parts).toString('utf8'); let json = null;
+        try { json = JSON.parse(text); } catch { /* reported as bad_response */ }
+        resolve({status, json, text});
       }});
     const timer = setTimeout(() => x.destroy(), timeoutMs);
   });

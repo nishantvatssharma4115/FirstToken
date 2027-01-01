@@ -32,9 +32,10 @@ const createEventParser = (onObject, onDone) => createLineParser(line => {
 //   cachePrompt           false: every prompt is read in full, so that a request costs the same whatever ran before it
 //   promptFor(job)        text for a job that only declares a size; without it such jobs fail with no_prompt
 //   rates                 {inputRate, outputRate} in tokens per second, measured on this machine, for rules that weigh reading against writing
+//   releaseTimeoutMs      after a stopped request: how long to wait at most until the server has really let go of it (see letGo)
 //   connectTimeoutMs, firstTokenTimeoutMs (until the first packet), stallTimeoutMs (longest silence after that), deadlineMs (everything)
 function createLlamaWorker({baseUrl, fetchFn, connect, promptFor, defaults = {}, cachePrompt = false, rates, deadlineMs = 0,
-  connectTimeoutMs = 5000, firstTokenTimeoutMs = 120000, stallTimeoutMs = 30000, healthTtlMs = 1000} = {}) {
+  connectTimeoutMs = 5000, firstTokenTimeoutMs = 120000, stallTimeoutMs = 30000, releaseTimeoutMs = 30000, healthTtlMs = 1000} = {}) {
   const origin = checkBase(baseUrl), base = {maxTokens: 256, temperature: 0, seed: 1, ...defaults};
   // `slots` outlives `info`: the limit on workers must not vanish while the server is away.
   let info = null, slots = null, overhead = null, health = null, healthAt = -Infinity;
@@ -66,6 +67,20 @@ function createLlamaWorker({baseUrl, fetchFn, connect, promptFor, defaults = {},
     if (status !== 200 || !Array.isArray(json?.tokens)) throw err('bad_response');
     return json.tokens.length;
   };
+
+  // Closing the connection does not stop the server at once. While it writes, it notices after one token. While it reads a prompt, it reads
+  // to the end first: up to 3.7 s were measured for a prompt of about 3,300 tokens. Until then its slot is taken, and a request sent now
+  // would wait inside the server. So a stopped run ends here only when the server works on no more requests than those that are being
+  // answered. A server that does not tell (no /metrics) cannot be waited for.
+  const answering = new Set();
+  async function working() {
+    try { const {status, text} = await requestJson(origin, '/metrics'), m = /^llamacpp:requests_processing (\d+)/m.exec(text); return status === 200 && m ? Number(m[1]) : null; } catch { return null; }
+  }
+  async function letGo() {
+    for (const end = performance.now() + releaseTimeoutMs; performance.now() < end; await new Promise(r => setTimeout(r, 20))) {
+      const n = await working(); if (n === null || n <= answering.size) return;
+    }
+  }
 
   const worker = {
     mock: false, kind: 'llama', rates, defaults: base, cachePrompt,
@@ -103,7 +118,8 @@ function createLlamaWorker({baseUrl, fetchFn, connect, promptFor, defaults = {},
       const body = JSON.stringify({messages: [{role: 'user', content: prompt}], stream: true, stream_options: {include_usage: true},
         max_tokens: job.maxTokens ?? base.maxTokens, temperature: g.temperature ?? base.temperature, seed: g.seed ?? base.seed, ...(g.stop ? {stop: g.stop} : {}), ...(g.ignoreEos ? {ignore_eos: true} : {}),
         cache_prompt: cachePrompt, return_progress: true, timings_per_token: true});
-      return streamRequest({request: {origin, path: '/v1/chat/completions', body}, fetchFn, connect, ctx, refusedAs,
+      const me = {}, mine = {...ctx, headers() { answering.add(me); ctx.headers?.(); }};
+      try { return await streamRequest({request: {origin, path: '/v1/chat/completions', body}, fetchFn, connect, ctx: mine, refusedAs,
         limits: {connect: connectTimeoutMs, first: firstTokenTimeoutMs, stall: stallTimeoutMs, deadline: deadlineMs},
         onUnreachable() { health = null; info = null; },
         parser(emit) {
@@ -128,7 +144,9 @@ function createLlamaWorker({baseUrl, fetchFn, connect, promptFor, defaults = {},
             if (c?.finish_reason) finishReason = c.finish_reason === 'length' ? 'length' : 'stop';
             emit.text(c?.delta?.content);
           }, over);
-        }});
+        }}); }
+      catch (e) { answering.delete(me); if (e.code !== 'upstream_unreachable') await letGo(); throw e; }
+      finally { answering.delete(me); }
     },
   };
   return worker;

@@ -1,7 +1,7 @@
 {
   "verdict": "passed",
-  "at": "2027-01-01T18:49:34.779Z",
-  "seconds": 44.192,
+  "at": "2027-01-01T18:57:57.184Z",
+  "seconds": 44.164,
   "node": "v22.18.0",
   "platform": "darwin 27.3.0 arm64",
   "cpus": 8,
@@ -16,11 +16,11 @@
     {
       "name": "tests",
       "status": "passed",
-      "seconds": 44.161,
-      "detail": "560 of 560 passed, 0 failed, 0 skipped",
+      "seconds": 44.134,
+      "detail": "565 of 565 passed, 0 failed, 0 skipped",
       "counts": {
-        "tests": 560,
-        "passed": 560,
+        "tests": 565,
+        "passed": 565,
         "failed": 0,
         "cancelled": 0,
         "skipped": 0,
@@ -30,7 +30,7 @@
     {
       "name": "benchmark",
       "status": "passed",
-      "seconds": 0.24,
+      "seconds": 0.25,
       "detail": "60 results in 12 conditions match the reference",
       "counts": {
         "results": 60,
@@ -40,13 +40,13 @@
     {
       "name": "research",
       "status": "passed",
-      "seconds": 0.037,
+      "seconds": 0.036,
       "detail": "stored experiments were made by the current code"
     },
     {
       "name": "artifacts",
       "status": "passed",
-      "seconds": 0.052,
+      "seconds": 0.05,
       "detail": "13 checks of models, evaluations and the registry",
       "counts": {
         "checks": 13,
@@ -56,7 +56,7 @@
     {
       "name": "smoke",
       "status": "passed",
-      "seconds": 6.924,
+      "seconds": 6.895,
       "detail": "started, served 10 of 10 mock requests, stopped cleanly",
       "counts": {
         "requests": 10,

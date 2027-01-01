@@ -177,5 +177,12 @@ The research run gives every policy the same requests in the simulator. It repor
 
 A second study uses the real model. It compares `fifo`, `short`, `simple` with a limit of 3, and `aging` with prompt size only. [real/PROTOCOL.md](../real/PROTOCOL.md) fixes the plan and the measures. It also tests the simulator, calibrated on this machine, against the measured times. Runs with the synthetic worker are a third thing again: real clocks, but planned times in place of a model.
 
-<!-- RESULT: what the real model comparison shows for fifo, short, simple and aging -->
-The comparison of the rules on the real model is described in `research/REAL_MODEL.md`.
+The result, as the change of the mean time to first text against `fifo` at 1.3 times the capacity, and the change of the longest wait in a run, both with 95% intervals over 8 trials:
+
+| Rule | First text | Longest wait |
+|---|---:|---:|
+| `short` | −2.6 s [−4.0, −1.1] | +17.0 s [9.5, 24.4] |
+| `aging`, credit 0.1 | −2.4 s [−3.9, −1.0] | +5.7 s [3.6, 7.8] |
+| `simple`, limit 3 | −1.8 s [−3.0, −0.5] | +0.9 s [−1.4, 3.1] |
+
+At 0.9 of the capacity, with everybody at once, and at light load the comparison is undecided. The study is in [research/REAL_MODEL.md](../research/REAL_MODEL.md).

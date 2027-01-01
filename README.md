@@ -59,12 +59,18 @@ The last two rows count the whole workload, reading included. Source: `research/
 
 ## Main findings
 
-Square brackets hold 95% intervals. Findings 1 to 8 are simulated with assumed speeds. Finding 9 and the second half of finding 8 use real clocks and a synthetic worker. None of the nine uses a language model.
+Square brackets hold 95% intervals. Findings 1 to 8 are simulated with assumed speeds. Finding 9 and the second half of finding 8 use real clocks and a synthetic worker. None of the nine uses a language model. The real model has its own results, which come first.
 
 On the real model:
 
-<!-- RESULT: main finding on the real model: do the rules differ, by how much, who pays, and how it compares with findings 1 to 9 -->
-The comparison of the rules on the real model is described in `research/REAL_MODEL.md`.
+2,816 real requests, four levels of demand, an 8 GB Apple M3 and a model with 1.5 billion parameters. Intervals are over trials.
+
+- **More demand than the machine can serve (1.3 times):** every rule brings the first word sooner than arrival order, which needs 8.0 s in the mean. Shortest first saves 2.6 s [1.1, 4.0], a credit for waiting 2.4 s [1.0, 3.9], a limit of three overtakes 1.8 s [0.5, 3.0].
+- **Who pays:** with shortest first, the longest wait in a run grows by 17.0 s [9.5, 24.4]. With the limit of three no such growth could be shown. For a small machine we recommend the limit.
+- **Busy (0.9), everybody at once, and light load:** undecided. The first has intervals that include zero, the second has uneven trials, and in the third there is almost nothing to reorder.
+- **The simulator, calibrated on other prompts,** ranked the rules correctly in 10 of 10 clear cases, but 4 of 14 means were more than 15% off. That misses the accuracy written down beforehand.
+
+This agrees with findings 2 and 3 below in direction. It says nothing about their sizes. One laptop, one model, prompts written for the study. Everything else is in [research/REAL_MODEL.md](research/REAL_MODEL.md).
 
 1. **Bursts cause the waiting, not the average load.** In the last 1,764 requests of the recorded traffic, four workers are busy only 18% of the time on average. Still, arrival order gives just 53% of the requests a first token within one second. The reason is timing: 83% of the seconds have no arrival at all, and the busiest second has 38.
 

@@ -127,7 +127,7 @@ export function hardwareFindings(h) {
 export function machineName(e) {
   if (!e) return {machine: 'machine not recorded', model: 'model not recorded', rest: ''};
   return {machine: [e.chip, e.memoryGB && `${e.memoryGB} GB of memory`, e.macos && `macOS ${e.macos}`].filter(Boolean).join(', ') || 'machine not recorded', model: e.model?.name ? [e.model.name, e.model.quantization].filter(Boolean).join(' ') : 'model not recorded',
-    rest: [e.runtime && [e.runtime, e.runtimeVersion].filter(Boolean).join(' '), e.power && `on ${e.power === 'mains' ? 'mains power' : e.power}`, e.lowPowerMode === true && 'low power mode on', e.date].filter(Boolean).join(', ')};
+    rest: [e.runtime && [e.runtime, e.runtimeVersion].filter(Boolean).join(' '), e.power && (({mains: 'on mains power', battery: 'on battery'})[e.power] ?? 'partly on mains power, partly on battery'), e.lowPowerMode === true && 'low power mode on', e.date].filter(Boolean).join(', ')};
 }
 const CSV_METRICS = ['requests', 'done', 'firstMeanMs', 'firstMedianMs', 'firstP90Ms', 'worstMs', 'onTimeRate', 'longFirstMeanMs', 'shortFirstMeanMs', 'totalMeanMs', 'maxPassed', 'jain', 'slowdownMean', 'answerTokens', 'tookMs'], CSV_AGAINST = ['firstMeanMs', 'longFirstMeanMs', 'shortFirstMeanMs', 'onTimeRate'];
 export function policiesCsv(report) {
