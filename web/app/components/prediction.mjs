@@ -31,7 +31,7 @@ export function decisionSection() {
 
 /* ---------- Experiments: the evidence ---------- */
 export function studySection() {
-  const box = h('div', {}), root = h('section', {class: 'wrap section pre'}, h('div', {class: 'head'}, h('h2', {}, 'Does predicting the work help?'), h('p', {class: 'lede'}, 'The same prompts were sent to the real model at the same moments under four rules. One of them guesses the work from the text of the prompt.')), box);
+  const box = h('div', {}), root = h('section', {class: 'wrap section pre'}, h('div', {class: 'head'}, h('h2', {tabindex: '-1'}, 'Does predicting the work help?'), h('p', {class: 'lede'}, 'The same prompts were sent to the real model at the same moments under four rules. One of them guesses the work from the text of the prompt.')), box);
   (async () => {
     box.append(h('div', {class: 'skeleton mod-sk'}));
     try { const r = await api.get('/v1/research/length-value'); clear(box).append(study(r)); } catch (x) { clear(box).append(h('p', {class: 'quiet'}, gone(x))); }
@@ -52,7 +52,7 @@ function condition(r, c) {
   const main = c.against['predicted against capped'], rows = [['predicted against capped', 'Predicted, against the same rule without it'], ['predicted against fifo', 'Predicted, against arrival order'], ['capped against fifo', 'Without prediction, against arrival order']].map(([k, name]) => ({name, k}));
   const draw = (key, title, note) => h('div', {}, h('h4', {}, title), h('p', {class: 'small quiet'}, note), figure({draw: intervals({rows: rows.map(x => ({name: x.name, value: c.against[x.k][key].difference / 1000, low: c.against[x.k][key].low / 1000, high: c.against[x.k][key].high / 1000})), format: seconds, better: 'down', zero: 'same', label: title}),
     table: {caption: `${title}, mean difference and 95% interval over ${c.trials} trials`, head: ['Comparison', n('Difference'), n('Lowest'), n('Highest'), n('Share')], rows: rows.map(x => { const v = c.against[x.k][key]; return [x.name, seconds(v.difference / 1000), seconds(v.low / 1000), seconds(v.high / 1000), percent(v.share)]; })}}));
-  const pairs = h('div', {}), show = b => { const items = winners(c, 'predicted', b), sooner = items.filter(x => x.delta < -250).length, later = items.filter(x => x.delta > 250).length; clear(pairs).append(h('p', {class: 'small quiet'}, `Each request once, against ${RULE[b].toLowerCase()}. ${sooner} got their first text at least a quarter of a second sooner, ${later} later. Up is sooner.`),
+  const pairs = h('div', {}), show = b => { const items = winners(c, 'predicted', b), sooner = items.filter(x => x.delta < -250).length, later = items.filter(x => x.delta > 250).length; clear(pairs).append(h('p', {class: 'small quiet'}, `Each request once. ${sooner} of ${items.length} got their first text at least a quarter of a second sooner than under “${RULE[b]}”, and ${later} got it later. Up is sooner.`),
     figure({draw: changes({items}), table: {caption: 'Every request', head: ['Prompt', n('Trial'), n('Prompt tokens'), n('Predicted'), n('Written'), n('Change')], rows: () => [...items].sort((x, y) => x.delta - y.delta).map(x => [x.id, x.trial + 1, int(x.input), int(x.predicted), int(x.served), seconds(x.delta / 1000)])}})); };
   show('capped'); const q = c.requests, near = within(q);
   return h('div', {}, h('p', {class: 'verdict'}, `Predicted work against the same rule without it: ${effect(main.firstMeanMs)}.`),

@@ -1,0 +1,19 @@
+{
+ "name": "length-pilot",
+ "design": "length",
+ "split": "train",
+ "goalMs": 10000,
+ "seed": 77,
+ "workload": "length/train",
+ "lengthModel": "prompt-ridge-v1",
+ "workers": 4,
+ "slots": 4,
+ "count": 24,
+ "policies": [
+  {"name": "fifo", "label": "Arrival order", "policy": "fifo", "params": {}},
+  {"name": "short", "label": "Shortest prompt first", "policy": "short", "params": {}},
+  {"name": "capped", "label": "Shortest prompt, limit 3", "policy": "simple", "params": {"cap": 3}},
+  {"name": "predicted", "label": "Predicted work, limit 3", "policy": "guarded", "params": {"cap": 3}}
+ ],
+ "conditions": [{"id": "equal", "label": "Pilot on training prompts, demand 2.0", "limit": "equal", "load": 2, "trials": 1}]
+}

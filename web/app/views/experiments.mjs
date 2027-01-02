@@ -14,7 +14,7 @@ export default {mount(root, {arg, navigate}) {
   let alive = true, policies = [], running = false;
   const listBox = h('div', {}), detail = h('div', {class: 'exp-detail'}), formBox = h('div', {}), say = h('p', {class: 'small', role: 'status'});
   root.append(h('div', {class: 'wrap section'},
-    h('div', {class: 'head'}, h('h2', {}, 'Experiments'), h('p', {class: 'lede'}, 'Send the same requests through the real queue once for every rule, then compare the clocks. Each run is stored, so you can open it again or repeat it.')),
+    h('div', {class: 'head'}, h('h2', {}, 'Experiments'), h('p', {class: 'lede'}, 'Send the same requests through the real queue once for every rule, then compare the clocks. Each run is stored, so you can open it again or repeat it.'), h('p', {}, h('button', {class: 'btn', type: 'button', onclick: () => { const s = root.querySelector('.pre'); s.scrollIntoView({block: 'start'}); s.querySelector('h2').focus({preventScroll: true}); }}, 'Go to the measured study: does predicting the work help?'))),
     h('div', {class: 'exp'}, h('div', {class: 'stack'}, formBox, say, h('h3', {}, 'Stored runs'), listBox), detail)), studySection());
 
   function form() {
