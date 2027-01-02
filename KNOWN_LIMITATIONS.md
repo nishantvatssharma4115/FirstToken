@@ -22,6 +22,14 @@ What this project does not do, has not checked, or cannot claim.
 - **The test split is not pristine.** Earlier work on this project looked at it before this session. New choices were made on training and validation rows or on synthetic workloads.
 - **One trace is one workload.** It covers coding requests over about an hour in November 2023. Another service could behave differently.
 
+## Limits of the prediction study
+
+- **The prompts were written by language models for this study**, in 80 kinds of request. 40 kinds decide the test, and that is few: the interval is 16 points wide.
+- **The true length of long answers is unknown.** 38 of 200 test answers were cut at 1,024 tokens. Only what was served up to the limit is compared.
+- **The same author chose the "limit set by the app".** How well a limit alone works depends on how well real developers choose theirs.
+- **One language model at temperature 0.** The predictor learned how this model answers. It says so and refuses others, but other temperatures are not checked.
+- **The forecast of the trials comes from the simulator**, which missed its own accuracy criterion in Session 1.
+
 ## Limits of the design
 
 - **A cancelled request can hold its place for some seconds.** llama.cpp reads a prompt to the end before it notices. The place stays taken until then, so that the next request does not wait where nobody sees it.
@@ -39,7 +47,7 @@ What this project does not do, has not checked, or cannot claim.
 
 - **One coordinator.** When it is down, nothing is accepted and nothing runs. It is a single point of failure on purpose: several of them would need consensus.
 - **Never tried on several computers.** All processes share one clock, one drive and one processor. Real networks lose and delay messages in ways that loopback does not. The listener refuses addresses that are not local, and the connections are not encrypted.
-- **Synthetic workers wait, they do not compute.** More worker processes look faster only because waiting costs nothing. This says nothing about more graphics chips.
+- **Synthetic workers wait, they do not compute.** More worker processes look faster only because waiting costs nothing. This says nothing about more graphics chips. With the real model, two worker processes were practically as fast as one (within 1%), because they share one model server.
 - **A request may run twice.** A worker that is silent may still be computing when another one starts. Only one attempt can change the request, and text is never shown from both. This is not "exactly once".
 - **An answer that had begun is not repeated.** If its worker dies, the request fails with `interrupted_after_output`, although another worker may be free.
 - **Requests with a prompt do not survive a crash of the coordinator.** Prompts are never stored, so these requests end with `resubmit_required`.

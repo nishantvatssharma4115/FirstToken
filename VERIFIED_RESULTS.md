@@ -103,3 +103,25 @@ What was never verified at all is in [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md
 | Choice of the worker | no useful difference with equal workers. A hint of 0.09 s for `least_work` with unequal ones at low load |
 | Three demonstrations, `node fleet/launcher.mjs --demo all` | everything as announced, no process left |
 | Two worker processes with the real model, `node fleet/real-check.mjs` | 11 of 11 points as expected, twice. Not a measurement of speed |
+
+**With the real model, one server with four places in every setup.** 6 trials of 3 setups in changing order, 432 answers, all finished, 2 January 2027, on battery. Repeat with `node fleet/real-measure.mjs`, then `--report`.
+
+| Setup | First text | Everything finished | Own processor time per request | Own memory |
+|---|---:|---:|---:|---:|
+| Gateway alone | 17.6 s | 37.8 s | 12 ms | 62 MB |
+| One worker process, 4 places | 17.5 s | 38.2 s | 46 ms | 125 MB |
+| Two worker processes, 2 places each | 17.6 s | 38.1 s | 59 ms | 170 MB |
+
+All differences in first text and total time are below 1% and count as practically equal. Nobody had more hardware, so this is the price of coordination and says nothing about scaling.
+
+## Predicted from the prompt
+
+200 test prompts of 40 kinds, answered once by the real model after the predictor was frozen. Intervals are over kinds of request. Repeat with `python3 ml/length/study.py test`.
+
+| What | Result |
+|---|---|
+| Pairs of requests in the right order, same answer limit for everybody | predictor 68.9%, prompt length 63.1%. Difference 5.9 points [-1.7, 14.1], so **not shown** |
+| The same, with a limit set by the app for each kind of answer | predictor 76.1%, the limit alone **87.7%** |
+| 80% interval of the predictor | held for 78% of the answers [68.5, 86.0] |
+| Cost of one prediction | 0.02 ms in the median, 99 of 100 below 0.05 ms |
+| Decision | rejected. `node mlops/length.mjs promote prompt-ridge-v1` refuses |

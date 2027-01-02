@@ -9,9 +9,9 @@ Open work, most valuable first. Finished work is in [DEVELOPMENT_LOG.md](DEVELOP
 | 3 | Choose the default rule with a stated limit on harm | On the real model, a limit of 3 kept 69% of the gain and avoided most of the longer wait. In the simulation on the Azure trace it gave back almost all of the gain. The two disagree, so the limit belongs to the workload |
 | 4 | Measure with the prompt cache on and with conversations | The order then changes the cost of reading, and no rule here knows that |
 | 5 | Calibrate the simulator per power state | All its errors point the same way |
-| 6 | Use predicted answer lengths on the real model | The words of a request order the work right in 85% of pairs, prompt length in 77%. In the simulator this brings little |
+| 6 | Order by the answer limit that the app states, and measure it | On 200 new prompts the limit alone ordered 87.7% of the pairs right when it fits the kind of answer, the model that reads the words 76.1%. It needs no trained model. The earlier "85% against 77%" came from prompts that were already looked at, with limits that gave the answer away |
 | 7 | Start the compose file with Prometheus and Grafana | Alerts and dashboard have never been seen working |
 | 8 | `edf` estimates first tokens about 23 ms too early under batching | Small, and only in the simulator |
-| 9 | Measure one and two worker processes with the real model | It works (`node fleet/real-check.mjs`), but cost and rules are not measured there |
+| 9 | Test the predictor on more kinds of request | 40 kinds leave an interval of 16 points. The difference to prompt length may be real and is not shown |
 | 10 | Two computers: encryption, a secret per worker, backend names with the computer, lost and late messages | Everything so far is one laptop |
 | 11 | A test for "acknowledge only after storing", and attempt numbers that cannot repeat when the database is deleted | The two known gaps of the fleet |

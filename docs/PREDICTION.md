@@ -1,7 +1,7 @@
 # The model that reads the prompt
 
 An optional estimator guesses from the text of a request how long the answer will be. The rule `guarded` then serves the request with the least expected work
-first, and nobody is overtaken more than three times. It is **off by default**. Protocol: [ml/length/PROTOCOL.md](../ml/length/PROTOCOL.md).
+first, and nobody is overtaken more than three times. It is **off by default**, and the one model that exists was **rejected**: on new prompts it ordered 68.9% of the pairs right, prompt length 63.1%, and that difference could be chance. Protocol: [ml/length/PROTOCOL.md](../ml/length/PROTOCOL.md).
 
 ## Switch it on and off
 
@@ -9,7 +9,7 @@ first, and nobody is overtaken more than three times. It is **off by default**. 
 FIRSTTOKEN_LENGTH_MODEL=prompt-ridge-v1 node serve.js --real
 ```
 
-Then choose the rule "Predicted, capped" on the page. The value `champion` takes whatever is in charge in the registry. Without the variable nothing changes:
+Naming a rejected model works on purpose, for experiments. Then choose the rule "Predicted, capped" on the page. The value `champion` takes whatever is in charge in the registry. Without the variable nothing changes:
 the queue, the rules and the stored results are the same as before. To switch it off, start without the variable.
 
 ## What happens with a request
@@ -64,6 +64,8 @@ python3 ml/length/study.py test
 ```bash
 node mlops/length.mjs evaluate prompt-ridge-v1
 ```
+
+The files for the pages come last: `node ml/length/cost.mjs`, `node real/length-trials.mjs --forecast`, `node ml/length/report.mjs`.
 
 `evaluate` reads the stored evidence for exactly this file, checks the gates of `mlops/length/policy.json` and writes down the result. `promote` refuses a model that
 has not passed every gate. `reject --reason "..."` and `rollback` work as in the older registry, see [ops/RUNBOOK.md](../ops/RUNBOOK.md). Nothing is promoted by itself.
