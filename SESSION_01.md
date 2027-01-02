@@ -63,4 +63,4 @@ The analysis must compare the trials before and after this moment, and name the 
 - Busy: undecided for all three rules. Light: no measurable difference.
 - Burst: sooner for two rules, but 3 of its 4 trials were uneven (more than 25% between the runs), and the conclusion does not survive without them: undecided, as fixed in `444c771` before the results.
 - Simulator: right order in 10 of 10 clear pairs, but 4 of 14 means are more than 15% off (busy, arrival order: -23.8%). The criterion written before measuring is **not met**.
-- Side studies with 1 and 4 workers: stopped by the battery guard after one run each (set aside). They continue when the charger is connected. They run from a frozen copy, see "What is left".
+- Side studies with 1 and 4 workers: at this point stopped by the battery guard after one run each (set aside). **Finished on 2 January, 13:05:** 8 of 8 runs each, see `research/results/real-side-1.json` and `real-side-4.json`.

@@ -94,18 +94,20 @@ export async function runOnce({port, trial, policy, params = {}, workers, dropLa
   return {begin, end, rows};
 }
 
-const listening = port => new Promise(resolve => { const s = net.connect(port, '127.0.0.1', () => { s.destroy(); resolve(true); }).on('error', () => resolve(false)); });
-const freePort = () => new Promise(resolve => { const s = net.createServer().listen(0, '127.0.0.1', () => { const {port} = s.address(); s.close(() => resolve(port)); }); });
+export const listening = port => new Promise(resolve => { const s = net.connect(port, '127.0.0.1', () => { s.destroy(); resolve(true); }).on('error', () => resolve(false)); });
+export const freePort = () => new Promise(resolve => { const s = net.createServer().listen(0, '127.0.0.1', () => { const {port} = s.address(); s.close(() => resolve(port)); }); });
 
 // Model server and gateway, each in its own process, as when a person runs `node serve.js --real`.
-export async function startSystem({slots, workers, rates, env = {}}) {
-  const model = findModel(here('.firsttoken/models'), process.env.FIRSTTOKEN_LLAMA_MODEL), server = await startLlamaServer({model, parallel: slots, context: 4096});
+// shared: a model server that is already running and belongs to the caller, who also stops it.
+export const startModel = slots => { const model = findModel(here('.firsttoken/models'), process.env.FIRSTTOKEN_LLAMA_MODEL); return startLlamaServer({model, parallel: slots, context: 4096}).then(server => ({model, server})); };
+export async function startSystem({slots, workers, rates, env = {}, shared = null}) {
+  const {model, server} = shared ?? await startModel(slots);
   const port = await freePort(), gateway = spawn(process.execPath, [here('serve.js'), '--real'], {stdio: ['ignore', 'ignore', 'inherit'], detached: true, // Ctrl-C reaches only this program, which then ends the run in order
     env: {...process.env, FIRSTTOKEN_LLAMA_URL: server.url, FIRSTTOKEN_PORT: String(port), FIRSTTOKEN_DB: 'off', FIRSTTOKEN_WORKERS: String(workers), FIRSTTOKEN_TIMEOUT_MS: '180000', FIRSTTOKEN_MAX_QUEUE: '500', FIRSTTOKEN_RETRIES: '0', ...(rates ? {FIRSTTOKEN_LLAMA_RATES: `${rates.inputRate},${rates.outputRate}`} : {}), ...env}});
   const awake = spawn('caffeinate', ['-i', '-w', String(process.pid)], {stdio: 'ignore'}); awake.on('error', () => {}); awake.unref(); // only for as long as this runs. Without unref each would wait for the other to end
   const kill = () => gateway.kill('SIGKILL'); process.once('exit', kill);
-  for (let n = 0; !await listening(port); n++) { if (n > 200 || gateway.exitCode !== null) { await server.stop(); throw new Error('the gateway did not start'); } await sleep(50); }
-  return {port, server, model, async stop() { awake.kill(); process.off('exit', kill); gateway.kill('SIGTERM'); await new Promise(r => gateway.exitCode !== null ? r() : gateway.once('exit', r)); await server.stop(); }};
+  for (let n = 0; !await listening(port); n++) { if (n > 200 || gateway.exitCode !== null) { if (!shared) await server.stop(); throw new Error('the gateway did not start'); } await sleep(50); }
+  return {port, server, model, pids: [gateway.pid], async stop() { awake.kill(); process.off('exit', kill); gateway.kill('SIGTERM'); await new Promise(r => gateway.exitCode !== null ? r() : gateway.once('exit', r)); if (!shared) await server.stop(); }};
 }
 
 // Every trial runs once under every rule. The order follows a Williams square: over four trials each rule is once first, second, third and

@@ -1,0 +1,41 @@
+# Session 3: can the work be predicted from the prompt, and does it help?
+
+Started 2 January 2027, 17:55. Local only: nothing is pushed, published or downloaded. Protocol: [ml/length/PROTOCOL.md](ml/length/PROTOCOL.md).
+
+## State at the start
+
+HEAD `d7c43d2`, clean, no FirstToken job running, battery 77% and not charging, Low Power Mode off, 24 GB of disk free.
+The main study of Session 1 (88 runs) and both side studies (8 runs each) were complete and are not repeated.
+
+## Milestones
+
+| Time | What | Evidence |
+|---|---|---|
+| 18:02 | Two tests asked `pgrep` for processes and failed where processes cannot be listed (status 3 was read as an answer). They now use recorded parents, the closing of a shared pipe and `ESRCH`. Planted faults are still found | `275d438` |
+| 18:03 | Protocol, 200 training and 200 test prompts in 80 families, fingerprints, all before any answer | `9ea6106` |
+| 18:07 | Optional estimator, registry line with gates, queue, metrics, API. Off by default | `3f2a659` |
+| 18:09 | Tests of the estimator, trial generator | `9334db3` |
+| 18:14 | 200 training prompts answered by the real model, none failed, 44 reach the limit of 1,024 tokens | `real/data/length-train.jsonl` |
+| 18:16 | Design of the trials chosen by simulation, with the expected result written down: about 2% gain, main gate almost never passed | `ml/length/results/design.json`, protocol |
+| 18:18 | Selection: ridge on signs in the prompt. Equal limits: pair order 0.673, prompt length 0.647 (+0.026, interval -0.055 to +0.110). With limits set by a developer the limit alone reaches 0.838. Neural network not justified | `ml/length/results/selection.json` |
+| 18:18 | Model frozen and registered as a candidate, before any test answer | `ml/length/frozen.json` |
+
+## How to continue after an interruption
+
+Every command keeps what is finished and can be run again. One at a time: they refuse to run beside each other.
+
+```bash
+node real/length-collect.mjs train
+```
+
+```bash
+node real/length-collect.mjs test
+```
+
+```bash
+node real/run.mjs --plan real/plans/length-value.json
+```
+
+```bash
+node fleet/real-measure.mjs
+```

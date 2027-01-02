@@ -1,0 +1,22 @@
+{
+ "name": "length-value",
+ "design": "length",
+ "split": "test",
+ "goalMs": 10000,
+ "seed": 20270102,
+ "workload": "length/test",
+ "lengthModel": "prompt-ridge-v1",
+ "workers": 4,
+ "slots": 4,
+ "count": 24,
+ "policies": [
+  {"name": "fifo", "label": "Arrival order", "policy": "fifo", "params": {}},
+  {"name": "short", "label": "Shortest prompt first", "policy": "short", "params": {}},
+  {"name": "capped", "label": "Shortest prompt, limit 3", "policy": "simple", "params": {"cap": 3}},
+  {"name": "predicted", "label": "Predicted work, limit 3", "policy": "guarded", "params": {"cap": 3}}
+ ],
+ "conditions": [
+  {"id": "equal", "label": "Same answer limit for everybody, demand 2.0 times what the machine can do", "limit": "equal", "load": 2, "trials": 8},
+  {"id": "app", "label": "Limit set by the app, demand 2.0 times what the machine can do", "limit": "app", "load": 2, "trials": 8}
+ ]
+}

@@ -4,6 +4,8 @@
   python3 ml/length/study.py freeze            fits the selected model on all training prompts, writes artifacts/<id>/ and frozen.json
   python3 ml/length/study.py test              judges the frozen model on the test set, once, writes results/test.json
 """
+import os
+os.environ.setdefault('OMP_NUM_THREADS', '1')              # 200 rows: several threads only wait for each other
 import hashlib, json, subprocess, sys, time, warnings
 from pathlib import Path
 import numpy as np
@@ -163,6 +165,9 @@ def freeze():
         params = {'mean': mean.tolist(), 'scale': scale.tolist(), 'layers': [dict(w=c.tolist(), b=b.tolist()) for c, b in zip([w, *m.coefs_[1:]], m.intercepts_)]}; interval = {'mode': 'around', 'low': low, 'high': high}
     else: params = {'p50': float(np.median(d.full)), 'low': float(np.quantile(d.full, .1)), 'high': float(np.quantile(d.full, .9))}; interval = None
     write(d, id_, kind, version, 'tokens' if kind == 'constant' else 'log1p', params, interval, {'name': name, 'hyperparameters': g, 'seed': SEED, 'library': 'scikit-learn ' + __import__('sklearn').__version__, 'command': 'python3 ml/length/study.py select && python3 ml/length/study.py freeze'}, sel['byLimit']['equal'][name], [low, high])
+    # The gateway calculates in another language. Both must give the same number for every training prompt, or nothing is frozen.
+    mine = np.expm1(f(X)) if kind != 'constant' else np.full(len(X), float(np.median(d.full))); js = np.array([x['predicted']['equal']['p50'] for x in export('train', HERE / 'artifacts' / id_ / 'model.json')['rows']])
+    gap = float(np.max(np.abs(np.log1p(np.maximum(mine, 0)) - np.log1p(js))[mine > 1])); print('largest difference between Python and JavaScript, log scale:', gap); assert gap < 1e-6, 'Python and JavaScript disagree'
     # What "no prediction" means, as a registered model of its own: everybody gets the same length, so the order is that of the prompt length.
     write(d, 'prompt-constant-v1', 'constant', 'p1', 'tokens', {'p50': float(np.median(d.full)), 'low': float(np.quantile(d.full, .1)), 'high': float(np.quantile(d.full, .9))}, None, {'name': 'constant', 'seed': SEED, 'command': 'python3 ml/length/study.py freeze'}, sel['byLimit']['equal']['constant'], None)
     m = (HERE / 'artifacts' / id_ / 'manifest.json').read_bytes()

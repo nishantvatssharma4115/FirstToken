@@ -3,6 +3,7 @@ import {h, clear, source, announce} from '../lib/dom.mjs';
 import {api, download} from '../lib/api.mjs';
 import {ms, int, when} from '../lib/format.mjs';
 import {figure, badge, trips, phaseKey} from '../lib/charts.mjs';
+import {studySection} from '../components/prediction.mjs';
 
 const LETTERS = 'ABCDEFGH', METRICS = [['firstTextMs', 'Time to first text'], ['waitMs', 'Time waiting'], ['totalMs', 'Time to the full answer']], metricName = m => METRICS.find(x => x[0] === m)?.[1] || m;
 const list = v => Array.isArray(v) ? v : [], label = (exp, p) => exp.summary?.[p]?.label || exp.labels?.[p] || p;
@@ -14,7 +15,7 @@ export default {mount(root, {arg, navigate}) {
   const listBox = h('div', {}), detail = h('div', {class: 'exp-detail'}), formBox = h('div', {}), say = h('p', {class: 'small', role: 'status'});
   root.append(h('div', {class: 'wrap section'},
     h('div', {class: 'head'}, h('h2', {}, 'Experiments'), h('p', {class: 'lede'}, 'Send the same requests through the real queue once for every rule, then compare the clocks. Each run is stored, so you can open it again or repeat it.')),
-    h('div', {class: 'exp'}, h('div', {class: 'stack'}, formBox, say, h('h3', {}, 'Stored runs'), listBox), detail)));
+    h('div', {class: 'exp'}, h('div', {class: 'stack'}, formBox, say, h('h3', {}, 'Stored runs'), listBox), detail)), studySection());
 
   function form() {
     const usable = policies.filter(p => p.live !== false), chosen = new Set(usable.filter(p => ['fifo', 'short', 'simple'].includes(p.id)).map(p => p.id)); if (chosen.size < 2) usable.slice(0, 2).forEach(p => chosen.add(p.id));

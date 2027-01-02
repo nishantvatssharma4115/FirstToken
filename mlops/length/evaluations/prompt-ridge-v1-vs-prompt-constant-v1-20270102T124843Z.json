@@ -1,0 +1,41 @@
+{
+ "format": 1,
+ "at": "2027-01-02T12:48:43.542Z",
+ "candidate": "prompt-ridge-v1",
+ "champion": "prompt-constant-v1",
+ "verdict": "inconclusive",
+ "reasons": [
+  "There is no test of exactly this model on the test prompts.",
+  "There is no measurement of exactly this model in the scheduler."
+ ],
+ "checks": [
+  {
+   "id": "evidence",
+   "source": "predictor",
+   "result": "missing",
+   "sentence": "There is no test of exactly this model on the test prompts."
+  },
+  {
+   "id": "evidence",
+   "source": "scheduling",
+   "result": "missing",
+   "sentence": "There is no measurement of exactly this model in the scheduler."
+  }
+ ],
+ "evidence": {
+  "predictor": {
+   "file": "ml/length/results/test.json",
+   "sha256": null
+  },
+  "value": {
+   "file": "research/results/length-value.json",
+   "sha256": null
+  }
+ },
+ "evaluationsBefore": 0,
+ "inputs": {
+  "policySha256": "8fdc3b36b39fa0984bcd7d9033c065bf5f876043f3459ac3dd008736e8676196",
+  "championManifestSha256": "fc5ff3ca0724d6164ec77548bf9f47ca931e375d5329210bffce85023cafba6f",
+  "candidateManifestSha256": "e2b223c9414a405fadff6d917f253dbef19eca69069327dc72633bf6e8473f9b"
+ }
+}

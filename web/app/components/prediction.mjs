@@ -1,0 +1,72 @@
+// The study of predicted work: the decision (Models) and the evidence (Experiments). Everything here was measured with the real model, except where a badge says otherwise.
+import {h, clear, source, segmented} from '../lib/dom.mjs';
+import {api, download} from '../lib/api.mjs';
+import {dec, int, ms, pct, when} from '../lib/format.mjs';
+import {figure, intervals, changes, scatter} from '../lib/charts.mjs';
+import {RULE, GATE, RESULT, effect, decision, winners, within, toCsv, percent} from '../lib/prediction.mjs';
+
+const table = (caption, head, rows) => h('div', {class: 'table-scroll', tabindex: 0, role: 'region', 'aria-label': caption}, h('table', {class: 'tt'}, h('caption', {}, caption), h('thead', {}, h('tr', {}, head.map(c => h('th', {scope: 'col', class: c.n ? 'n' : null}, c.t || c)))),
+  h('tbody', {}, rows.map(r => h('tr', {}, r.map((c, i) => h(i ? 'td' : 'th', {scope: i ? null : 'row', class: head[i].n ? 'n' : null}, c)))))));
+const n = t => ({t, n: true}), seconds = v => `${v > 0 ? '+' : v < 0 ? '−' : ''}${dec(Math.abs(v), 1)} s`;
+const gone = x => x.status === 404 ? 'This study has not been run on this copy of the project.' : x.message;
+
+/* ---------- Models: who decides, and why ---------- */
+export function decisionSection() {
+  const box = h('div', {}), root = h('section', {class: 'wrap section pre'}, h('div', {class: 'head'}, h('h2', {}, 'A model that reads the prompt'), h('p', {class: 'lede'}, 'The models above know the history of earlier requests. This one reads the request itself and guesses how much work it is. It is off unless somebody names it at the start.')), box);
+  (async () => {
+    box.append(h('div', {class: 'skeleton mod-sk'}));
+    try {
+      const p = await api.get('/v1/prediction'), models = p.registry?.models ?? [], candidate = models.find(m => m.id !== 'prompt-constant-v1'), d = decision(candidate, p.registry?.champion), checks = candidate?.evaluation?.checks ?? [], live = p.live;
+      clear(box).append(
+        h('div', {class: 'mod-champ'}, h('div', {}, h('p', {class: 'label'}, candidate ? candidate.id : 'Candidate'), h('p', {class: 'big'}, d.word), h('p', {class: 'quiet pre-why'}, d.text)),
+          h('dl', {class: 'kv'}, h('dt', {}, 'In charge now'), h('dd', {}, p.registry?.champion === 'prompt-constant-v1' ? 'no prediction' : p.registry?.champion ?? 'nothing'), h('dt', {}, 'Used by this gateway'), h('dd', {}, p.estimator ? p.estimator.source === 'registry' ? p.estimator.id : 'fallback: ' + p.estimator.reason : 'switched off'),
+            live ? [h('dt', {}, 'Predictions so far'), h('dd', {}, `${int(live.predictions)}, ${int(Object.values(live.fallbacks).reduce((a, b) => a + b, 0))} by fallback`), h('dt', {}, 'Paused'), h('dd', {}, live.pausedBecause ? 'yes: ' + live.pausedBecause.replace('_', ' ') : 'no')] : null)),
+        checks.length ? h('div', {class: 'lab-block'}, h('h3', {}, 'The gates, written down before the first answer existed'), h('ul', {class: 'pre-gates'}, checks.map(c => h('li', {dataset: {r: c.result}}, h('b', {}, GATE[c.id] ?? c.id), h('span', {class: 'pre-res'}, RESULT[c.result] ?? c.result), h('span', {class: 'small'}, c.sentence), h('span', {class: 'small quiet'}, c.source)))), h('p', {class: 'small quiet'}, 'Not shown means that the data cannot tell. It counts as no.')) : null,
+        h('p', {}, h('a', {href: '#/experiments'}, 'See the measured evidence under Experiments'), '.'),
+        models.length ? h('details', {class: 'alt'}, h('summary', {}, 'What happened to these models, newest first'), h('ol', {class: 'mod-events'}, [...(p.registry.events ?? [])].reverse().map(e => h('li', {}, h('span', {class: 'small quiet'}, when(e.at)), h('b', {}, `${e.type}: ${e.model}`), h('span', {class: 'small'}, e.note || ''))))) : null);
+    } catch (x) { clear(box).append(h('p', {class: 'quiet'}, gone(x))); }
+  })();
+  return root;
+}
+
+/* ---------- Experiments: the evidence ---------- */
+export function studySection() {
+  const box = h('div', {}), root = h('section', {class: 'wrap section pre'}, h('div', {class: 'head'}, h('h2', {}, 'Does predicting the work help?'), h('p', {class: 'lede'}, 'The same prompts were sent to the real model at the same moments under four rules. One of them guesses the work from the text of the prompt.')), box);
+  (async () => {
+    box.append(h('div', {class: 'skeleton mod-sk'}));
+    try { const r = await api.get('/v1/research/length-value'); clear(box).append(study(r)); } catch (x) { clear(box).append(h('p', {class: 'quiet'}, gone(x))); }
+    try { box.append(processes(await api.get('/v1/research/fleet-real'))); } catch { /* not measured on this copy */ }
+  })();
+  return root;
+}
+function study(r) {
+  const view = h('div', {}), names = {equal: 'Same answer limit for all', app: 'Limit set by the app'}, out = h('div', {});
+  const paint = id => { clear(view).append(condition(r, r.conditions.find(c => c.id === id))); };
+  const save = kind => () => kind === 'csv' ? download('firsttoken-predicted-work.csv', toCsv(r), 'text/csv') : download('firsttoken-predicted-work.json', JSON.stringify(r, null, 1), 'application/json');
+  out.append(h('div', {class: 'row'}, source('real'), h('span', {class: 'small quiet'}, `${int(r.requests)} answers in ${int(r.runs)} runs, ${r.environment.date}, ${r.environment.chip}. Power: ${Object.keys(r.runsByPower).join(' and ')}.`)),
+    h('div', {class: 'row pre-tools'}, r.conditions.length > 1 ? segmented(r.conditions.map(c => ({value: c.id, label: names[c.id] ?? c.label})), r.conditions[0].id, paint, 'Answer limit') : null, h('button', {class: 'btn', type: 'button', onclick: save('csv')}, 'Download trials as CSV'), h('button', {class: 'btn', type: 'button', onclick: save('json')}, 'Download everything as JSON')), view,
+    h('div', {class: 'lab-block'}, h('h3', {}, 'What this does not show'), h('ul', {class: 'pre-limits'}, h('li', {}, r.caution), h('li', {}, `${r.conditions[0].trials} trials are few. A small effect would be missed.`), r.problems.map(t => h('li', {}, t)), r.uneven.length ? h('li', {}, `In ${r.uneven.length} trials the machine wrote more than 25% slower for one rule than for another.`) : null)));
+  paint(r.conditions[0].id); return out;
+}
+function condition(r, c) {
+  const main = c.against['predicted against capped'], rows = [['predicted against capped', 'Predicted, against the same rule without it'], ['predicted against fifo', 'Predicted, against arrival order'], ['capped against fifo', 'Without prediction, against arrival order']].map(([k, name]) => ({name, k}));
+  const draw = (key, title, note) => h('div', {}, h('h4', {}, title), h('p', {class: 'small quiet'}, note), figure({draw: intervals({rows: rows.map(x => ({name: x.name, value: c.against[x.k][key].difference / 1000, low: c.against[x.k][key].low / 1000, high: c.against[x.k][key].high / 1000})), format: seconds, better: 'down', zero: 'same', label: title}),
+    table: {caption: `${title}, mean difference and 95% interval over ${c.trials} trials`, head: ['Comparison', n('Difference'), n('Lowest'), n('Highest'), n('Share')], rows: rows.map(x => { const v = c.against[x.k][key]; return [x.name, seconds(v.difference / 1000), seconds(v.low / 1000), seconds(v.high / 1000), percent(v.share)]; })}}));
+  const pairs = h('div', {}), show = b => { const items = winners(c, 'predicted', b), sooner = items.filter(x => x.delta < -250).length, later = items.filter(x => x.delta > 250).length; clear(pairs).append(h('p', {class: 'small quiet'}, `Each request once, against ${RULE[b].toLowerCase()}. ${sooner} got their first text at least a quarter of a second sooner, ${later} later. Up is sooner.`),
+    figure({draw: changes({items}), table: {caption: 'Every request', head: ['Prompt', n('Trial'), n('Prompt tokens'), n('Predicted'), n('Written'), n('Change')], rows: () => [...items].sort((x, y) => x.delta - y.delta).map(x => [x.id, x.trial + 1, int(x.input), int(x.predicted), int(x.served), seconds(x.delta / 1000)])}})); };
+  show('capped'); const q = c.requests, near = within(q);
+  return h('div', {}, h('p', {class: 'verdict'}, `Predicted work against the same rule without it: ${effect(main.firstMeanMs)}.`),
+    h('p', {class: 'quiet'}, `${c.trials} trials with ${c.requestsPerRun} requests each. ${c.pattern === 'burst' ? 'Everybody asks at once.' : `Demand is ${dec(c.load, 1)} times what the machine can do.`}`),
+    table('Time to first visible text, mean over trials', ['Rule', n('Everybody'), n('Long prompts'), n('Short prompts'), n('Long answers'), n('Longest wait'), n('All finished after'), n('Finished')], Object.entries(c.rules).map(([k, v]) => [RULE[k] ?? v.label, ms(v.firstMeanMs), ms(v.longFirstMeanMs), ms(v.shortFirstMeanMs), ms(v.longAnswerFirstMeanMs), ms(v.worstMs), ms(v.tookMs), `${v.done} of ${v.requests}`])),
+    h('div', {class: 'lab-block'}, h('h3', {}, 'How sure is that?'), h('div', {class: 'multi'}, draw('firstMeanMs', 'First text, everybody', 'Left is sooner. Hollow: the data cannot tell.'), draw('longFirstMeanMs', 'First text, long prompts', 'Prompts of 400 tokens or more.'), draw('worstMs', 'Longest wait in a run', 'The one person who waited most.'))),
+    h('div', {class: 'lab-block'}, h('h3', {}, 'Who gained, who paid'), segmented([{value: 'capped', label: 'Against the same rule without it'}, {value: 'fifo', label: 'Against arrival order'}], 'capped', show, 'Compare with'), pairs),
+    h('div', {class: 'lab-block'}, h('h3', {}, 'Predicted and written'), h('p', {class: 'quiet'}, `One dot is one request. On the line the guess was exact. ${near} of ${q.length} guesses (${pct(near / q.length)}) were within a factor of two.`),
+      figure({draw: scatter({points: q.map(x => ({name: x.id, x: x.predicted, y: x.served, long: x.input >= 400})), x: {label: 'Predicted tokens', format: int}, y: {label: 'Written tokens', format: int}}), table: {caption: 'Predicted and written tokens', head: ['Prompt', n('Predicted'), n('Written')], rows: () => q.map(x => [x.id, int(x.predicted), int(x.served)])}})),
+    h('details', {class: 'alt'}, h('summary', {}, 'Every trial'), table('Mean time to first text in each trial', ['Trial', 'Order of the rules', ...Object.keys(c.rules).map(k => n(RULE[k] ?? k)), 'Power'], c.perTrial.map(t => [String(t.trial + 1) + (t.uneven ? ' (uneven)' : ''), t.order.map(k => ({fifo: 'A', short: 'S', capped: 'L', predicted: 'P'})[k] ?? k).join(' '), ...Object.keys(c.rules).map(k => ms(t.rules[k].firstMeanMs)), t.power])), h('p', {class: 'small quiet'}, 'A arrival order, S shortest prompt, L shortest prompt with limit, P predicted work.')));
+}
+function processes(r) {
+  const names = {alone: 'Gateway alone, 4 places', one: 'One worker process, 4 places', two: 'Two worker processes, 2 places each'};
+  return h('div', {class: 'lab-block'}, h('h3', {}, 'What does a worker process cost?'), h('div', {class: 'row'}, source('real'), h('span', {class: 'small quiet'}, `${int(r.requests)} answers in ${r.trials} trials`)), h('p', {}, 'One model server with four places in every setup. Nobody has more hardware, so this shows the price of coordination and no scaling.'),
+    table('Mean over trials', ['Setup', n('First text'), n('Longest wait'), n('All finished after'), n('Own processor time per request'), n('Own memory')], Object.entries(r.setups).map(([k, v]) => [names[k], ms(v.firstMs), ms(v.worstMs), ms(v.finishAllMs), ms(v.ownCpuMsPerRequest), `${int(v.ownMemoryMB)} MB`])),
+    h('ul', {class: 'pre-limits'}, Object.entries(r.comparisons).map(([k, v]) => h('li', {}, `${k[0].toUpperCase()}${k.slice(1)}: first text ${percent(v.firstMs.percent / 100)}, ${v.firstMs.verdict}. Everything finished ${percent(v.finishAllMs.percent / 100)}, ${v.finishAllMs.verdict}.`))));
+}

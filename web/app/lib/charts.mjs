@@ -263,3 +263,22 @@ export function frontier({points, x, y, height = 280, label}) {
     return el;
   };
 }
+
+/* ---------- guessed against true ---------- */
+
+// points: [{name, x, y, long}], both axes logarithmic with the same scale, so that the diagonal is "exactly right".
+export function scatter({points, x, y, height = 340, label}) {
+  return (w, api) => {
+    const all = points.filter(p => p.x > 0 && p.y > 0); if (!all.length) return svg(w, 30, 'Nothing to plot', text(0, 18, 'Nothing to plot.'));
+    const lo = Math.min(...all.flatMap(p => [p.x, p.y])) * .8, hi = Math.max(...all.flatMap(p => [p.x, p.y])) * 1.25, left = 46, right = 12, top = 28, bottom = height - 42, k = Math.log(hi / lo), g = [];
+    const X = v => left + Math.log(v / lo) / k * (w - left - right), Y = v => bottom - Math.log(v / lo) / k * (bottom - top);
+    for (const t of [1, 3, 10, 30, 100, 300, 1000, 3000]) if (t >= lo && t <= hi) g.push(line(left, Y(t), w - right, Y(t), 'grid'), text(left - 8, Y(t) + 4, y.format(t), {'text-anchor': 'end'}), text(X(t), bottom + 17, x.format(t), {'text-anchor': 'middle'}));
+    g.push(line(left, bottom, w - right, bottom, 'axis'), line(X(lo), Y(lo), X(hi), Y(hi), 'ref'), text(left, height - 5, x.label, {class: 'axis-label'}), text(0, 12, y.label, {class: 'axis-label'}));
+    for (const p of all) g.push(h('circle', {cx: R(X(p.x)), cy: R(Y(p.y)), r: 4, class: p.long ? 'dot-open' : 'dot-plain'}));
+    g.push(h('circle', {cx: R(w - right - 196), cy: 9, r: 4, class: 'dot-plain'}), text(w - right - 187, 13, 'short prompt'), h('circle', {cx: R(w - right - 86), cy: 9, r: 4, class: 'dot-open'}), text(w - right - 77, 13, 'long prompt'));
+    const el = svg(w, height, label || `${y.label} against ${x.label}`, g);
+    el.addEventListener('pointermove', e => { const [px, py] = at(e, el); let best = null, d = 24; for (const p of all) { const m = Math.hypot(X(p.x) - px, Y(p.y) - py); if (m < d) { d = m; best = p; } } best ? api.tip(X(best.x), Y(best.y), best.name, [[x.format(best.x), 'predicted'], [y.format(best.y), 'written']]) : api.hide(); });
+    el.addEventListener('pointerleave', api.hide);
+    return el;
+  };
+}

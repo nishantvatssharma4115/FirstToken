@@ -1,0 +1,110 @@
+{
+  "version": 1,
+  "artifacts": "ml/length/artifacts",
+  "champion": "prompt-constant-v1",
+  "previous": null,
+  "models": [
+    {
+      "id": "prompt-constant-v1",
+      "kind": "constant",
+      "status": "champion",
+      "manifest": "ml/length/artifacts/prompt-constant-v1/manifest.json",
+      "manifestSha256": "fc5ff3ca0724d6164ec77548bf9f47ca931e375d5329210bffce85023cafba6f",
+      "featureVersion": "p1",
+      "metrics": {
+        "cvPairOrder": 0.5642,
+        "cvMae": 351.6,
+        "cvSpearman": -0.318
+      },
+      "evaluation": null,
+      "decision": {
+        "at": "2027-01-02T12:48:43.450Z",
+        "verdict": "promoted",
+        "reasons": [
+          "First champion. There was no earlier model to compare it with."
+        ],
+        "scheduling": {}
+      }
+    },
+    {
+      "id": "prompt-ridge-v1",
+      "kind": "linear",
+      "status": "candidate",
+      "manifest": "ml/length/artifacts/prompt-ridge-v1/manifest.json",
+      "manifestSha256": "e2b223c9414a405fadff6d917f253dbef19eca69069327dc72633bf6e8473f9b",
+      "featureVersion": "p1",
+      "metrics": {
+        "cvPairOrder": 0.6731,
+        "cvMae": 296.9,
+        "cvSpearman": 0.388
+      },
+      "evaluation": {
+        "at": "2027-01-02T12:48:43.542Z",
+        "champion": "prompt-constant-v1",
+        "verdict": "inconclusive",
+        "reasons": [
+          "There is no test of exactly this model on the test prompts.",
+          "There is no measurement of exactly this model in the scheduler."
+        ],
+        "scheduling": {},
+        "checks": [
+          {
+            "id": "evidence",
+            "source": "predictor",
+            "result": "missing",
+            "sentence": "There is no test of exactly this model on the test prompts."
+          },
+          {
+            "id": "evidence",
+            "source": "scheduling",
+            "result": "missing",
+            "sentence": "There is no measurement of exactly this model in the scheduler."
+          }
+        ],
+        "file": "mlops/length/evaluations/prompt-ridge-v1-vs-prompt-constant-v1-20270102T124843Z.json",
+        "sha256": "6072f7e13eeeb0afb98c31ac67ea8118f0df71d7e8a6b269005fa2a6106ea1c7",
+        "policySha256": "8fdc3b36b39fa0984bcd7d9033c065bf5f876043f3459ac3dd008736e8676196",
+        "manifestSha256": "e2b223c9414a405fadff6d917f253dbef19eca69069327dc72633bf6e8473f9b"
+      },
+      "decision": null
+    }
+  ],
+  "events": [
+    {
+      "seq": 1,
+      "at": "2027-01-02T12:48:43.446Z",
+      "type": "registered",
+      "model": "prompt-constant-v1",
+      "note": "Hashes, task and feature version checked.",
+      "previousHash": null,
+      "hash": "8619917fd7578f194ae6576d6a6aa236b9595b809dc8a2f967773b07db6a7631"
+    },
+    {
+      "seq": 2,
+      "at": "2027-01-02T12:48:43.450Z",
+      "type": "promoted",
+      "model": "prompt-constant-v1",
+      "note": "First champion. There was no earlier model to compare it with.",
+      "previousHash": "8619917fd7578f194ae6576d6a6aa236b9595b809dc8a2f967773b07db6a7631",
+      "hash": "002048b8c5ce5bc351c6ebcae13abedc7fae330879d0fd5df16e47bbef47a733"
+    },
+    {
+      "seq": 3,
+      "at": "2027-01-02T12:48:43.485Z",
+      "type": "registered",
+      "model": "prompt-ridge-v1",
+      "note": "Hashes, task and feature version checked.",
+      "previousHash": "002048b8c5ce5bc351c6ebcae13abedc7fae330879d0fd5df16e47bbef47a733",
+      "hash": "223d4783601f2742919b8870332adfea090652a0bc01b08771df8fbb73ec6e2c"
+    },
+    {
+      "seq": 4,
+      "at": "2027-01-02T12:48:43.542Z",
+      "type": "evaluated",
+      "model": "prompt-ridge-v1",
+      "note": "inconclusive against prompt-constant-v1. There is no test of exactly this model on the test prompts. There is no measurement of exactly this model in the scheduler.",
+      "previousHash": "223d4783601f2742919b8870332adfea090652a0bc01b08771df8fbb73ec6e2c",
+      "hash": "467a87462a9f1454c7b8d88d392a6cdcd16928bd4702e757fe5d46802900f930"
+    }
+  ]
+}

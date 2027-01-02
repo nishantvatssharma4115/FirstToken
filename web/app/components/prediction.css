@@ -1,0 +1,5 @@
+/* the study of predicted work, on Models and Experiments */
+.pre-gates { list-style: none; padding: 0; } .pre-gates li { display: grid; grid-template-columns: 230px 110px minmax(0, 1fr) 130px; gap: 2px var(--s4); padding: 10px 0; border-top: 1px solid var(--rule); align-items: baseline; }
+.pre-res { font-weight: 700; } .pre-res::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 7px; border: 2px solid var(--ink-3); } .pre-gates [data-r="pass"] .pre-res::before { background: var(--good); border-color: var(--good); } .pre-gates [data-r="fail"] .pre-res::before { background: var(--now); border-color: var(--now); }
+.pre-tools { margin: var(--s4) 0; } .pre-limits { padding-left: 1.1em; display: grid; gap: 6px; max-width: 70ch; } .pre-why { max-width: 60ch; } .pre .lab-block { margin-top: var(--s6); }
+@media (max-width: 900px) { .pre-gates li { grid-template-columns: 1fr auto; } .pre-gates li > :nth-child(n+3) { grid-column: 1 / -1; } }

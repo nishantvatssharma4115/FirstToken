@@ -107,4 +107,11 @@ If the difference between one and two processes is within 5% of the mean first t
 
 ## Changes after this was written
 
-None yet.
+**2 January, 18:16, after the training answers and before any test answer.**
+
+- The assumption "served = min(full, limit)" was checked on 24 training prompts: 23 agree exactly. One was full at 494 tokens and wrote at least 512 in the check.
+  Answers that are written side by side can differ a little even at temperature 0. The trials use the lengths that were really served.
+- Design of the trials, chosen by `node real/length-trials.mjs --design` on training prompts (`results/design.json`): 24 requests, 8 trials, demand 2.0 times what the
+  machine can do. In the simulation a **perfect** predictor passes S1 there in 98% of the studies, so the trials can see an effect of the size that matters.
+  16 requests in 12 trials would see it as well, but its short queues make the harm to long prompts look smaller, so the harder design was taken.
+- **Expected result, written down now:** the simulation gives the real predictor about 2% over `capped` and lets it pass S1 almost never. This is a forecast, not evidence.

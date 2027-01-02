@@ -2,7 +2,7 @@
 
 2 January 2027. A real language model behind FirstToken, and an honest test of whether scheduling rules help.
 
-**In short.** With more demand than the laptop can serve, all three rules that prefer short prompts bring the first word sooner than arrival order. Shortest first saves 2.6 s of 8.0 s. A few people pay with a wait that is 17 s longer, and a limit of three overtakes avoids most of that and keeps 69% of the gain. At lower demand the study could not decide. The simulator gets the direction right but misses the accuracy that was demanded in advance. **One planned study is not finished:** the comparison of one worker with four was stopped by the battery guard.
+**In short.** With more demand than the laptop can serve, all three rules that prefer short prompts bring the first word sooner than arrival order. Shortest first saves 2.6 s of 8.0 s. A few people pay with a wait that is 17 s longer, and a limit of three overtakes avoids most of that and keeps 69% of the gain. At lower demand the study could not decide. The simulator gets the direction right but misses the accuracy that was demanded in advance. The side study of one place against four is finished too (2 January, 8 runs each, no open run): for a burst of 24 requests, the number of places matters more than the rule.
 
 Each statement below is marked: **measured** (real model, stored record), **simulated**, **tested** (an automatic test that can fail), or **looked at** (by eye or by reading).
 
@@ -104,7 +104,7 @@ A side study with 24 requests at once: the first text came after 40.0 s in arriv
 
 Two comparisons were the main ones, fixed in advance: shortest first against arrival order under overload (**sooner**) and at busy load (**undecided**). "Everybody at once" looks clear for two rules, but 3 of its 4 trials were uneven, which means that the machine wrote more than 25% slower for one rule than for another. By a rule added while the first trial was running, before any comparison had been looked at, such a result has to survive without those trials. It cannot, so it counts as undecided.
 
-The rule or the number of workers? **Not answered.** See point 13.
+The rule or the number of workers? **Answered for a burst of 24 requests:** the number of places matters more. With one place, even shortest first was still 13.3 s [6.5, 20.2] later than four places in arrival order. Not answered for steady demand, and the two blocks ran one after the other.
 
 ## 7. Uncertainty and fairness (**measured**)
 
@@ -179,7 +179,7 @@ Known and left: requests that arrive while the model still loads use up their re
 
 ## 10. Regression (**tested**)
 
-`node ops/verify.mjs` on 2 January: **6 of 6 steps passed, 346 of 346 tests**, none skipped. At the start of the session there were 281. The original benchmark is recalculated exactly (60 results in 12 conditions), and the frozen files are unchanged. Machine-readable: [ops/last-verify.json](ops/last-verify.json). These tests ran on this Mac only, because nothing was pushed.
+`node ops/verify.mjs` on 2 January: **6 of 6 steps passed, 346 of 346 tests**, none skipped. At the start of the session there were 281. The original benchmark is recalculated exactly (60 results in 12 conditions), and the frozen files are unchanged. Machine-readable: [ops/last-verify.json](ops/last-verify.json). These tests ran on this Mac only. Later counts are in the reports of Sessions 2 and 3.
 
 ## 11. In the browser (**looked at**, 2 January, with the real model)
 
