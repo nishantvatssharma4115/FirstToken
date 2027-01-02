@@ -227,10 +227,10 @@ export function intervals({rows, format, better = 'up', label, zero = 'no change
       const y = top + i * step + (narrow ? 34 : step / 2), ly = narrow ? y - 16 : y + 4, cls = !(r.low > 0 || r.high < 0) ? 'dot-open' : (better === 'up') === (r.value > 0) ? 'dot-good' : 'dot-bad';
       if (i) g.push(line(0, top + i * step, w, top + i * step, 'grid'));
       if (r.letter) g.push(badgeMark(9, ly - 4, r.letter, r.base));
-      g.push(text(r.letter ? 26 : 0, ly, r.name, {class: 'strong'}));
+      g.push(text(r.letter ? 26 : 0, ly, r.name, {class: 'strong over'}));
       if (!Number.isFinite(r.value)) return void g.push(text(left + 8, y + 4, r.missing || 'not measured'));
       const said = format(r.value), end = X(r.high) + 10;
-      g.push(line(X(r.low), y, X(r.high), y, 'whisk ' + cls), h('circle', {cx: R(X(r.value)), cy: y, r: 5.5, class: cls}), end + said.length * 7 < w ? text(end, y + 4, said) : text(X(r.low) - 10, y + 4, said, {'text-anchor': 'end'}));
+      g.push(line(X(r.low), y, X(r.high), y, 'whisk ' + cls), h('circle', {cx: R(X(r.value)), cy: y, r: 5.5, class: cls}), end + said.length * 7 < w ? text(end, y + 4, said, {class: 'over'}) : text(X(r.low) - 10, y + 4, said, {'text-anchor': 'end', class: 'over'}));
     });
     const el = svg(w, bottom + 2, label || 'Change with its uncertainty', g);
     el.addEventListener('pointermove', e => { const [px, py] = at(e, el), r = rows[Math.floor((py - top) / step)]; r && Number.isFinite(r.value) ? api.tip(px, py, r.name, [[format(r.value), 'estimate'], [`${format(r.low)} to ${format(r.high)}`, '95% interval']]) : api.hide(); });

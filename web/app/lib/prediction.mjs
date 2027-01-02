@@ -2,7 +2,7 @@
 import {dec, int, signed} from './format.mjs';
 
 export const RULE = {fifo: 'Arrival order', short: 'Shortest prompt first', capped: 'Shortest prompt, limit 3', predicted: 'Predicted work, limit 3'};
-export const GATE = {P1: 'Orders the work better', P2: 'Knows how sure it is', P3: 'Costs almost nothing', S1: 'Sooner than the same rule without it', S2: 'Sooner than arrival order', H1: 'Long prompts do not pay', H2: 'Nobody waits much longer', C1: 'Everything is finished', evidence: 'Evidence', complete: 'Complete measurement'};
+export const GATE = {P1: 'Orders the work better', P2: 'Knows how sure it is', P3: 'Costs almost nothing', S1: 'Sooner than the same rule without it', S2: 'Sooner than arrival order', H1: 'Long prompts stay within the limit', H2: 'The longest wait stays within the limit', C1: 'Everything is finished', evidence: 'Evidence', complete: 'Complete measurement'};
 export const RESULT = {pass: 'Passed', fail: 'Failed', 'not shown': 'Not shown', missing: 'Missing'};
 export const percent = share => `${signed(100 * share, v => dec(v, 1))}%`;
 
@@ -11,7 +11,7 @@ export function effect(c) {
   if (c.difference === null) return 'Not comparable: some requests showed no text';
   const size = `${dec(Math.abs(c.difference) / 1000, 1)} s (${dec(Math.abs(100 * c.share), 0)}%)`, range = c.low === null ? '' : `95% interval ${percent(c.shareCi[0])} to ${percent(c.shareCi[1])}`;
   if (c.low === null) return `${percent(c.share)} in a single trial, so nothing is known about its certainty`;
-  return c.high < 0 ? `${size} sooner, ${range}` : c.low > 0 ? `${size} later, ${range}` : `No difference shown: ${percent(c.share)}, ${range}`;
+  return c.high < 0 ? `${size} sooner, ${range}` : c.low > 0 ? `${size} later, ${range}` : `no difference shown (${percent(c.share)}, ${range})`;
 }
 // What was decided about a model, and by what. A model without a decision is never shown as approved.
 export function decision(model, champion) {

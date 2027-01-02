@@ -52,6 +52,9 @@ Because the data has almost nothing to learn. There is no text, only sizes and t
 **14. Then why did you build that part?**
 To answer the question with evidence. A perfect predictor would add only 0.86 points of requests on time under the limit of 3, and 4.68 without it. So I know that the work belongs in the limit and not in the model. That is worth more than a model with a nice score.
 
+**14b. And when the model can read the prompt?**
+I tested that on a real model. It orders 68.9% of the request pairs right, prompt length 63.1%, and with 40 kinds of request that could be chance. In the scheduler the first text came 4.9% sooner, with an interval from 12.6% sooner to 2.7% later. I had asked for 5% and an interval without zero, so the model is rejected. The lesson I would tell first: with answer limits that fit the task, the limit alone orders 87.7% right. My earlier test had such limits, and the model looked better than it was ([SESSION_03_FINAL_REPORT.md](../SESSION_03_FINAL_REPORT.md)).
+
 **15. You refused a model that predicts better. Why?**
 `gbdt-v2` has a slightly smaller error. But the scheduler gets +0.08 points with an interval from −0.03 to +0.18. That includes zero. The rules were written before the test: a new model must show a gain, not only avoid harm.
 
@@ -124,6 +127,8 @@ About real models, claim only what was measured: one small model on one laptop. 
 About the rules on the real model:
 
 - Compared four scheduling rules on 2,816 real model requests with a plan fixed in advance: under overload, shortest first cut the mean time to first token by 32% (95% interval 1.1 to 4.0 s of 8.0 s), at the price of a longer worst wait, most of which a limit of three overtakes avoided.
+
+- Tested whether predicting answer length from the prompt helps a scheduler: 400 new prompts split by kind of request, success criteria fixed in advance, 1,536 real model requests. The gain of 4.9% was not distinguishable from zero (95% interval -12.6% to +2.7%), so the system refused the model.
 
 Never give the 32% without "under overload" and "on one laptop". At normal load the result was undecided. The study is in [research/REAL_MODEL.md](../research/REAL_MODEL.md).
 

@@ -124,4 +124,6 @@ All differences in first text and total time are below 1% and count as practical
 | The same, with a limit set by the app for each kind of answer | predictor 76.1%, the limit alone **87.7%** |
 | 80% interval of the predictor | held for 78% of the answers [68.5, 86.0] |
 | Cost of one prediction | 0.02 ms in the median, 99 of 100 below 0.05 ms |
+| First text in the scheduler, against the same rule without a guess | -4.9% [-12.6, 2.7] in 8 trials, 1,536 requests in all, none failed. **Not shown** |
+| First text against arrival order | -15.7% [-27.7, -3.7], long prompts +6.7% [-9.7, 23.1] |
 | Decision | rejected. `node mlops/length.mjs promote prompt-ridge-v1` refuses |

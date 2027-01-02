@@ -1,6 +1,6 @@
 # Showing the project
 
-Three scripts: 90 seconds, five minutes, and three minutes about worker processes that die. Text in quotation marks is what you can say. Practise the clicks once before you present.
+Four scripts: 90 seconds, 90 seconds about the experiment with predictions, five minutes, and three minutes about worker processes that die. Text in quotation marks is what you can say. Practise the clicks once before you present.
 
 ## Before you start
 
@@ -37,6 +37,30 @@ One burst of the kind "Mixed sizes" holds ten requests. One of 4,000 tokens star
 
 **1:15. Stay on the page.**
 "On recorded Azure traffic, in a simulation, shortest first raises the requests on time from 933 to 1,279 of 1,764. The slow end for long prompts goes from 12 to 21 seconds. The answers you saw are filler text from a stand-in. The project also runs a small real model on this laptop, which I can show separately."
+
+## 90 seconds about predicting the work
+
+Everything on the page is stored, so this demo needs no model, looks the same every time and works without a network. Before you start, open **Experiments** once so that the page is loaded.
+
+**0:00. Experiments page. Click "Go to the measured study: does predicting the work help?".**
+"My scheduler serves short prompts first. But a short prompt can ask for a long answer. So I asked: can a small model read the prompt, guess the work, and get people their first text sooner? I wrote down what would count as success before I had a single answer."
+
+**0:15. Point at the figure "Guessed and written".**
+"Each dot is one of 200 prompts that the model had never seen. On the line the guess is exact. About a third are within a factor of two. It orders 69% of the pairs right, prompt length 63%. The difference could still be chance."
+
+**0:30. Under "Where does a good guess come from?" click "A limit set by the app".**
+"Here is the trap I nearly fell into. If the app already sets a fitting answer limit, that limit alone gets 88% right. A model that is tested with such limits looks clever because the answer was given away. So the deciding test uses the same limit for everybody."
+
+**0:45. Scroll to "Do people get their first text sooner?".**
+"Then the real test: 1,536 requests to a real model on this laptop, four rules, the same prompts at the same moments. With the prediction the first text came 4.9% sooner. But the interval goes from 12.6% sooner to 2.7% later, so I cannot claim a gain."
+
+**1:05. Scroll to "Who gained, who paid".**
+"Every bar is one person. 61 got their text sooner, 54 later. An average hides that."
+
+**1:15. Click Models, scroll to "A model that reads the prompt".**
+"So the system refuses the model. Two of eight gates are not passed, and the command to promote it fails. The best part may be the next question: use the limit that the app already states, and no model at all."
+
+If somebody asks for proof: `node mlops/length.mjs promote prompt-ridge-v1` in a terminal prints the refusal.
 
 ## The five-minute talk
 

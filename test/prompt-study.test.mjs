@@ -66,7 +66,7 @@ if (frozen) test('the frozen model is the one that was tested and measured', () 
 const say = await import('../web/app/lib/prediction.mjs');
 test('the pages never turn an undecided comparison into an effect, nor a missing decision into an approval', () => {
   const c = (difference, low, high) => ({difference, low, high, share: difference / 10000, shareCi: [low / 10000, high / 10000]});
-  assert.match(say.effect(c(-900, -1500, -200)), /^0\.9 s \(9\.0%\) sooner, 95% interval −15\.0% to −2\.0%$/); assert.match(say.effect(c(-900, -1900, 100)), /^No difference shown: −9\.0%/); assert.match(say.effect(c(900, 200, 1500)), /later/);
+  assert.match(say.effect(c(-900, -1500, -200)), /^0\.9 s \(9\.0%\) sooner, 95% interval −15\.0% to −2\.0%$/); assert.match(say.effect(c(-900, -1900, 100)), /^no difference shown \(−9\.0%/); assert.match(say.effect(c(900, 200, 1500)), /later/);
   assert.equal(say.decision(undefined).word, 'No candidate'); assert.equal(say.decision({id: 'a', status: 'candidate'}, 'b').word, 'Not tested');
   const tested = (verdict, result) => ({id: 'a', status: 'candidate', evaluation: {verdict, checks: [{id: 'P1', result, sentence: 'x'}, {id: 'P2', result: 'pass'}]}});
   assert.equal(say.decision(tested('inconclusive', 'not shown'), 'b').word, 'Not promoted'); assert.match(say.decision(tested('pass', 'pass'), 'b').text, /person has to promote/); assert.equal(say.decision({...tested('fail', 'fail'), status: 'rejected'}, 'b').word, 'Rejected');

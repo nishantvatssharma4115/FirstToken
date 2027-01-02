@@ -83,6 +83,8 @@ On the real model:
 - **Busy (0.9), everybody at once, and light load:** undecided. The first has intervals that include zero, the second has uneven trials, and in the third there is almost nothing to reorder.
 - **The simulator, calibrated on other prompts,** got the direction right in 10 of 10 clear cases, but 4 of 14 means were more than 15% off. That misses the accuracy written down beforehand.
 
+- **Guessing the work from the prompt (Session 3, 1,536 more requests, twice the demand the machine can serve):** not shown to help. First text 4.9% sooner than the same rule without a guess [-12.6%, +2.7%]. The model is rejected and off by default. An answer limit that fits the task orders requests better than the model does. Report: [SESSION_03_FINAL_REPORT.md](SESSION_03_FINAL_REPORT.md), how it works: [docs/PREDICTION.md](docs/PREDICTION.md).
+
 This agrees with finding 2 below in direction. It does not agree with finding 3, where the limit gives back almost all of the gain: how much a limit costs depends on the traffic. One laptop, one model, prompts written for the study. Everything else is in [research/REAL_MODEL.md](research/REAL_MODEL.md).
 
 1. **Bursts cause the waiting, not the average load.** In the last 1,764 requests of the recorded traffic, four workers are busy only 18% of the time on average. Still, arrival order gives just 53% of the requests a first token within one second. The reason is timing: 83% of the seconds have no arrival at all, and the busiest second has 38.

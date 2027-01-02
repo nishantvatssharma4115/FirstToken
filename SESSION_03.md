@@ -25,6 +25,9 @@ The main study of Session 1 (88 runs) and both side studies (8 runs each) were c
 | 18:33 | Pilot, 4 runs through the gateway, no process left behind. It found a circular import that stopped the runner | `real/data/length-pilot.jsonl` |
 | 18:50 | One and two worker processes, 6 trials of 3 setups, 432 answers, all finished, on battery. First text and total time practically equal (all within 1%). Cost: 12, 46 and 59 ms of own processor time per request | `research/results/fleet-real.json` |
 | | Candidate rejected in the registry, promotion refused (exit 1). Results on Models and Experiments, checked at normal width and 375 px; one part was too wide for a phone, repaired | `ml/length/report.mjs` |
+| 18:53 to 20:11 | Main study on mains power: 64 runs, 1,536 requests, none failed, run identifiers `equal/0/fifo` to `app/7/capped`, plan hash `e2cca1838cf8`. Against the same rule without a guess -4.9% [-12.6, 2.7]: S1 **not shown** | `real/data/length-value.jsonl`, `research/results/length-value.json` |
+| | Evaluated, still rejected, promotion refused. Main numbers calculated a second time from the raw file with separate code: identical | `mlops/length/evaluations/` |
+| | Interrupted a small run on purpose: it finished the running request set, exited with 0 and left no process. Started again, it repeated the trial from the beginning and kept the interrupted one apart | `real/data/length-resume-check*.jsonl` |
 
 ## How to continue after an interruption
 

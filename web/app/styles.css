@@ -123,6 +123,7 @@ table.tt { width: 100%; border-collapse: collapse; font-size: var(--t-m); }
 /* charts share these */
 .chart { display: block; width: 100%; height: auto; overflow: visible; }
 .chart text { font: 500 12px var(--sans); fill: var(--ink-2); font-variant-numeric: tabular-nums; }
+.chart text.over { paint-order: stroke; stroke: var(--paper); stroke-width: 6px; stroke-linejoin: round; } /* a label that a line may cross */
 .chart .axis { stroke: var(--ink-3); stroke-width: 1; } .chart .grid { stroke: var(--rule); stroke-width: 1; } .chart .now { stroke: var(--now); stroke-width: 2; }
 
 /* nine entries: they come closer together before the row has to scroll */
