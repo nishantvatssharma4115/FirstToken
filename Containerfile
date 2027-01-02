@@ -11,9 +11,11 @@ COPY sim ./sim
 COPY advisor ./advisor
 COPY runtime ./runtime
 COPY fleet ./fleet
-COPY ml/runtime.mjs ml/features.mjs ./ml/
+COPY ml/runtime.mjs ml/features.mjs ml/prompt-features.mjs ./ml/
 COPY ml/artifacts ./ml/artifacts
-COPY mlops/registry.json mlops/registry.mjs mlops/artifacts.mjs ./mlops/
+COPY ml/length/artifacts ./ml/length/artifacts
+COPY mlops/registry.json mlops/registry.mjs mlops/artifacts.mjs mlops/drift.mjs ./mlops/
+COPY mlops/length/registry.json ./mlops/length/
 COPY research/results ./research/results
 USER node
 # 0.0.0.0 is the container's own interface. ALLOWED_HOSTS lists the Host headers accepted besides loopback.

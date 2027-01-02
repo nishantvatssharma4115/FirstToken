@@ -58,7 +58,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     else if (command === 'promote') console.log(`${life.promote(id, {reason}).id} is in charge now`);
     else if (command === 'reject') console.log(`${life.reject(id, {reason}).id} is rejected`);
     else if (command === 'rollback') console.log(`back to ${life.rollback({reason}).champion.id}`);
-    else if (command === 'verify') { const v = life.verify(); console.table(v.rows.map(r => ({item: r.item, ok: r.ok, problems: r.problems.join('; ')}))); process.exitCode = v.ok ? 0 : 1; }
+    else if (command === 'verify') { const v = life.verify(); if (process.argv.includes('--json')) console.log(JSON.stringify(v)); else console.table(v.rows.map(r => ({item: r.item, ok: r.ok, problems: r.problems.join('; ')}))); process.exitCode = v.ok ? 0 : 1; }
     else if (command === 'log') for (const e of life.registry().events) console.log(e.at, e.type.padEnd(10), e.model, '-', e.note);
     else { console.log(HELP); process.exitCode = command ? 2 : 0; }
   } catch (e) { if (!e.refused) throw e; console.error(e.message); process.exitCode = 1; }

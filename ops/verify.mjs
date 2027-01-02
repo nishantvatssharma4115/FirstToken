@@ -68,9 +68,11 @@ async function researchStep() {
   return r.code ? failed('stored results were made by other code; run node research/run.mjs', r.out) : {status: 'passed', detail: 'stored experiments were made by the current code'};
 }
 async function artifactStep() {
-  const r = await node(['mlops/cli.mjs', 'verify', '--json']);
-  let v;
-  try { v = JSON.parse(r.out); } catch { return failed('the check did not finish', r.out); }
+  const r = {code: 0}, v = {rows: []};
+  for (const line of ['mlops/cli.mjs', 'mlops/length.mjs']) { // the models trained on the trace, and those that read the prompt
+    const one = await node([line, 'verify', '--json']); r.code ||= one.code;
+    try { v.rows.push(...JSON.parse(one.out).rows); } catch { return failed(`${line} did not finish`, one.out); }
+  }
   const bad = v.rows.filter(x => !x.ok), counts = {checks: v.rows.length, failed: bad.length};
   return r.code || bad.length ? failed(`${bad.length} of ${v.rows.length} checks failed`, bad.map(x => `${x.item}: ${x.problems.join('; ')}`).join('\n'), counts)
     : {status: 'passed', detail: `${v.rows.length} checks of models, evaluations and the registry`, counts};

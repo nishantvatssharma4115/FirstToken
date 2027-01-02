@@ -27,7 +27,7 @@ jobs:
       - name: Research results were made by this code
         run: node research/run.mjs --check-fresh
       - name: Model artifacts and registry
-        run: node mlops/cli.mjs verify
+        run: node mlops/cli.mjs verify && node mlops/length.mjs verify
       - name: Smoke test
         run: node ops/verify.mjs --only smoke
       - name: Worker fleet, three demonstrations with real processes that are killed

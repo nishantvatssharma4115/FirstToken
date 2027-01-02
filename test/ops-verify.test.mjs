@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import {spawn} from 'node:child_process';
+import {spawn, execFileSync} from 'node:child_process';
 import {overall, testStep} from '../ops/verify.mjs';
 
 const root = path.resolve(import.meta.dirname, '..'), read = f => fs.readFileSync(path.join(root, f), 'utf8');
@@ -57,7 +57,7 @@ test('the files in the container are enough to run the server and load every pag
     for (const f of files) fs.cpSync(path.join(root, f), target.endsWith('/') ? path.join(dir, target, path.basename(f)) : path.join(dir, target), {recursive: true});
   }
   const allowed = read('.dockerignore');
-  for (const f of ['mlops/registry.json', 'mlops/registry.mjs', 'mlops/artifacts.mjs']) assert(allowed.includes(`!${f}\n`), `.dockerignore leaves out ${f}`);
+  for (const f of ['mlops/registry.json', 'mlops/registry.mjs', 'mlops/artifacts.mjs', 'mlops/drift.mjs', 'mlops/length/registry.json', 'ml/prompt-features.mjs', 'ml/length/artifacts']) assert(allowed.includes(`!${f}\n`), `.dockerignore leaves out ${f}`);
   for (const d of fs.readdirSync(dir, {withFileTypes: true}).filter(d => d.isDirectory())) assert(allowed.includes(`!${d.name}\n`), `.dockerignore leaves out ${d.name}`);
 
   // The image's own settings, except that a test must stay on this computer and must not claim a fixed port.
@@ -73,6 +73,10 @@ test('the files in the container are enough to run the server and load every pag
   });
   const {estimator} = await fetch(base + '/v1/state').then(r => r.json());
   assert.equal(estimator.source, 'registry', estimator.reason);
+  // The optional model that reads the prompt must be complete in there too, although nobody has switched it on here.
+  const probe = "const r = require('./runtime/length-model.js').loadLengthModel(process.cwd(), 'prompt-ridge-v1'); console.log(JSON.stringify([r.info, r.create()?.predict({id: 1, prompt: 'Write a story', inputTokens: 50, maxTokens: 99})]))";
+  const [info, guess] = JSON.parse(execFileSync(process.execPath, ['-e', probe], {cwd: dir, encoding: 'utf8'}));
+  assert.equal(info.source, 'registry', info.reason); assert.equal(guess.source, 'model');
   const views = fs.readdirSync(path.join(root, 'web/app/views')).filter(f => f.endsWith('.mjs')); // main.mjs loads these by route name
   const seen = new Set(), queue = [base + '/app/', ...views.map(f => `${base}/app/views/${f}`)];
   while (queue.length) {

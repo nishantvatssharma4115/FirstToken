@@ -117,6 +117,7 @@ Optional parts of a worker for a real model: `kind` ('ollama' is assumed when mi
 | `POST /v1/experiments/:id/replay`, `GET /v1/experiments/:id/export?format=json\|csv` | re-run with the same settings, returns Experiment plus `replay: {of, sameBurst, orderMatches: {policy: bool}, deterministicMatch}`; download |
 | `GET /v1/models` | `{mode: 'mock'\|'ollama'\|'llama', selected, available: [{name, sizeBytes}], reason}`; with llama.cpp also `file, slots, contextPerSlot, build, defaults, promptCache, rates` |
 | `GET /v1/registry` | contents of `mlops/registry.json`, or `{available: false}` |
+| `GET /v1/prediction` | the optional model that reads the prompt: its registry, the one in use or `null`, and its counters. See [PREDICTION.md](PREDICTION.md) |
 | `GET /v1/research`, `GET /v1/research/:name` | `{reports: [name]}` from `research/results/*.json`; one file |
 | `GET /metrics` | Prometheus text format, prefix `firsttoken_` |
 | `GET /app/`, `GET /lib/{scheduler,sim,advisor}/`, `GET /lib/ml/runtime.mjs` | the web application, and the modules it shares with the server |

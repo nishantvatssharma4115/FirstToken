@@ -34,3 +34,5 @@ GitHub builds and starts the image for every change. `ops/compose.yaml`, with Pr
 ## Metric names the alerts and the dashboard expect
 
 `firsttoken_queue_depth`, `firsttoken_running_jobs`, `firsttoken_jobs_total` (label `state`: done, failed, cancelled), `firsttoken_first_token_seconds` (histogram), `firsttoken_circuit_open` (1 while a worker is refused work).
+
+Only when a model that reads the prompt is switched on ([docs/PREDICTION.md](../docs/PREDICTION.md)): `firsttoken_predictions_total` (labels `source`, `reason`), `firsttoken_prediction_paused` (1 while it is not used), `firsttoken_prediction_inside_interval_ratio`, `firsttoken_prediction_drift` (0 stable, 1 watch, 2 act). Its registry has the same commands under `node mlops/length.mjs`.
