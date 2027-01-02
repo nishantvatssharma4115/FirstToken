@@ -21,6 +21,8 @@ The main study of Session 1 (88 runs) and both side studies (8 runs each) were c
 | 18:18 | Model frozen and registered as a candidate, before any test answer | `ml/length/frozen.json` |
 | 18:24 | Two independent reviews, 15 findings, all repaired with tests before any trial. The worst: a request without visible text could turn a loss into a pass | protocol, last section; `test/prompt-study.test.mjs` |
 | | The reviews also showed that the cross-validated comparison was unfair to every fitted model. Inside folds: +0.052 (-0.039 to +0.156) instead of +0.026 | `ml/length/results/selection-within-folds.json` |
+| 18:30 | Test, once: pair order 0.689 against 0.631 for prompt length, +0.059 (-0.017 to +0.141). Gate P1 **not shown**, so the model is rejected whatever the trials say. P2 passed (interval right for 78%), P3 passed (99 of 100 predictions within 0.05 ms) | `ml/length/results/test.json`, `cost.json` |
+| 18:36 | Pilot, 4 runs through the gateway, no process left behind. It found a circular import that stopped the runner | `real/data/length-pilot.jsonl` |
 
 ## How to continue after an interruption
 

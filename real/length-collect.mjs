@@ -6,7 +6,6 @@
 import fs from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
-import {startSystem, runOnce, onlyOne} from './run.mjs';
 import {readWorkload, rng, shuffle} from './client.mjs';
 import {batteryLow, powerState, watchPauses} from './system.mjs';
 
@@ -16,6 +15,7 @@ export const lengthsFile = (split, check = false) => here(`real/data/length-${sp
 export const readLengths = (split, check) => { const f = lengthsFile(split, check); return fs.existsSync(f) ? fs.readFileSync(f, 'utf8').trim().split('\n').filter(Boolean).map(l => JSON.parse(l)) : []; };
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const {startSystem, runOnce, onlyOne} = await import('./run.mjs'); // here and not above: run.mjs itself needs the lengths (length-trials.mjs)
   const split = process.argv[2], check = process.argv.includes('--check');
   if (!['train', 'test'].includes(split)) throw new Error('train or test');
   const committed = f => { try { return execFileSync('git', ['show', 'HEAD:' + f], {cwd: here('.'), stdio: ['ignore', 'pipe', 'ignore']}).equals(fs.readFileSync(here(f))); } catch { return false; } };

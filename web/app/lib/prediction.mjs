@@ -9,7 +9,8 @@ export const percent = share => `${signed(100 * share, v => dec(v, 1))}%`;
 // One sentence for a paired comparison of first text. An interval that touches zero is never called an effect.
 export function effect(c) {
   if (c.difference === null) return 'Not comparable: some requests showed no text';
-  const size = `${dec(Math.abs(c.difference) / 1000, 1)} s (${dec(Math.abs(100 * c.share), 0)}%)`, range = c.share === null ? '' : `95% interval ${percent(c.shareCi[0])} to ${percent(c.shareCi[1])}`;
+  const size = `${dec(Math.abs(c.difference) / 1000, 1)} s (${dec(Math.abs(100 * c.share), 0)}%)`, range = c.low === null ? '' : `95% interval ${percent(c.shareCi[0])} to ${percent(c.shareCi[1])}`;
+  if (c.low === null) return `${percent(c.share)} in a single trial, so nothing is known about its certainty`;
   return c.high < 0 ? `${size} sooner, ${range}` : c.low > 0 ? `${size} later, ${range}` : `No difference shown: ${percent(c.share)}, ${range}`;
 }
 // What was decided about a model, and by what. A model without a decision is never shown as approved.

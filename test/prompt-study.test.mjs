@@ -92,6 +92,10 @@ test('a missing time never looks like a gain', () => {
 test('a study that is not whole decides nothing', () => {
   const v = verdictOf(good({trials: 3})); assert.equal(v.verdict, 'inconclusive'); assert.match(v.reasons.join(), /3 of 4 planned trials/);
 });
+test('one trial has a difference and no interval', () => {
+  const c = analyseValue({...plan, conditions: [{...plan.conditions[0], trials: 1}]}, runs({trials: 1})).conditions[0].against['predicted against capped'].shortFirstMeanMs; assert.ok(c.share < 0); assert.deepEqual(c.shareCi, [null, null]);
+  assert.equal(verdictOf(good({trials: 1}), {...plan, conditions: [{...plan.conditions[0], trials: 1}]}).verdict, 'inconclusive');
+});
 test('the interval with a varying reference is right: compared with resampled trials', () => {
   const y = [9000, 14000, 8000, 12000, 10000, 15000, 7000, 11000], x = y.map((v, i) => v * (0.9 + 0.02 * (i % 3))), list = runs({trials: 8}); for (const r of list) for (const q of r.requests) q.clientFirst = (r.policy === 'fifo' ? y : x)[r.trial];
   const c = analyseValue({...plan, conditions: [{...plan.conditions[0], trials: 8}]}, list).conditions[0].against['predicted against fifo'].firstMeanMs, mid = mean(x) / mean(y) - 1;
