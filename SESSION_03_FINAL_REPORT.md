@@ -12,13 +12,13 @@ A small model read each prompt and guessed the length of the answer. The queue t
 
 - **Is the guess good?** It put 68.9% of the pairs of requests in the right order, prompt length alone 63.1%. The difference of 5.9 points could be chance [-1.7, 14.1].
 - **Does it help?** The first text came 4.9% sooner than under the same rule without a guess. That could be chance as well [-12.6%, +2.7%]. The protocol asked for at least 5% and an interval without zero.
-- **Who pays?** Against arrival order, the rule with the guess brought the first text 15.7% sooner [3.7, 27.7]. Long prompts waited 6.7% longer, and anything between 9.7% less and 23.1% more fits the data. Without the guess, the same rule gained 11.3% and long prompts waited 22.4% longer.
+- **Who pays?** Against arrival order, the rule with the guess brought the first text 15.7% sooner [3.7, 27.7]. Long prompts waited 6.7% longer, and anything between 9.7% less and 23.1% more fits the data. Without the guess, the same rule gained 11.3% [3.5, 19.2], long prompts waited 22.4% longer [3.9, 40.9] and the longest wait grew by 15.1% [-4.1, 34.4]. **So the simpler rule would not pass the same limits on harm.** That is a reason to look at the limit of three again, whatever happens to predictions.
 
-One thing looks promising and was **not** the planned question: with the guess, long prompts got their first text 12.8% sooner than without it, and the longest wait was 10.1% shorter. Short prompts probably paid. This is one of many lines that were looked at, so it is a reason for a new test and not a result.
+One thing looks promising and was **not** the planned question: with the guess, long prompts got their first text 12.8% sooner [2.9, 22.8] than without it, and the longest wait was 10.1% shorter [2.3, 17.9]. Short prompts probably paid: 15.3% later [-9.3, 40.0], and with limits set by the app 41.4% later [1.8, 80.9]. This is one of many lines that were looked at, so it is a reason for a new test and not a result.
 
 ## 2. What was measured
 
-Qwen2.5-1.5B-Instruct (4-bit) with llama.cpp on one Apple M3 with 8 GB. Four places, prompt cache off, demand twice what the machine can serve, 24 requests per run, 8 trials, order of the rules balanced. All 64 runs on mains power, 1,536 requests, none failed.
+Qwen2.5-1.5B-Instruct (4-bit) with llama.cpp on one Apple M3 with 8 GB. Four places, prompt cache off, demand twice what the machine can serve, 24 requests per run, 8 trials, order of the rules balanced. All 64 runs on mains power, 1,536 requests in the whole study, none failed. The deciding comparison uses 8 pairs of runs, 384 requests.
 
 **Same answer limit for everybody.** This condition decides.
 
@@ -49,15 +49,23 @@ Written down before any answer existed. Every one must pass.
 | Gate | Result | Verdict |
 |---|---|---|
 | P1 orders better than prompt length | +5.9 points [-1.7, 14.1], needed +5 and an interval above 0 | **not shown** |
-| P2 its 80% interval is honest | held for 78%, allowed 70 to 90% | passed |
-| P3 cost of a prediction | 99 of 100 within 0.05 ms, allowed 2 ms | passed |
+| P2 its 80% interval holds | for 78% [68.5, 86.0], allowed 70 to 90% | passed, with a weakness: see below |
+| P3 cost of a prediction | 99 of 100 within 0.05 ms in a test loop, allowed 2 ms | passed |
 | S1 sooner than the same rule without it | -4.9% [-12.6, 2.7], needed -5% and an interval below 0 | **not shown** |
 | S2 sooner than arrival order | -15.7% [-27.7, -3.7] | passed |
 | H1 long prompts | +6.7% [-9.7, 23.1], allowed +10% and up to +25% at the upper end | passed, and up to 23% is not excluded |
 | H2 longest wait | +3.5% [-16.4, 23.3], same limits | passed, and up to 23% is not excluded |
-| C1 everything finished | 192 of 192, total time +3%, allowed +5% | passed |
+| C1 everything finished | 192 of 192, total time +3.0% [-1.5, 7.5], allowed +5% | passed, and up to 7.5% is not excluded |
 
 `node mlops/length.mjs promote prompt-ridge-v1` refuses.
+
+What the gates do not show:
+
+- **P2 flatters the model.** For 101 of 200 prompts the upper end of the interval was the limit of 1,024 tokens, which no answer can pass. Those held 90%. The other 99 held only 66%.
+- **The gateway's own watch points the same way.** During the trials it found between 59 and 78% inside the interval, 61% at the end, and it reported the prompts as different from the training prompts in 63 of 64 runs. That is expected with new kinds of request. It pauses the model below 50%, so it never did.
+- **In the running gateway** the slowest 1 of 100 predictions took 0.08 to 2.0 ms, the slowest of all 2.4 ms.
+- 8 of 200 test prompts were unusual enough to get the fixed length instead. Without the 5 prompts that share phrases with the training set, the order is 68.6% against 62.5%.
+- With an uncertain reference, the intervals are H1 [-9.1, 22.5] and H2 [-16.5, 23.4]. No verdict changes.
 
 ## 4. Where a good guess comes from
 
@@ -71,7 +79,7 @@ Pairs of requests in the right order, 200 new prompts of 40 kinds:
 
 The middle column is the trap. If the limit already says how long the answer should be, almost any model looks good: even a constant guess, cut at the limit, reaches 81.1%. The earlier "85% against 77%" of this project had that fault. With equal limits the effect shrinks, and with a limit drawn by lot the limit alone is not shown to help (+2.8 points [-0.5, 6.2]).
 
-It is also an idea: an app that states a fitting limit gives the scheduler better information than the words do, at no cost. Ordering by that limit was only **simulated** here (9.3% sooner than without a guess [-1.7, 20.2]).
+It is also an idea: an app that states a fitting limit gives the scheduler better information than the words do, at no cost. Two warnings: the limits were written by the author of the prompts and not by real developers, and ordering by that limit was only **simulated** here (9.3% sooner than without a guess [-1.7, 20.2]).
 
 Trees were 1.1 points above the candidate on the test prompts. They were not chosen beforehand, and choosing them now would be choosing by the test. A neural network was not justified by 200 training answers.
 
@@ -103,12 +111,24 @@ What the two reviews and the pilot found was repaired before any trial counted. 
 ## 7. Limits
 
 - One laptop, one small model, temperature 0. Prompts written for this study by language models, 40 kinds in the test.
-- 8 trials can show an effect of about 8% and not less. "Not shown" is not "no effect".
+- 8 trials find a true effect of 8% only about half of the time. To find it in four of five studies it would have to be 10 to 11%. "Not shown" is not "no effect".
 - 38 of 200 test answers were cut at 1,024 tokens. Their full length is unknown.
-- The simulator, given the true lengths, came within 6% of all eight measured means. In Session 1 it missed its own 15% criterion in four cells, so this is encouraging and not a validation.
+- The simulator came within 6% of all eight measured means when it was calculated after the trials. The forecast stored before them was off by up to 9.6%. In Session 1 it missed its own 15% criterion in four cells, so this is encouraging and not a validation.
 - The tests without a process list pass in an environment that hides processes. On GitHub they have not run, because nothing was pushed. The run there is still red from the earlier push.
 
-## 8. Repeat it
+## 8. Verified, pending, next
+
+**Verified:** the numbers above, calculated twice from the raw file by separate code and once more by an independent reviewer. `node ops/verify.mjs`: 6 of 6 steps, all tests. Interruption, resume and clean exit with the real model. Pages in the browser at normal width and 375 px.
+
+**Pending:** the repaired tests have not run on GitHub, because nothing was pushed.
+
+**Session 4, most valuable first:**
+
+1. Measure ordering by the answer limit that an app states. It needs no model, orders better than one here, and the simulator expects a gain it cannot prove. The limits must come from somebody else than the author of the prompts.
+2. Look at the limit on overtaking again. With a limit of 3, long prompts waited 22.4% longer. The side result of this study suggests that the expected work protects them better, and it needs a study planned for exactly that question, with about 16 trials.
+3. More kinds of request, before anybody tries a larger model. 40 kinds leave an interval of 16 points.
+
+## 9. Repeat it
 
 ```bash
 node real/length-value.mjs --plan real/plans/length-value.json

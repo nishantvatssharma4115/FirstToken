@@ -121,9 +121,10 @@ All differences in first text and total time are below 1% and count as practical
 | What | Result |
 |---|---|
 | Pairs of requests in the right order, same answer limit for everybody | predictor 68.9%, prompt length 63.1%. Difference 5.9 points [-1.7, 14.1], so **not shown** |
-| The same, with a limit set by the app for each kind of answer | predictor 76.1%, the limit alone **87.7%** |
-| 80% interval of the predictor | held for 78% of the answers [68.5, 86.0] |
+| The same, with a limit set by the app for each kind of answer | predictor 76.1%, the limit alone **87.7%**. The limits were written by the author of the prompts |
+| 80% interval of the predictor | held for 78% of the answers [68.5, 86.0]. Where its upper end was below the limit of 1,024 tokens, only for 66% |
 | Cost of one prediction | 0.02 ms in the median, 99 of 100 below 0.05 ms |
-| First text in the scheduler, against the same rule without a guess | -4.9% [-12.6, 2.7] in 8 trials, 1,536 requests in all, none failed. **Not shown** |
+| First text in the scheduler, against the same rule without a guess | -4.9% [-12.6, 2.7], 8 pairs of runs with 384 requests. **Not shown**. The whole study had 1,536 requests, none failed |
 | First text against arrival order | -15.7% [-27.7, -3.7], long prompts +6.7% [-9.7, 23.1] |
+| The same rule without a guess, against arrival order | -11.3% [-19.2, -3.5], long prompts **+22.4%** [3.9, 40.9] |
 | Decision | rejected. `node mlops/length.mjs promote prompt-ridge-v1` refuses |

@@ -43,7 +43,7 @@ One burst of the kind "Mixed sizes" holds ten requests. One of 4,000 tokens star
 Everything on the page is stored, so this demo needs no model, looks the same every time and works without a network. Before you start, open **Experiments** once so that the page is loaded.
 
 **0:00. Experiments page. Click "Go to the measured study: does predicting the work help?".**
-"My scheduler serves short prompts first. But a short prompt can ask for a long answer. So I asked: can a small model read the prompt, guess the work, and get people their first text sooner? I wrote down what would count as success before I had a single answer."
+"My scheduler serves short prompts first. But a short prompt can ask for a long answer. So I asked: can a small model read the prompt, guess the work, and get people their first text sooner? I wrote down what would count as success before I had an answer to any of these prompts."
 
 **0:15. Point at the figure "Guessed and written".**
 "Each dot is one of 200 prompts that the model had never seen. On the line the guess is exact. About a third are within a factor of two. It orders 69% of the pairs right, prompt length 63%. The difference could still be chance."
@@ -52,13 +52,13 @@ Everything on the page is stored, so this demo needs no model, looks the same ev
 "Here is the trap I nearly fell into. If the app already sets a fitting answer limit, that limit alone is 28 points better than prompt length, and my model only 16. A model that is tested with such limits looks clever because the answer was given away. So the deciding test uses the same limit for everybody."
 
 **0:45. Scroll to "Do people get their first text sooner?".**
-"Then the real test: 1,536 requests to a real model on this laptop, four rules, the same prompts at the same moments. With the prediction the first text came 4.9% sooner. But the interval goes from 12.6% sooner to 2.7% later, so I cannot claim a gain."
+"Then the real test: 1,536 requests to a real model on this laptop, four rules, the same prompts at the same moments. I compare the prediction with the same rule without it, in eight pairs of runs. With it the first text came 4.9% sooner. But the interval goes from 12.6% sooner to 2.7% later, so I cannot claim a gain."
 
 **1:05. Scroll to "Who gained, who paid".**
 "Every bar is one person. 61 got their text sooner, 54 later. An average hides that."
 
 **1:15. Click Models, scroll to "A model that reads the prompt".**
-"So the system refuses the model. Two of eight gates are not passed, and the command to promote it fails. The best part may be the next question: use the limit that the app already states, and no model at all."
+"So the system refuses the model. Two of eight gates are not passed, and the command to promote it fails. The next question may be the better one: use the limit that the app already states, and no model at all. I have only simulated that, with limits I wrote myself."
 
 If somebody asks for proof: `node mlops/length.mjs promote prompt-ridge-v1` in a terminal prints the refusal.
 

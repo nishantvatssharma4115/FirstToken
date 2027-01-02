@@ -29,6 +29,14 @@ The main study of Session 1 (88 runs) and both side studies (8 runs each) were c
 | | Evaluated, still rejected, promotion refused. Main numbers calculated a second time from the raw file with separate code: identical | `mlops/length/evaluations/` |
 | | Interrupted a small run on purpose: it finished the running request set, exited with 0 and left no process. Started again, it repeated the trial from the beginning and kept the interrupted one apart | `real/data/length-resume-check*.jsonl` |
 | 20:16 | Full verification: 6 of 6 steps, 597 of 597 tests, none skipped | `node ops/verify.mjs` |
+| 20:18 | Independent review of the report against the raw data: no wrong number, 11 corrections of wording and missing caveats, all made. The most important: the 80% interval held for only 66% where the answer limit did not help it, and the simple rule with a limit of 3 would not pass the limits on harm either | report, sections 1, 3, 4 and 7 |
+
+## Next steps
+
+Nothing of this session is left open, except what needs a decision or a new study:
+
+1. The repaired tests (`275d438`) have not run on GitHub. Pushing needs the user's yes.
+2. Session 4, most valuable first: measure ordering by the answer limit that an app states, with limits that were not written by the author of the prompts. Then the limit on overtaking, which made long prompts wait 22.4% longer here. Then more kinds of request for the predictor.
 
 ## How to continue after an interruption
 

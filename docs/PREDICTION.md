@@ -17,7 +17,7 @@ the queue, the rules and the stored results are the same as before. To switch it
 1. The gateway gets a prompt and an answer limit. It counts signs in the prompt, for example "one sentence", "write", a number of words. The features are in `ml/prompt-features.mjs`.
 2. A registered model turns them into a low, a middle and a high guess in tokens, never more than the limit.
 3. The queue keeps the number. The prompt is not kept by the estimator, and no text reaches metrics, logs or the database.
-4. When the answer is finished, its true length is compared with the guess. That is only for watching. A true length never reaches a later decision.
+4. When the answer is finished, its true length is compared with the guess. That is only for watching. A true length never changes a later guess. It can only switch the model off, through the watch on drift.
 
 ## When it does not trust itself
 

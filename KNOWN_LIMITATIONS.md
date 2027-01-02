@@ -28,7 +28,8 @@ What this project does not do, has not checked, or cannot claim.
 - **The true length of long answers is unknown.** 38 of 200 test answers were cut at 1,024 tokens. Only what was served up to the limit is compared.
 - **The same author chose the "limit set by the app".** How well a limit alone works depends on how well real developers choose theirs.
 - **One language model at temperature 0.** The predictor learned how this model answers. It says so and refuses others, but other temperatures are not checked.
-- **8 trials do not show effects below about 8%.** "Not shown" is not "no effect". Harm to long prompts of up to 23% against arrival order is not excluded.
+- **8 trials find a true effect of 8% only about half of the time.** "Not shown" is not "no effect". Harm to long prompts of up to 23% against arrival order is not excluded.
+- **The predictor's 80% interval is too narrow** where the answer limit does not help it: it held for 66% of those answers.
 - **The forecast of the trials comes from the simulator**, which missed its own accuracy criterion in Session 1.
 
 ## Limits of the design

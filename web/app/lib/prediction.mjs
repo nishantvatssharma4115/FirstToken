@@ -2,7 +2,7 @@
 import {dec, int, signed} from './format.mjs';
 
 export const RULE = {fifo: 'Arrival order', short: 'Shortest prompt first', capped: 'Shortest prompt, limit 3', predicted: 'Predicted work, limit 3'};
-export const GATE = {P1: 'Orders the work better', P2: 'Knows how sure it is', P3: 'Costs almost nothing', S1: 'Sooner than the same rule without it', S2: 'Sooner than arrival order', H1: 'Long prompts stay within the limit', H2: 'The longest wait stays within the limit', C1: 'Everything is finished', evidence: 'Evidence', complete: 'Complete measurement'};
+export const GATE = {P1: 'Orders the work better', P2: 'Its 80% range holds', P3: 'Costs almost nothing', S1: 'Sooner than the same rule without it', S2: 'Sooner than arrival order', H1: 'Long prompts stay within the limit', H2: 'The longest wait stays within the limit', C1: 'Everything is finished', evidence: 'Evidence', complete: 'Complete measurement'};
 export const RESULT = {pass: 'Passed', fail: 'Failed', 'not shown': 'Not shown', missing: 'Missing'};
 export const percent = share => `${signed(100 * share, v => dec(v, 1))}%`;
 
