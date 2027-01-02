@@ -2,7 +2,7 @@
 
 This guide follows [LEARN.md](../LEARN.md) and [LEARN_REAL_MODEL.md](LEARN_REAL_MODEL.md). Those explain queues, scheduling rules and a real language model. This one explains what changes when the work is done by other processes, and any of them can die, freeze or go silent.
 
-**Read this first: what has been shown.** The fleet code runs. The complete test suite passes, 565 tests on 2 January 2027, and some of them kill and freeze real processes. The three demonstrations (`node fleet/launcher.mjs --demo all`) ended as they had announced. All of this happened on one laptop with synthetic workers, which wait instead of computing. Tests show that the named cases work. They do not show that no other case fails.
+**Read this first: what has been shown.** The fleet code runs. The complete test suite passes, 565 tests on 2 January 2027, and some of them kill and freeze real processes. The three demonstrations (`node fleet/launcher.mjs --demo all`) ended as they had announced. All of this happened on one laptop mostly with synthetic workers, which wait instead of computing. One check uses the real model. Tests show that the named cases work. They do not show that no other case fails.
 
 The contract between the parts is [FLEET.md](FLEET.md). The reasons for the choices are in [SESSION_02_DECISIONS.md](../SESSION_02_DECISIONS.md).
 
@@ -820,6 +820,6 @@ I would replicate the decisions with a consensus protocol such as Raft on at lea
 | [test/fleet-processes.test.mjs](../test/fleet-processes.test.mjs) | tests with real processes that are killed and frozen |
 
 **Measured cost.** A worker process of its own adds 5.0 ms [4.9, 5.1] until the first text. All measurements: [research/FLEET.md](../research/FLEET.md).
-**Not measured.** One or two worker processes in front of a real model server. Nobody knows that result yet.
+**Checked, not measured.** Two worker processes in front of one real model server finish real prompts, and when one is killed the other takes over (`node fleet/real-check.mjs`). How fast that is compared with one process was not measured. Do not expect more speed: there is still one model on one chip.
 
 **One last exercise.** For each arrow in the diagram of section 32, ask: what if the sender dies just before it, and just after it? If you can answer all of them from the code, you can defend the project.

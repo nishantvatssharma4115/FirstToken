@@ -1,0 +1,65 @@
+{
+ "kind": "real model, real worker processes, one laptop",
+ "what": "A check that it works, not a measurement of speed",
+ "at": "2027-01-02T07:38:58.446Z",
+ "model": "qwen2.5-1.5b-instruct-q4_k_m.gguf",
+ "slots": 4,
+ "ok": true,
+ "results": [
+  {
+   "what": "all finished on the first attempt",
+   "ok": true,
+   "seen": "12 of 12"
+  },
+  {
+   "what": "the answers are complete and nothing came twice",
+   "ok": true,
+   "seen": "12 of 12"
+  },
+  {
+   "what": "both processes worked",
+   "ok": true,
+   "seen": "{\"m1\":8,\"m2\":4}"
+  },
+  {
+   "what": "at most 4 at once in the model server, nobody waited inside it",
+   "ok": true,
+   "seen": "most 4, waiting 0"
+  },
+  {
+   "what": "no text had been shown when it was killed",
+   "ok": true,
+   "seen": "running"
+  },
+  {
+   "what": "another process finished it",
+   "ok": true,
+   "seen": "done, 2 attempts, m1 then m2, 9.0 s after the kill"
+  },
+  {
+   "what": "its answer is complete and nothing came twice",
+   "ok": true,
+   "seen": "32 pieces"
+  },
+  {
+   "what": "failed, one attempt",
+   "ok": true,
+   "seen": "failed, interrupted_after_output, 1 attempt"
+  },
+  {
+   "what": "the next request is served by who is left",
+   "ok": true,
+   "seen": "done by m2"
+  },
+  {
+   "what": "no prompt is in the store",
+   "ok": true,
+   "seen": "searched for two of them"
+  },
+  {
+   "what": "no process is left",
+   "ok": true,
+   "seen": "0"
+  }
+ ]
+}

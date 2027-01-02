@@ -12,7 +12,6 @@ Open work, most valuable first. Finished work is in [DEVELOPMENT_LOG.md](DEVELOP
 | 6 | Use predicted answer lengths on the real model | The words of a request order the work right in 85% of pairs, prompt length in 77%. In the simulator this brings little |
 | 7 | Start the compose file with Prometheus and Grafana | Alerts and dashboard have never been seen working |
 | 8 | `edf` estimates first tokens about 23 ms too early under batching | Small, and only in the simulator |
-| 9 | Run one and two worker processes with the real model, and kill one | The fleet has met only a synthetic model server |
+| 9 | Measure one and two worker processes with the real model | It works (`node fleet/real-check.mjs`), but cost and rules are not measured there |
 | 10 | Two computers: encryption, a secret per worker, backend names with the computer, lost and late messages | Everything so far is one laptop |
-| 11 | Keyboard alone on the fleet pages | Not checked |
-| 12 | A test for "acknowledge only after storing", and attempt numbers that cannot repeat when the database is deleted | The two known gaps of the fleet |
+| 11 | A test for "acknowledge only after storing", and attempt numbers that cannot repeat when the database is deleted | The two known gaps of the fleet |

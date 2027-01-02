@@ -44,7 +44,7 @@ Four things that are easy to mix up, and are kept apart everywhere:
 | Five ways to choose a worker | `fleet/router.js` | tested, reviewed twice, measured |
 | Durable queue | `fleet/store.js`, journal and restore in `queue.js` | tested, reviewed twice |
 | Coordinator side of the protocol | `fleet/fleet.js`, `fleet/coordinator.js` | tested, reviewed twice, measured |
-| Worker process, synthetic or for llama.cpp | `fleet/agent.js`, `fleet/worker.mjs` | tested, reviewed twice. With a real model: never run with a real model, only against a synthetic model server |
+| Worker process, synthetic or for llama.cpp | `fleet/agent.js`, `fleet/worker.mjs` | tested, reviewed twice. With a real model: checked, see section 12 |
 | Launcher and three demonstrations | `fleet/launcher.mjs`, `fleet/demos.mjs` | tested, run by hand |
 | Worker fleet page, failure lab for processes | `web/app/views/fleet.mjs`, `web/app/components/fleet-lab.mjs` | tested, seen in a browser |
 | Metrics and the event log | `runtime/metrics.js`, `/v1/fleet/history` | tested. Prometheus itself was never connected |
@@ -149,6 +149,15 @@ Middle, lowest and highest of 10 trials. All 30 requests finished on the second 
 In the overload study, 5 workers were killed under load. 3 had shown text, and those requests failed with `interrupted_after_output`. 2 had not, and another worker finished them. No other request was lost in any study.
 
 
+**With the real model**, two worker processes in front of one `llama-server` with four places (`node fleet/real-check.mjs`, run twice on 2 January, 11 of 11 points as expected both times):
+
+- 12 prompts at once: all finished, split 8 and 4, never more than 4 at once in the model server, and nobody waited inside it.
+- One process killed while the model read a long prompt: the other one answered, about 9 s after the kill, nothing missing or double. That is the lease plus 2 s, in which the model server may still be busy, plus the answer.
+- One process killed while it wrote: `interrupted_after_output`, one attempt, and the next request was served.
+- Two of the prompts were searched for in the store, and neither was there.
+
+This shows that it works. It is not a measurement of speed.
+
 - Ten faults were planted in a copy of the code, one at a time. The tests noticed eight. One of the other two now has a test. The last one, "acknowledge before storing", is still not noticed by any test.
 - Every new repair was checked the same way: its test fails when the repair is taken out.
 - No process was left behind after any test, demonstration, measurement, or after the measuring program itself had crashed.
@@ -163,7 +172,7 @@ Memory: one look while the measurements ran: about 63 MB for the coordinator and
 
 **Worker fleet** (`#/fleet`): every process with its state, its places, its running request and its last sign of life, the log of events, and why a request waits or why it got its worker. **Failure lab, worker processes** (`#/failures/fleet`): three guided experiments that state what should happen, then act, then compare, and nine controls. Everything shown comes from real events.
 
-Seen in a browser with real processes, light and dark, at six widths from 375 to 1280 pixels. All three experiments ended as expected. That found four faults which the tests had not: a table that showed one row three times, an experiment whose request was too short, a menu that overlapped, and workers in changing order. Using the pages with the keyboard alone was not checked.
+Seen in a browser with real processes, light and dark, at six widths from 375 to 1280 pixels. All three experiments ended as expected. That found four faults which the tests had not: a table that showed one row three times, an experiment whose request was too short, a menu that overlapped, and workers in changing order. On 2 January both pages were used with the keyboard alone: every control is reachable, the focus is always visible, and a whole experiment ran with Tab and Return. A screen reader was not tried.
 
 ## 15. Limits
 
@@ -230,7 +239,7 @@ Answers to the first five are in [docs/INTERVIEW.md](docs/INTERVIEW.md), 26 to 3
 
 ## 19. Priorities for Session 3
 
-1. **A real model in the fleet, measured**: two worker processes sharing one model server, and one of them killed.
+1. **Measure the fleet with the real model.** It works, but what the processes cost there, and how the rules behave, is not measured.
 2. **More trials in one power state** for busy load and for everybody at once.
 3. **Repeat "one place against four"** with both alternating. It was measured on 2 January and decided for a burst of 24 requests: the number of places matters more than the rule.
 4. **Two computers.** Encrypted connections, one secret per worker, backend names that include the computer, and a test with lost and delayed messages.
@@ -242,7 +251,7 @@ Answers to the first five are in [docs/INTERVIEW.md](docs/INTERVIEW.md), 26 to 3
 
 | Level | State | Evidence |
 |---|---|---|
-| 1. Separate processes | Reached with synthetic workers | Tests start, kill and freeze real processes. One worker process with a real model: never run with a real model, only against a synthetic model server |
+| 1. Separate processes | Reached, with synthetic workers and with the real model | Tests start, kill and freeze real processes. The same with the real model, two worker processes on one model server (`node fleet/real-check.mjs`) |
 | 2. Intelligent routing | Reached: five strategies, visible reasons, measured | 7,200 requests. The benefit shown is small, and only with unequal workers |
 | 3. Fault tolerance | Reached for the 25 named cases on one computer | Tests and three demonstrations |
 | 4. Observability and demonstration | Reached in the application. Prometheus and Grafana never connected | Pages seen in a browser, launcher, `/metrics`, event log |

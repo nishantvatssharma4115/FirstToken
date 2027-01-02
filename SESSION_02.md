@@ -9,10 +9,7 @@ Local work only. No push without the user's permission. Nothing here is merged i
 
 Done on one computer with synthetic workers, and measured. In `main`, local only, nothing pushed. Results: [SESSION_02_FINAL_REPORT.md](SESSION_02_FINAL_REPORT.md). The tables and the order of work further down are history.
 
-Open:
-
-1. A real model in a worker process.
-2. The fleet pages with the keyboard alone.
+Also checked on 2 January: two worker processes with the real model (`node fleet/real-check.mjs`), and both pages with the keyboard alone. Nothing of this session is left open. What comes next is in [ACTIVE_BACKLOG.md](ACTIVE_BACKLOG.md).
 
 ## State
 

@@ -66,7 +66,9 @@ node fleet/launcher.mjs --demo all    three demonstrations that kill real proces
 
 One process, the coordinator, keeps the queue and decides. Separate worker processes do the work. Each one can be killed, frozen or cut off, on the page or in the demonstrations, and you can watch what happens to its request: it goes to another worker if no text was shown yet, and it fails with a clear reason if the person had already read a part. The waiting requests are stored, so they survive a crash of the coordinator.
 
-These workers are **synthetic**. They wait instead of computing, and everything runs on one computer. It shows how coordination and recovery work, not how fast more hardware would be. Contract: [docs/FLEET.md](docs/FLEET.md). Explained from the beginning: [docs/LEARN_DISTRIBUTED_SYSTEMS.md](docs/LEARN_DISTRIBUTED_SYSTEMS.md). Results: [SESSION_02_FINAL_REPORT.md](SESSION_02_FINAL_REPORT.md).
+With the real model: `node fleet/real-check.mjs` starts two worker processes in front of one model server, kills them one by one, and checks what happens.
+
+The workers of the launcher are **synthetic**. They wait instead of computing, and everything runs on one computer. It shows how coordination and recovery work, not how fast more hardware would be. Contract: [docs/FLEET.md](docs/FLEET.md). Explained from the beginning: [docs/LEARN_DISTRIBUTED_SYSTEMS.md](docs/LEARN_DISTRIBUTED_SYSTEMS.md). Results: [SESSION_02_FINAL_REPORT.md](SESSION_02_FINAL_REPORT.md).
 
 ## Main findings
 

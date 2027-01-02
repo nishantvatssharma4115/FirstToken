@@ -102,3 +102,4 @@ What was never verified at all is in [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md
 | One coordinator | about 1,000 very short requests per second |
 | Choice of the worker | no useful difference with equal workers. A hint of 0.09 s for `least_work` with unequal ones at low load |
 | Three demonstrations, `node fleet/launcher.mjs --demo all` | everything as announced, no process left |
+| Two worker processes with the real model, `node fleet/real-check.mjs` | 11 of 11 points as expected, twice. Not a measurement of speed |
