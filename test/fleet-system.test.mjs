@@ -2,7 +2,7 @@
 // Numbers in the names are the scenarios of SESSION_02_DECISIONS.md. Times are short, so a lease ends after 1.5 s instead of 6.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {spawn, execFileSync} from 'node:child_process';
+import {spawn} from 'node:child_process';
 import {mkdtempSync, readdirSync, readFileSync, rmSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import {tmpdir} from 'node:os';
@@ -12,6 +12,7 @@ import {fileURLToPath} from 'node:url';
 import {createLauncher} from '../fleet/launcher.mjs';
 import {DEMOS, runDemo} from '../fleet/demos.mjs';
 import {startFakeLlama} from '../testing/fake-llama.mjs';
+import {alive, notedProcesses} from '../testing/processes.mjs';
 const require = createRequire(import.meta.url);
 const {createGateway} = require('../gateway.js'), {createCoordinator} = require('../fleet/coordinator.js'), {createAgent} = require('../fleet/agent.js');
 
@@ -175,17 +176,22 @@ test('the API of the fleet: lab, routing, metrics without names, comparisons ref
   }));
 
 test('the launcher is killed without warning: no process stays behind', {timeout: 40000}, async () => {
-  const own = temp(); // a killed launcher cannot clean up, and only its own folder may be removed here: other tests and demonstrations run at the same time
-  const p = spawn(process.execPath, ['fleet/launcher.mjs', '--workers', '2', '--port', '0', '--fleet-port', '0'], {cwd: root, env: {...process.env, FIRSTTOKEN_DB: 'off', TMPDIR: own}}); let said = ''; p.stdout.on('data', d => { said += d; });
-  const ended = new Promise(r => p.on('exit', r));
+  const own = temp(), noted = notedProcesses(); // a killed launcher cannot clean up, and only its own folder may be removed here: other tests and demonstrations run at the same time
+  const p = spawn(process.execPath, ['fleet/launcher.mjs', '--workers', '2', '--port', '0', '--fleet-port', '0'], {cwd: root, env: {...process.env, ...noted.env, FIRSTTOKEN_DB: 'off', TMPDIR: own}}); let said = ''; p.stdout.on('data', d => { said += d; }); p.stderr.resume();
+  const ended = new Promise(r => p.on('exit', r)); let quiet = false; p.on('close', () => { quiet = true; });
   let children = [];
   try {
     const base = await until('the address', () => /(http:\/\/127\.0\.0\.1:\d+)\/app\/#\/fleet/.exec(said)?.[1]); await client({url: base}).ready(2);
-    children = execFileSync('pgrep', ['-P', String(p.pid)], {encoding: 'utf8'}).trim().split('\n').map(Number); assert.equal(children.length, 3);
+    children = noted.list().filter(x => x.ppid === p.pid);
+    assert.deepEqual(children.map(c => c.script).sort(), ['serve.js', 'worker.mjs', 'worker.mjs'], 'the launcher itself started these three');
+    assert.ok(children.every(c => alive(c.pid)) && !quiet, 'and they are running');
   } finally { p.kill('SIGKILL'); await ended; }
-  await until('the children to end', () => children.every(pid => { try { process.kill(pid, 0); return false; } catch { return true; } }));
+  // Two kinds of evidence. The children write into the same pipe as the launcher, and the system closes it only when the last of them is gone.
+  try { await until('the children to end', () => quiet && children.every(c => !alive(c.pid))); }
+  finally { for (const c of children) if (alive(c.pid)) process.kill(c.pid, 'SIGKILL'); } // proven to be ours. Otherwise a failure would also hang on their pipe
+  assert.equal(noted.list().length, 4, 'nobody started another process on the way');
   assert.equal(readdirSync(own).length, 1, 'its folder was made in the place that was given');
-  rmSync(own, {recursive: true, force: true});
+  rmSync(own, {recursive: true, force: true}); noted.remove();
 });
 
 for (const name of Object.keys(DEMOS)) test('demonstration: ' + DEMOS[name].title, {timeout: 60000}, async () => {

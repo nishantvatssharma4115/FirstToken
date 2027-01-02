@@ -79,7 +79,7 @@ async function startLlamaServer({model, parallel = 1, context = 4096, cache = fa
     }
     const r = await requestJson(url, '/health', {timeoutMs: 1000}).catch(() => null);
     if (r?.status === 200) break;
-    if (performance.now() > end) { await stop(); throw fail('load_timeout', `the model did not load within ${readyTimeoutMs / 1000} s`); }
+    if (performance.now() > end) { const ended = await stop(); throw Object.assign(fail('load_timeout', `the model did not load within ${readyTimeoutMs / 1000} s`), {pid: child.pid, ended}); } // which process it was, and how it ended
     await new Promise(r => setTimeout(r, 25));
   }
   return {url, pid: child.pid, loadMs: performance.now() - t0, args, exited, stop};

@@ -9,6 +9,7 @@ import path from 'node:path';
 import {spawn, spawnSync} from 'node:child_process';
 import {createRequire} from 'node:module';
 import {startFakeLlama} from '../testing/fake-llama.mjs';
+import {alive} from '../testing/processes.mjs';
 const require = createRequire(import.meta.url);
 const {createLlamaWorker, refusedAs} = require('../llama-worker.js');
 const {startLlamaServer, findModel} = require('../runtime/llama-server.js');
@@ -185,7 +186,6 @@ function standIn(t, body) {
   t.after(() => { if (pid() && alive(pid())) process.kill(pid(), 'SIGKILL'); fs.rmSync(dir, {recursive: true, force: true}); });
   return {dir, bin, pid};
 }
-const alive = pid => { try { process.kill(pid, 0); return true; } catch { return false; } };
 const options = bin => ({model: '/nowhere/m.gguf', bin, readyTimeoutMs: 5000});
 
 test('a missing program, or one that cannot be run, says so', async t => {
@@ -202,9 +202,12 @@ test('a server that stops while loading reports its last words', async t => {
 
 test('a server that never becomes ready is stopped', async t => {
   const s = standIn(t, 'serve(503);');
-  await assert.rejects(startLlamaServer({...options(s.bin), readyTimeoutMs: 400}), {code: 'load_timeout'});
-  // asked of the system, because on a busy machine the stand-in can be stopped before it has written its process id
-  assert.equal(spawnSync('pgrep', ['-f', s.bin]).status, 1, 'no process is left');
+  const e = await startLlamaServer({...options(s.bin), readyTimeoutMs: 400}).then(() => assert.fail('it must not count as started'), e => e);
+  assert.equal(e.code, 'load_timeout');
+  // The number comes from the one that started it: on a busy machine the stand-in can be stopped before it has written its own.
+  assert.ok(s.pid() === null || s.pid() === e.pid, 'it is the process that was started');
+  assert.ok(e.ended.signal === 'SIGTERM' || e.ended.signal === 'SIGKILL', 'its parent has seen it end'); // the system reports this only after the end
+  assert.equal(alive(e.pid), false, 'no process is left');
 });
 
 test('stop() kills a server that ignores SIGTERM, and leaves no listeners behind', async t => {
