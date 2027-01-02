@@ -87,7 +87,7 @@ export async function runOnce({port, trial, policy, params = {}, workers, dropLa
     if (!out.job) continue;
     const {json: j} = await call(port, 'GET', '/v1/jobs/' + out.job), t = j.timing, e = j.engine ?? {};
     Object.assign(out, {order: j.startOrder, promptTokens: j.inputTokens, readTokens: e.promptTokens, cached: e.cachedTokens, answerTokens: e.outputTokens, finish: e.finishReason, passed: j.bypassed, worker: j.worker,
-      wait: t.dispatched, packet: j.firstPacketMs, reading: t.reading, first: j.firstTextMs, last: t.generated, released: t.released, received: t.received, readMs: e.promptEvalMs, writeMs: e.evalMs});
+      wait: t.dispatched, packet: j.firstPacketMs, reading: t.reading, first: j.firstTextMs, last: t.generated, released: t.released, received: t.received, readMs: e.promptEvalMs, writeMs: e.evalMs, ...(j.predictedBy ? {predicted: j.predictedOutput, low: j.predictedLow, high: j.predictedHigh, predictedBy: j.predictedBy} : {})});
     for (const k of Object.keys(out)) if (typeof out[k] === 'number') out[k] = round(out[k], 2);
     delete out.job;
   }
@@ -98,10 +98,10 @@ const listening = port => new Promise(resolve => { const s = net.connect(port, '
 const freePort = () => new Promise(resolve => { const s = net.createServer().listen(0, '127.0.0.1', () => { const {port} = s.address(); s.close(() => resolve(port)); }); });
 
 // Model server and gateway, each in its own process, as when a person runs `node serve.js --real`.
-export async function startSystem({slots, workers, rates}) {
+export async function startSystem({slots, workers, rates, env = {}}) {
   const model = findModel(here('.firsttoken/models'), process.env.FIRSTTOKEN_LLAMA_MODEL), server = await startLlamaServer({model, parallel: slots, context: 4096});
   const port = await freePort(), gateway = spawn(process.execPath, [here('serve.js'), '--real'], {stdio: ['ignore', 'ignore', 'inherit'], detached: true, // Ctrl-C reaches only this program, which then ends the run in order
-    env: {...process.env, FIRSTTOKEN_LLAMA_URL: server.url, FIRSTTOKEN_PORT: String(port), FIRSTTOKEN_DB: 'off', FIRSTTOKEN_WORKERS: String(workers), FIRSTTOKEN_TIMEOUT_MS: '180000', FIRSTTOKEN_MAX_QUEUE: '500', FIRSTTOKEN_RETRIES: '0', ...(rates ? {FIRSTTOKEN_LLAMA_RATES: `${rates.inputRate},${rates.outputRate}`} : {})}});
+    env: {...process.env, FIRSTTOKEN_LLAMA_URL: server.url, FIRSTTOKEN_PORT: String(port), FIRSTTOKEN_DB: 'off', FIRSTTOKEN_WORKERS: String(workers), FIRSTTOKEN_TIMEOUT_MS: '180000', FIRSTTOKEN_MAX_QUEUE: '500', FIRSTTOKEN_RETRIES: '0', ...(rates ? {FIRSTTOKEN_LLAMA_RATES: `${rates.inputRate},${rates.outputRate}`} : {}), ...env}});
   const awake = spawn('caffeinate', ['-i', '-w', String(process.pid)], {stdio: 'ignore'}); awake.on('error', () => {}); awake.unref(); // only for as long as this runs. Without unref each would wait for the other to end
   const kill = () => gateway.kill('SIGKILL'); process.once('exit', kill);
   for (let n = 0; !await listening(port); n++) { if (n > 200 || gateway.exitCode !== null) { await server.stop(); throw new Error('the gateway did not start'); } await sleep(50); }
@@ -142,7 +142,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const plan = JSON.parse(fs.readFileSync(args.plan, 'utf8')), file = here(`real/data/${plan.name}.jsonl`);
   fs.mkdirSync(here('real/data'), {recursive: true}); const letGo = onlyOne(here('.firsttoken/measuring')), journal = trialJournal(file), lost = journal.setAside();
   if (lost) console.log(`${lost} runs of a trial that was cut off are set aside; that trial starts again`);
-  const planHash = createHash('sha256').update(JSON.stringify(plan)).digest('hex').slice(0, 12), corpus = JSON.parse(fs.readFileSync(here('workloads/manifest.json'), 'utf8'));
+  const planHash = createHash('sha256').update(JSON.stringify(plan)).digest('hex').slice(0, 12), corpus = JSON.parse(fs.readFileSync(here(plan.design === 'length' ? 'workloads/length/manifest.json' : 'workloads/manifest.json'), 'utf8'));
   const old = fs.existsSync(file) ? fs.readFileSync(file, 'utf8').trim().split('\n').filter(Boolean).map(l => JSON.parse(l)) : [];
   if (old.some(o => o.planHash !== planHash)) throw new Error(`${file} was made with a different plan. Give the changed plan a new name.`);
   // A trial is only worth something whole, and in one session. A trial that was interrupted is done again from its beginning.
@@ -151,6 +151,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (broken) { fs.appendFileSync(file.replace('.jsonl', '.set-aside.jsonl'), old.filter(o => !whole(o)).map(o => JSON.stringify(o) + '\n').join('')); fs.writeFileSync(file, keep.map(o => JSON.stringify(o) + '\n').join('')); console.log(`${broken} runs of interrupted trials set aside; those trials start again`); }
   const cal = JSON.parse(fs.readFileSync(here('research/results/real-calibration.json'), 'utf8')), estimate = estimator(cal);
   if (cal.workers !== plan.workers && plan.workers > 1) throw new Error('the calibration was made for another number of workers');
+  // plan.design 'length': the trials of the study of predicted work (length-trials.mjs), with a predictor that is named in the plan.
+  const lengthTrial = plan.design === 'length' ? (await import('./length-trials.mjs')).lengthTrial : null;
   let todo = steps.filter(s => !whole(s));
   if (args.limit) { const last = todo[Number(args.limit) - 1]; if (last) todo = todo.slice(0, todo.findLastIndex(s => s.condition === last.condition && s.trial === last.trial) + 1); } // up to a whole trial
   console.log(`${plan.name}: ${keep.length} of ${steps.length} runs done, ${todo.length} to do now`);
@@ -159,11 +161,12 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     // the analysis names it if it changed.
     const {lowPowerMode} = await powerState();
     if (lowPowerMode !== cal.environment.lowPowerMode) throw new Error('Low Power Mode is not as it was during calibration. Calibrate again.');
-    const sys = await startSystem({slots: plan.slots, workers: plan.workers, rates: cal.rates}), sampler = createSampler({pid: sys.server.pid}).start(), pauses = watchPauses(), env = await environment({server: sys.server, model: sys.model}), session = Date.now().toString(36);
+    const sys = await startSystem({slots: plan.slots, workers: plan.workers, rates: cal.rates, env: plan.lengthModel ? {FIRSTTOKEN_LENGTH_MODEL: plan.lengthModel} : {}}), sampler = createSampler({pid: sys.server.pid}).start(), pauses = watchPauses(), env = await environment({server: sys.server, model: sys.model}), session = Date.now().toString(36);
     let stop = false; process.on('SIGINT', () => { stop = true; console.log('stopping after this run'); }); process.on('SIGTERM', () => { stop = true; });
     try {
       const rates = (await call(sys.port, 'GET', '/v1/models')).json.rates;
       if (rates?.inputRate !== cal.rates.inputRate) throw new Error('the gateway does not use the calibrated speeds, so rules that weigh them would decide wrongly');
+      if (plan.lengthModel) { const p = (await call(sys.port, 'GET', '/v1/prediction')).json; if (p.estimator?.source !== 'registry' || p.estimator.id !== plan.lengthModel) throw new Error('the predictor of the plan is not in use: ' + (p.estimator?.reason ?? 'none')); }
       // Warm-up on development prompts, thrown away: the first requests after loading are not typical.
       await runOnce({port: sys.port, trial: makeTrial({workload: 'smoke', seed: 1, pattern: 'burst'}), policy: 'fifo', workers: plan.workers});
       const warmUp = () => runOnce({port: sys.port, trial: makeTrial({workload: 'smoke', seed: 1, pattern: 'burst'}), policy: 'fifo', workers: plan.workers});
@@ -172,13 +175,14 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
         let finished = 0, slept = 0;
         for (const s of trials[n]) {
           if (stop) break;
-          const c = plan.conditions.find(x => x.id === s.condition), trial = makeTrial({...c, workload: plan.workload, count: c.count ?? plan.count, seed: s.seed, estimate, workers: plan.workers});
+          const c = plan.conditions.find(x => x.id === s.condition), trial = lengthTrial ? lengthTrial({...c, split: plan.split, count: plan.count, seed: plan.seed, trial: s.trial, cal}) : makeTrial({...c, workload: plan.workload, count: c.count ?? plan.count, seed: s.seed, estimate, workers: plan.workers});
           pauses.longest(); const startedAt = new Date().toISOString().slice(0, 19);
           const {begin, end, rows} = await runOnce({port: sys.port, trial, policy: s.policy.policy, params: s.policy.params, dropLate: s.policy.dropLate, deadlineMs: plan.deadlineMs, workers: plan.workers});
           slept = pauses.longest();
+          const prediction = plan.lengthModel ? (await call(sys.port, 'GET', '/v1/prediction')).json.live : null;
           const after = await powerState(); if (after.lowPowerMode !== lowPowerMode) { console.log('Low Power Mode was switched. This trial is set aside and the experiment stops here.'); stop = true; break; }
           const machine = Object.fromEntries(Object.entries(sampler.between(begin, end)).map(([k, v]) => [k, Array.isArray(v) ? v : round(v, 2)]));
-          finished++; journal.add({key: s.key, planHash, condition: s.condition, trial: s.trial, seed: s.seed, policy: s.policy.name, position: s.position, session, ...after, ...(slept ? {sleptMs: slept} : {}), startedAt, tookMs: round(end - begin, 0), corpus: corpus.version, rates, environment: env, machine, requests: rows});
+          finished++; journal.add({key: s.key, planHash, condition: s.condition, trial: s.trial, seed: s.seed, policy: s.policy.name, position: s.position, session, ...after, ...(slept ? {sleptMs: slept} : {}), startedAt, tookMs: round(end - begin, 0), corpus: corpus.version, rates, environment: env, machine, ...(prediction ? {prediction} : {}), requests: rows});
           if (slept) break;
           if (await batteryLow()) { console.log('The battery is below 20% and the charger is not connected. Stopping here; run the same command to continue.'); stop = true; }
           const bad = rows.filter(x => x.state !== 'done').length; // no result of a rule is shown while the experiment runs

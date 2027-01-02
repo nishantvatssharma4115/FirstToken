@@ -135,6 +135,7 @@ def select():
     if justified: equal |= run(['words and length, neural network'], 'equal'); t = table(d, 'equal', equal, w)
     order = ['constant', 'prompt length', 'words and length, ridge', 'hashed words and length, ridge', 'words and length, trees', 'words and length, neural network']
     best = max(t[n]['pairOrder'] for n in order if n in t); chosen = next(n for n in order if n in t and t[n]['pairOrder'] >= best - .01)
+    save(OUT / 'cv-train.json', {'what': 'Full length of each training prompt, predicted by models that never saw its family. For the design of the trials', 'model': chosen, 'predicted': {x['id']: round(float(v), 1) for x, v in zip(d.rows, np.exp(np.mean([np.log(p) for p in equal[chosen]], axis=0)))}})
     limits = {'equal': strip(t)}
     for kind in ('app', 'lot'): limits[kind] = strip(table(d, kind, run([m for m in use if 'hashed' not in m], kind), w))
     moved = {f'learned with app limits, used with {k} limits': strip(table(d, k, {n: [cross(d, n, 'app', s, other=k)[0] for s in seeds] for n in ('answer limit only', 'words, length and limit, ridge')}, w)) for k in ('equal', 'lot')}
@@ -174,7 +175,7 @@ def write(d, id_, kind, version, space, params, interval, training, cv, residual
     counts = [np.bincount(np.searchsorted(e, X[:, i].round(6), side='left'), minlength=len(e) + 1).tolist() for i, e in enumerate(edges)]
     files = {f: sha((ROOT / f).read_bytes()) for f in ('workloads/length/train.jsonl', 'real/data/length-train.jsonl', 'ml/prompt-features.mjs')}
     save(folder / 'manifest.json', {'id': id_, 'kind': kind, 'task': 'answer_tokens', 'featureVersion': version, 'target': 'log1p of the full answer length in tokens, cut at 1024', 'unit': 'tokens',
-        'dataset': {'name': 'length-train', 'prompts': len(d.full), 'families': len(d.names), 'sha256': files}, 'madeFor': {'model': 'Qwen2.5-1.5B-Instruct-Q4_K_M', 'temperature': 0}, 'training': training,
+        'dataset': {'name': 'length-train', 'prompts': len(d.full), 'families': len(d.names), 'sha256': files}, 'madeFor': {'model': 'qwen2.5-1.5b-instruct-q4_k_m', 'temperature': 0}, 'training': training,
         'metrics': {'crossValidation': cv, 'residualLog': residual}, 'serving': {'fallbackTokens': float(np.median(d.full)), 'inputTokens': [int(d.input.min()), int(d.input.max())], 'maxDistance': round(float(distance(d, version, X)), 3)},
         'reference': {'rows': len(X), 'bins': [{'edges': e, 'counts': c} for e, c in zip(edges, counts)]}, 'sha256': {'model.json': sha(model.encode())}})
 
