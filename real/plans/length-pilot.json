@@ -8,7 +8,7 @@
  "lengthModel": "prompt-ridge-v1",
  "workers": 4,
  "slots": 4,
- "count": 24,
+ "count": 8,
  "policies": [
   {"name": "fifo", "label": "Arrival order", "policy": "fifo", "params": {}},
   {"name": "short", "label": "Shortest prompt first", "policy": "short", "params": {}},

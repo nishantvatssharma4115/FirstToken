@@ -19,6 +19,8 @@ The main study of Session 1 (88 runs) and both side studies (8 runs each) were c
 | 18:16 | Design of the trials chosen by simulation, with the expected result written down: about 2% gain, main gate almost never passed | `ml/length/results/design.json`, protocol |
 | 18:18 | Selection: ridge on signs in the prompt. Equal limits: pair order 0.673, prompt length 0.647 (+0.026, interval -0.055 to +0.110). With limits set by a developer the limit alone reaches 0.838. Neural network not justified | `ml/length/results/selection.json` |
 | 18:18 | Model frozen and registered as a candidate, before any test answer | `ml/length/frozen.json` |
+| 18:24 | Two independent reviews, 15 findings, all repaired with tests before any trial. The worst: a request without visible text could turn a loss into a pass | protocol, last section; `test/prompt-study.test.mjs` |
+| | The reviews also showed that the cross-validated comparison was unfair to every fitted model. Inside folds: +0.052 (-0.039 to +0.156) instead of +0.026 | `ml/length/results/selection-within-folds.json` |
 
 ## How to continue after an interruption
 
