@@ -49,7 +49,7 @@ Everything on the page is stored, so this demo needs no model, looks the same ev
 "Each dot is one of 200 prompts that the model had never seen. On the line the guess is exact. About a third are within a factor of two. It orders 69% of the pairs right, prompt length 63%. The difference could still be chance."
 
 **0:30. Under "Where does a good guess come from?" click "A limit set by the app".**
-"Here is the trap I nearly fell into. If the app already sets a fitting answer limit, that limit alone gets 88% right. A model that is tested with such limits looks clever because the answer was given away. So the deciding test uses the same limit for everybody."
+"Here is the trap I nearly fell into. If the app already sets a fitting answer limit, that limit alone is 28 points better than prompt length, and my model only 16. A model that is tested with such limits looks clever because the answer was given away. So the deciding test uses the same limit for everybody."
 
 **0:45. Scroll to "Do people get their first text sooner?".**
 "Then the real test: 1,536 requests to a real model on this laptop, four rules, the same prompts at the same moments. With the prediction the first text came 4.9% sooner. But the interval goes from 12.6% sooner to 2.7% later, so I cannot claim a gain."

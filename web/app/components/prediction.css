@@ -3,6 +3,7 @@
 .pre-res { font-weight: 700; } .pre-res::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 7px; border: 2px solid var(--ink-3); } .pre-gates [data-r="pass"] .pre-res::before { background: var(--good); border-color: var(--good); } .pre-gates [data-r="fail"] .pre-res::before { background: var(--now); border-color: var(--now); }
 .pre-tools { margin: var(--s4) 0; } .pre-limits { padding-left: 1.1em; display: grid; gap: 6px; max-width: 70ch; } .pre-why { max-width: 60ch; } .pre .lab-block { margin-top: var(--s6); }
 /* questions of the study */
+.pre { scroll-margin-top: 80px; } /* the header stays on top of the page */
 .pre .lab-block > *, .pre .lab-block > div > * { min-width: 0; } .pre .lab-block { grid-template-columns: minmax(0, 1fr); } /* wide tables scroll inside, the page does not */
 .pre .pre-big { font-size: var(--t-xl); margin-top: var(--s4); } .pre .verdict { margin-bottom: var(--s2); }
 @media (max-width: 900px) { .pre-gates li { grid-template-columns: 1fr auto; } .pre-gates li > :nth-child(n+3) { grid-column: 1 / -1; } }
