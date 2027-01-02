@@ -1,6 +1,6 @@
 # Session 2, final report: independent worker processes
 
-2 January 2027. Everything is local, nothing was pushed. Code: `fleet/`, contract: [docs/FLEET.md](docs/FLEET.md), measurements: [research/FLEET.md](research/FLEET.md).
+2 January 2027. Pushed to GitHub on the same day, after the report was written. Code: `fleet/`, contract: [docs/FLEET.md](docs/FLEET.md), measurements: [research/FLEET.md](research/FLEET.md).
 
 Words used for the state of a thing: **designed**, **implemented**, **tested** (an automatic test fails without it), **reviewed** (by somebody who did not write it), **measured**.
 
@@ -255,6 +255,8 @@ Answers to the first five are in [docs/INTERVIEW.md](docs/INTERVIEW.md), 26 to 3
 | 2. Intelligent routing | Reached: five strategies, visible reasons, measured | 7,200 requests. The benefit shown is small, and only with unequal workers |
 | 3. Fault tolerance | Reached for the 25 named cases on one computer | Tests and three demonstrations |
 | 4. Observability and demonstration | Reached in the application. Prometheus and Grafana never connected | Pages seen in a browser, launcher, `/metrics`, event log |
-| 5. Engineering quality | Reached, with one known gap in the tests | 570 of 570 tests, 6 of 6 steps of the complete check, two independent code reviews, CI extended but not yet run on GitHub because nothing was pushed |
+| 5. Engineering quality | Reached, with one known gap in the tests | 571 of 571 tests on the Mac, 6 of 6 steps of the complete check, two independent code reviews. The first run on GitHub (Linux, 2 January) passed 569 of 570 tests and stopped there, so its fleet demonstrations did not run. See the note below the table |
+
+**The first run on GitHub.** Test 12 expected one attempt and saw two. The log does not show why. Delaying a worker on purpose gives the same result: it confirms its start after more than the 500 ms that this test allowed, so the coordinator gives the request out again. That happens before any text, and the text comes once, as the rules say (the real limit is 3 s). The tests with real processes now allow 5 s, test 12 also checks that the attempt stays the same once text has begun, and a new test covers the late start. Looking for it under heavy load showed a second fault in the tests: one of them deleted the temporary folders of other tests that ran at the same time. Both are repaired. No code of the product was changed.
 
 Not reached, and not claimed: several computers, more speed from more hardware, production.

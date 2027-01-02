@@ -1,13 +1,13 @@
 # Session 2: independent worker processes, routing, recovery
 
 Started 1 January 2027, 22:35, in the worktree `FirstToken-session2`, branch `session-2`, from `fd01a9f`. Contract: [docs/FLEET.md](docs/FLEET.md). Reasons: [SESSION_02_DECISIONS.md](SESSION_02_DECISIONS.md).
-Local work only. No push without the user's permission. Nothing here is merged into `main` before Session 1's measurements have ended and its baseline is verified.
+No push without the user's permission. Nothing here was merged into `main` before Session 1's measurements had ended and its baseline was verified.
 
 **While `../FirstToken/.firsttoken/measuring` exists: write only. No tests, no servers, no browser, no node programs except `node --check`.**
 
 ## Where it stands, 2 January 2027. Read this first
 
-Done on one computer with synthetic workers, and measured. In `main`, local only, nothing pushed. Results: [SESSION_02_FINAL_REPORT.md](SESSION_02_FINAL_REPORT.md). The tables and the order of work further down are history.
+Done on one computer with synthetic workers, and measured. In `main`, pushed to GitHub on 2 January with the user's permission. Results: [SESSION_02_FINAL_REPORT.md](SESSION_02_FINAL_REPORT.md). The tables and the order of work further down are history.
 
 Also checked on 2 January: two worker processes with the real model (`node fleet/real-check.mjs`), and both pages with the keyboard alone. Nothing of this session is left open. What comes next is in [ACTIVE_BACKLOG.md](ACTIVE_BACKLOG.md).
 

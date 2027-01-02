@@ -23,6 +23,9 @@ const {openFleetStore} = require('../fleet/store.js');
 
 const WORKER = fileURLToPath(new URL('../fleet/worker.mjs', import.meta.url)), TOKEN = 'a-token-for-tests-only';
 const TIMES = {heartbeatMs: 100, suspectMs: 300, selfStopMs: 900, leaseMs: 1200, startMs: 500, marginMs: 200};
+// A busy computer may need longer than 500 ms to start and confirm. Then the attempt is given out again, rightly, before any text. Where that is not
+// the subject, it must not decide the test: on GitHub it once did.
+const PATIENT = {startMs: 5000};
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function until(what, ok, ms = 8000) {
   for (const end = Date.now() + ms; ; await sleep(3)) { const v = await ok(); if (v) return v; if (Date.now() > end) assert.fail('timed out waiting for ' + what); }
@@ -125,7 +128,7 @@ scenario('1: killed before it could accept: done by another worker, 2 attempts',
   assert.equal(s.text(id), expectedText(40));
 });
 
-scenario('2: killed while it reads the prompt: done by the other worker, text once', {}, async s => {
+scenario('2: killed while it reads the prompt: done by the other worker, text once', {times: PATIENT}, async s => {
   const procs = {w1: s.spawn('w1'), w2: s.spawn('w2')}; await s.is('w1', 'ready'); await s.is('w2', 'ready');
   const id = s.submit(2400), victim = await s.accepted(id);
   assert.equal(s.text(id), '');
@@ -137,7 +140,7 @@ scenario('2: killed while it reads the prompt: done by the other worker, text on
   assert.equal(s.worker(victim).state, 'unreachable');
 });
 
-scenario('3: killed after text: failed, never run again although another worker is free', {}, async s => {
+scenario('3: killed after text: failed, never run again although another worker is free', {times: PATIENT}, async s => {
   const procs = {w1: s.spawn('w1', '--speed', '0.3'), w2: s.spawn('w2', '--speed', '0.3')}; await s.is('w1', 'ready'); await s.is('w2', 'ready');
   const id = s.submit();
   procs[await s.writing(id)].kill('SIGKILL');
@@ -147,18 +150,30 @@ scenario('3: killed after text: failed, never run again although another worker 
   assert.deepEqual(attempts.map(a => a.state), ['lost']);
 });
 
-scenario('12: cut off for a moment, shorter than its limit: the attempt goes on, 1 attempt, nothing missing', {}, async s => {
+scenario('12: cut off for a moment, shorter than its limit: the attempt goes on, 1 attempt, nothing missing', {times: PATIENT}, async s => {
   const w1 = s.spawn('w1', '--speed', '0.5'); await s.is('w1', 'ready');
   const id = s.submit(); await s.writing(id);
+  const before = s.job(id).assignment.attempt;
   w1.send({type: 'isolate', ms: 400});
   const j = await s.end(id);
+  assert.equal(j.assignment.attempt, before, 'the same attempt, not a new one');
   assert.deepEqual([j.state, j.attempts], ['done', 1]);
   assert.equal(s.text(id), expectedText(40));
   assert.deepEqual(s.pieces(id), s.pieces(id).map((_, i) => i));
   assert.equal(s.fleet.snapshot().counters.registrations, 1);
 });
 
-scenario('13: a second process with the same id is refused, and the first one is not affected', {}, async s => {
+scenario('a start that is confirmed too late is given out again, and the text still comes once', {}, async s => {
+  const w1 = s.spawn('w1'); await s.is('w1', 'ready');
+  w1.kill('SIGSTOP');
+  const id = s.submit(); await until('the loss of the start', () => s.events.some(e => e.type === 'attempt_lost'));
+  assert.equal(s.text(id), ''); w1.kill('SIGCONT');
+  const j = await s.end(id), log = s.store.job(id).attemptLog;
+  assert.equal(j.state, 'done'); assert.equal(s.text(id), expectedText(40));
+  assert.deepEqual([log[0].state, log[0].why, log[0].charged], ['lost', 'start_unconfirmed', false]);
+});
+
+scenario('13: a second process with the same id is refused, and the first one is not affected', {times: PATIENT}, async s => {
   s.spawn('w1'); await s.is('w1', 'ready');
   const id = s.submit(1200); await s.accepted(id);
   const thief = await new Hand(s, 'w1').register();
@@ -169,7 +184,7 @@ scenario('13: a second process with the same id is refused, and the first one is
   assert.notEqual(s.worker('w1').incarnation, incarnation.slice(0, 8));
 });
 
-scenario('14: a successor that names the dead process takes over at once', {times: {leaseMs: 8000, selfStopMs: 7000}}, async s => {
+scenario('14: a successor that names the dead process takes over at once', {times: {...PATIENT, leaseMs: 8000, selfStopMs: 7000}}, async s => {
   const w1 = s.spawn('w1'), {incarnation} = await w1.hello; await s.is('w1', 'ready');
   const id = s.submit(2400); await s.accepted(id);
   w1.kill('SIGKILL'); await w1.ended;
@@ -179,7 +194,7 @@ scenario('14: a successor that names the dead process takes over at once', {time
   assert.equal(s.text(id), expectedText(2400));
 });
 
-scenario('15: frozen for longer than its lease, without text: done elsewhere, and waking up changes nothing', {}, async s => {
+scenario('15: frozen for longer than its lease, without text: done elsewhere, and waking up changes nothing', {times: PATIENT}, async s => {
   const procs = {w1: s.spawn('w1'), w2: s.spawn('w2')}; await s.is('w1', 'ready'); await s.is('w2', 'ready');
   const id = s.submit(2400), victim = await s.accepted(id);
   procs[victim].kill('SIGSTOP');
@@ -192,7 +207,7 @@ scenario('15: frozen for longer than its lease, without text: done elsewhere, an
   assert.equal(s.text(id), expectedText(2400)); assert.equal(s.job(id).state, 'done');
 });
 
-scenario('15: frozen after text: failed, and what it says later is not shown', {}, async s => {
+scenario('15: frozen after text: failed, and what it says later is not shown', {times: PATIENT}, async s => {
   const w1 = s.spawn('w1', '--speed', '0.3'); await s.is('w1', 'ready');
   const id = s.submit(); await s.writing(id);
   w1.kill('SIGSTOP');
@@ -203,7 +218,7 @@ scenario('15: frozen after text: failed, and what it says later is not shown', {
   assert.equal(s.text(id), shown);
 });
 
-scenario('16: the coordinator itself was frozen: the attempt is lost because the worker gave up, not by a timeout', {times: {pauseMs: 400}}, async s => {
+scenario('16: the coordinator itself was frozen: the attempt is lost because the worker gave up, not by a timeout', {times: {...PATIENT, pauseMs: 400}}, async s => {
   s.spawn('w1'); await s.is('w1', 'ready');
   const id = s.submit(5000); await s.accepted(id);
   Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 1500); // nothing runs in this process, as if it were stopped
@@ -213,7 +228,7 @@ scenario('16: the coordinator itself was frozen: the attempt is lost because the
   assert.ok(!s.events.some(e => e.type === 'fleet_worker' && e.to === 'unreachable'), 'its silence was not held against the worker');
 });
 
-scenario('24: draining: what runs is finished, nothing new comes, and the end of the process is a goodbye', {}, async s => {
+scenario('24: draining: what runs is finished, nothing new comes, and the end of the process is a goodbye', {times: PATIENT}, async s => {
   const w1 = s.spawn('w1'); await s.is('w1', 'ready');
   const a = s.submit(2000); await s.accepted(a);
   s.fleet.drain('w1');

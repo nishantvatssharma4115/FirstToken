@@ -7,7 +7,7 @@ Only results that were produced by running something, with the command that repe
 | Check | Result |
 |---|---|
 | Offline page matches its sources | passed |
-| Tests | 570 of 570 passed, none skipped |
+| Tests | 571 of 571 passed, none skipped (Mac). First run on GitHub: 569 of 570, the cause was in the test and is repaired |
 | Original benchmark, recalculated | 60 results in 12 conditions match `results/benchmark.json` |
 | Stored research was made by the current code | passed, 6 experiments |
 | Model files, evaluations and registry | 13 of 13 checks passed |

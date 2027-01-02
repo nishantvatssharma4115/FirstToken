@@ -22,7 +22,7 @@ Each statement below is marked: **measured** (real model, stored record), **simu
 
 ## 2. Commit and working tree
 
-Branch `main`, the measured and verified state is commit `07f2ef4`. The working tree is clean after the commit that contains this report. **Nothing since `7f4ce2f` has been pushed.** GitHub therefore shows the state of 30 December. Session 2 is on the local branch `session-2`.
+Branch `main`, the measured and verified state is commit `07f2ef4`. The working tree is clean after the commit that contains this report. Everything was pushed to GitHub on 2 January, after both sessions, with your permission. Session 2 is merged into `main`.
 
 ## 3. Model and runtime
 
@@ -204,7 +204,7 @@ Known and left: requests that arrive while the model still loads use up their re
 | Level 2, real inference through the whole system | Met |
 | Level 3, empirical validation | Measured completely, with one goal missed. The main study is complete. The simulator misses its criterion, which is a result and not a gap. The study of one place against four was finished on 2 January, 13:05 |
 | Level 4, portfolio quality | Met as far as it can be judged from inside. Nobody outside has used or read it |
-| Changes on GitHub | Not done, because you withdrew the permission |
+| Changes on GitHub | Done on 2 January, after you gave the permission again |
 
 ## 14. Ready for Session 2?
 

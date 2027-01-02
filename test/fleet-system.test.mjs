@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {spawn, execFileSync} from 'node:child_process';
-import {mkdtempSync, readdirSync, readFileSync, rmSync, statSync} from 'node:fs';
+import {mkdtempSync, readdirSync, readFileSync, rmSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
@@ -175,15 +175,17 @@ test('the API of the fleet: lab, routing, metrics without names, comparisons ref
   }));
 
 test('the launcher is killed without warning: no process stays behind', {timeout: 40000}, async () => {
-  const p = spawn(process.execPath, ['fleet/launcher.mjs', '--workers', '2', '--port', '0', '--fleet-port', '0'], {cwd: root, env: {...process.env, FIRSTTOKEN_DB: 'off'}}); let said = ''; p.stdout.on('data', d => { said += d; });
-  const ended = new Promise(r => p.on('exit', r)), dirs = () => readdirSync(tmpdir()).filter(f => f.startsWith('firsttoken-fleet-')), before = dirs();
+  const own = temp(); // a killed launcher cannot clean up, and only its own folder may be removed here: other tests and demonstrations run at the same time
+  const p = spawn(process.execPath, ['fleet/launcher.mjs', '--workers', '2', '--port', '0', '--fleet-port', '0'], {cwd: root, env: {...process.env, FIRSTTOKEN_DB: 'off', TMPDIR: own}}); let said = ''; p.stdout.on('data', d => { said += d; });
+  const ended = new Promise(r => p.on('exit', r));
   let children = [];
   try {
     const base = await until('the address', () => /(http:\/\/127\.0\.0\.1:\d+)\/app\/#\/fleet/.exec(said)?.[1]); await client({url: base}).ready(2);
     children = execFileSync('pgrep', ['-P', String(p.pid)], {encoding: 'utf8'}).trim().split('\n').map(Number); assert.equal(children.length, 3);
   } finally { p.kill('SIGKILL'); await ended; }
   await until('the children to end', () => children.every(pid => { try { process.kill(pid, 0); return false; } catch { return true; } }));
-  for (const d of dirs().filter(f => !before.includes(f) || statSync(path.join(tmpdir(), f)).birthtimeMs > Date.now() - 40000)) rmSync(path.join(tmpdir(), d), {recursive: true, force: true}); // a killed launcher cannot clean up
+  assert.equal(readdirSync(own).length, 1, 'its folder was made in the place that was given');
+  rmSync(own, {recursive: true, force: true});
 });
 
 for (const name of Object.keys(DEMOS)) test('demonstration: ' + DEMOS[name].title, {timeout: 60000}, async () => {

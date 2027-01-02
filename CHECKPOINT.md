@@ -1,6 +1,6 @@
 # Checkpoint
 
-State on 2 January 2027. All parts are integrated and tested. GitHub shows the state of 30 December, because nothing has been pushed since then.
+State on 2 January 2027. All parts are integrated and tested. Pushed to GitHub on 2 January with the user's permission.
 
 **Real model:** `node serve.js --real`, explained in [docs/REAL_MODEL.md](docs/REAL_MODEL.md). **What Session 1 found:** [SESSION_01_FINAL_REPORT.md](SESSION_01_FINAL_REPORT.md).
 
