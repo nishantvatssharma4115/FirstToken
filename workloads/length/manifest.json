@@ -1,0 +1,58 @@
+{
+  "version": "1.0.0",
+  "created": "2027-01-02",
+  "licence": "Written for this project. All people and companies are fictional.",
+  "splits": {
+    "train": {
+      "file": "train.jsonl",
+      "sha256": "a8031695e0746a541ce4dfca327d9519bcb4a133ecc4b0562f46f1664afc3a84",
+      "prompts": 200,
+      "families": 40,
+      "withDocument": 100,
+      "documents": {
+        "bees_article.txt": "c87b26a994200cc6618f6a7594e6e127d40f0f0afaf3a2337ea3aff9f2d0a256",
+        "booking_code.txt": "390a5aa2b6ddb53d6428ed4786d7d0cf36cc64d514ee9a7bf1fc7e7b62b9d345",
+        "kettle_manual.txt": "f722281d44fb3abfae57643991d48abeaa78fddd23bac0c45e812c9de82e9622",
+        "lease_email.txt": "ffd81a8ee7284ae20f240f22ed946326b219cafa67f4cb004cf2b87fd4da8fe1",
+        "library_policy.txt": "dc34052678977c498c5be6b66d7d0a9f869d05c070c26dbd0b3e48b4f82dda95",
+        "sales.txt": "e6eda85d5b4bc2ef82ea0b49ef3a4b886457f2da2f08ccac758c9454264be3e6",
+        "server_log.txt": "5a6550aaa8a70c5e6ebc0d43fe6ce3e7b7c276d95b50431c6a8f9108c5d4b4ca",
+        "service_contract.txt": "6967c13e535e3fba2672237f405dc993700b296d5a790cad6d0c3791ea3c7e70",
+        "standup_notes.txt": "1c07fe408a89bfd09616fcd5af67291c8272c2b554a6f2748b919aef394822ee",
+        "support_chat.txt": "709100a8fe97efa89646da2e1c5e6364d06193f276717585e5eb05c53734d1ec"
+      }
+    },
+    "test": {
+      "file": "test.jsonl",
+      "sha256": "8953d469bf54b89294c2ad4d70b31148efaaa029fa1c6f233fae73fc83c211eb",
+      "prompts": 200,
+      "families": 40,
+      "withDocument": 100,
+      "documents": {
+        "booking-code.txt": "89219a162f0037184d7cd3f95278a363e9fd0e283ae4d078b28e9f2de51c0efe",
+        "complaint-letter.txt": "795062340d9e8764b31216408ae95fc6393eeb5c1e4fdd3bcf836299f995625f",
+        "field-report.txt": "fb99c492bc5dba4b105dccf017ca700eb4e587ecb3f6b510ff8abb957e94c7fe",
+        "interview.txt": "1ade0046a7cc6ec71de10ac2b0b315cbf899d7f7c76b72c1612ba718c4bf1e90",
+        "lease-clauses.txt": "6a21e67befabc31a6a6c6e03953fe95f7abb6bad4abd5b6ad096359e414b700c",
+        "minutes.txt": "ec3bcdb14cc353eeeb93202f661ecb3e8ea4437464f34e39baad6efdf4a9653e",
+        "newsletter.txt": "b138a8f27ee76f5048f893ebfa032c1fd529ac3ddba6a50526078610b62ac306",
+        "plant-sales.txt": "df0398893a3e9123841014e80c78f9933bfc34020b1935e5c453a53e340d2b7a",
+        "recipes.txt": "15e79c6f06372a2c0dcaa272ad6a1f2ba433be3add6ddb94d8d07b75bb8fa45e",
+        "release-notes.txt": "baa4591cf541e7c2f185c303e73249b0f637935f54ad30b5385ec8457d1da6ce",
+        "school-notice.txt": "2616120e5b6889eb933d239aeef1dfd4c07731935ece2952dc6f4adeb47c3daa",
+        "stack-trace.txt": "d3a5c981ec269007615344fdd892ff859e9019e7d36759e1c00ab9493ddce142"
+      }
+    }
+  },
+  "overlap": {
+    "sharedFamilies": 0,
+    "testPromptsWithEightWordsInCommon": [
+      "len-test-120",
+      "len-test-160",
+      "len-test-165",
+      "len-test-191",
+      "len-test-199"
+    ],
+    "identicalPrompts": 0
+  }
+}

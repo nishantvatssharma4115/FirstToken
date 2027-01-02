@@ -1,0 +1,31 @@
+order_id,date,branch,item,category,quantity,unit_price,discount_pct,paid_by,returned
+5001,2030-03-02,Northgate,Silver thyme 9cm,herbs,12,2.40,0,card,no
+5002,2030-03-02,Northgate,Clay pot 20cm,pots,4,7.95,0,cash,no
+5003,2030-03-02,Millbank,Dwarf pear tree,trees,1,38.00,10,card,no
+5004,2030-03-03,Millbank,Tomato seed Redling,seeds,6,1.85,0,card,no
+5005,2030-03-03,Harbour,Olive tree 120cm,trees,2,54.50,0,card,yes
+5006,2030-03-04,Northgate,Peat-free compost 40l,soil,10,6.20,5,account,no
+5007,2030-03-05,Harbour,Lavender 2l,perennials,8,5.75,0,card,no
+5008,2030-03-05,Harbour,Clay pot 20cm,pots,8,7.95,10,card,no
+5009,2030-03-06,Millbank,Watering can green,tools,1,14.90,0,cash,no
+5010,2030-03-07,Northgate,Hellebore white,perennials,3,8.25,0,card,no
+5011,2030-03-08,Northgate,Dwarf pear tree,trees,2,38.00,0,account,no
+5012,2030-03-08,Millbank,Basil seed Genoa,seeds,15,1.60,0,card,no
+5013,2030-03-09,Harbour,Hand fork,tools,2,9.40,0,card,yes
+5014,2030-03-09,Millbank,Peat-free compost 40l,soil,24,6.20,15,account,no
+5015,2030-03-10,Northgate,Mint 9cm,herbs,9,2.40,0,cash,no
+5016,2030-03-12,Harbour,Fig tree 90cm,trees,1,41.00,0,card,no
+5017,2030-03-12,Northgate,Trellis 180cm,structures,3,17.30,0,card,no
+5018,2030-03-13,Millbank,Lavender 2l,perennials,20,5.75,12,account,no
+5019,2030-03-14,Millbank,Glazed pot 35cm,pots,2,29.95,0,card,yes
+5020,2030-03-15,Harbour,Tomato seed Redling,seeds,10,1.85,0,cash,no
+5021,2030-03-16,Northgate,Olive tree 120cm,trees,1,54.50,0,card,no
+5022,2030-03-16,Harbour,Gravel 20kg,soil,14,4.10,0,account,no
+5023,2030-03-17,Millbank,Hand fork,tools,1,9.40,0,card,no
+5024,2030-03-18,Northgate,Silver thyme 9cm,herbs,30,2.40,10,account,no
+5025,2030-03-19,Harbour,Hellebore white,perennials,5,8.25,0,card,no
+5026,2030-03-20,Millbank,Trellis 180cm,structures,1,17.30,0,cash,no
+5027,2030-03-21,Harbour,Watering can green,tools,3,14.90,0,card,no
+5028,2030-03-22,Northgate,Glazed pot 35cm,pots,1,29.95,20,card,no
+5029,2030-03-23,Millbank,Fig tree 90cm,trees,2,41.00,0,card,no
+5030,2030-03-24,Harbour,Mint 9cm,herbs,16,2.40,0,card,no

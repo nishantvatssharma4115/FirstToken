@@ -1,0 +1,115 @@
+"""Room booking helpers for a small co-working space."""
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+
+OPENING_HOUR = 8
+CLOSING_HOUR = 20
+MAX_HOURS_PER_WEEK = 12
+
+
+@dataclass
+class Booking:
+    room: str
+    member: str
+    start: datetime
+    end: datetime
+    cancelled: bool = False
+
+
+class BookingError(Exception):
+    pass
+
+
+class Calendar:
+    def __init__(self, rooms, bookings=[]):
+        self.rooms = set(rooms)
+        self.bookings = bookings
+
+    def overlaps(self, room, start, end):
+        for b in self.bookings:
+            if b.room != room:
+                continue
+            if start <= b.end and end >= b.start:
+                return True
+        return False
+
+    def hours_this_week(self, member, day):
+        monday = day - timedelta(days=day.weekday())
+        sunday = monday + timedelta(days=6)
+        total = 0
+        for b in self.bookings:
+            if b.member == member and monday <= b.start <= sunday:
+                total += (b.end - b.start).seconds / 3600
+        return total
+
+    def book(self, room, member, start, end):
+        if room not in self.rooms:
+            raise BookingError("unknown room")
+        if end < start:
+            raise BookingError("end before start")
+        if start.hour < OPENING_HOUR or end.hour > CLOSING_HOUR:
+            raise BookingError("outside opening hours")
+        if self.overlaps(room, start, end):
+            raise BookingError("room already booked")
+        length = (end - start).seconds / 3600
+        if self.hours_this_week(member, start) + length >= MAX_HOURS_PER_WEEK:
+            raise BookingError("weekly limit reached")
+        booking = Booking(room, member, start, end)
+        self.bookings.append(booking)
+        return booking
+
+    def cancel(self, booking):
+        booking.cancelled = True
+
+    def free_slots(self, room, day):
+        slots = []
+        current = day.replace(hour=OPENING_HOUR, minute=0)
+        while current.hour < CLOSING_HOUR:
+            nxt = current + timedelta(hours=1)
+            if not self.overlaps(room, current, nxt):
+                slots.append(current)
+            current = nxt
+        return slots
+
+    def report(self, day):
+        lines = []
+        for room in self.rooms:
+            used = 0
+            for b in self.bookings:
+                if b.room == room and b.start.day == day.day:
+                    used = used + (b.end - b.start).seconds / 3600
+            pct = used / (CLOSING_HOUR - OPENING_HOUR) * 100
+            lines.append(room + ": " + str(round(pct)) + "%")
+        return "\n".join(lines)
+
+
+def parse_request(line):
+    """Parse 'room;member;2027-03-01 10:00;2' into arguments for Calendar.book."""
+    parts = line.split(";")
+    room = parts[0]
+    member = parts[1]
+    start = datetime.strptime(parts[2], "%Y-%m-%d %H:%M")
+    hours = int(parts[3])
+    return room, member, start, start + timedelta(hours=hours)
+
+
+def load_requests(calendar, path):
+    accepted, rejected = [], []
+    f = open(path)
+    for line in f.readlines():
+        try:
+            args = parse_request(line)
+            accepted.append(calendar.book(*args))
+        except Exception:
+            rejected.append(line)
+    return accepted, rejected
+
+
+def monthly_invoice(calendar, member, month, rate=9.5, free_hours=4):
+    total_hours = 0
+    for b in calendar.bookings:
+        if b.member == member and b.start.month == month:
+            total_hours += (b.end - b.start).seconds // 3600
+    billable = total_hours - free_hours
+    amount = billable * rate
+    return {"member": member, "hours": total_hours, "amount": round(amount, 2)}

@@ -1,0 +1,135 @@
+"""ferry_booking.py: seats and vehicles on the Skerrow island ferry."""
+
+import json
+import datetime as dt
+from dataclasses import dataclass, field
+
+DECK_METRES = 84.0
+SEATS = 140
+PRICES = {"adult": 9.5, "child": 4.0, "bike": 2.0, "car": 27.0, "van": 41.0}
+LENGTHS = {"car": 4.8, "van": 6.5}
+
+
+@dataclass
+class Booking:
+    ref: str
+    name: str
+    adults: int = 1
+    children: int = 0
+    bikes: int = 0
+    vehicle: str = None
+    created: dt.datetime = field(default_factory=dt.datetime.now)
+
+    def people(self):
+        return self.adults + self.children
+
+    def price(self, resident=False):
+        total = self.adults * PRICES["adult"]
+        total += self.children * PRICES["child"]
+        total += self.bikes * PRICES["bike"]
+        if self.vehicle:
+            total += PRICES[self.vehicle]
+        if resident:
+            total = total * 0.6
+        return round(total, 2)
+
+
+class Sailing:
+    def __init__(self, when, bookings=[]):
+        self.when = when
+        self.bookings = bookings
+        self.cancelled = False
+
+    def seats_left(self):
+        return SEATS - sum(b.people() for b in self.bookings)
+
+    def deck_left(self):
+        used = 0
+        for b in self.bookings:
+            if b.vehicle:
+                used += LENGTHS[b.vehicle] + 0.5
+        return DECK_METRES - used
+
+    def add(self, booking):
+        if self.cancelled:
+            return False
+        if self.seats_left() < booking.people():
+            return False
+        if booking.vehicle and self.deck_left() < LENGTHS[booking.vehicle]:
+            return False
+        self.bookings.append(booking)
+        return True
+
+    def remove(self, ref):
+        for b in self.bookings:
+            if b.ref == ref:
+                self.bookings.remove(b)
+                return b
+
+    def cancel(self):
+        self.cancelled = True
+        refunds = {}
+        for b in self.bookings:
+            refunds[b.name] = b.price()
+        return refunds
+
+
+class Timetable:
+    def __init__(self, path):
+        self.path = path
+        self.sailings = {}
+
+    def load(self):
+        try:
+            data = json.load(open(self.path))
+        except Exception:
+            data = {}
+        for when, rows in data.items():
+            sailing = Sailing(dt.datetime.fromisoformat(when))
+            for row in rows:
+                sailing.add(Booking(**row))
+            self.sailings[when] = sailing
+
+    def save(self):
+        out = {}
+        for when, sailing in self.sailings.items():
+            out[when] = [
+                {
+                    "ref": b.ref,
+                    "name": b.name,
+                    "adults": b.adults,
+                    "children": b.children,
+                    "bikes": b.bikes,
+                    "vehicle": b.vehicle,
+                }
+                for b in sailing.bookings
+            ]
+        with open(self.path, "w") as f:
+            f.write(json.dumps(out))
+
+    def next_with_space(self, people, vehicle=None, after=None):
+        after = after or dt.datetime.now()
+        for when in sorted(self.sailings):
+            s = self.sailings[when]
+            if s.when < after or s.cancelled:
+                continue
+            if s.seats_left() >= people:
+                if not vehicle or s.deck_left() > LENGTHS[vehicle]:
+                    return s
+        return None
+
+    def takings(self, day):
+        total = 0
+        for s in self.sailings.values():
+            if s.when.date() == day:
+                for b in s.bookings:
+                    total += b.price()
+        return total
+
+
+def move(timetable, ref, old, new):
+    """Move a booking to another sailing."""
+    booking = timetable.sailings[old].remove(ref)
+    ok = timetable.sailings[new].add(booking)
+    timetable.save()
+    return ok

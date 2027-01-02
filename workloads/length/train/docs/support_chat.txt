@@ -1,0 +1,45 @@
+Chat transcript - Lumenfold Internet support
+Ticket LF-22918
+
+[09:02] Customer (Hadiza N.): hi, my internet keeps dropping. this is the third time I've contacted you about it
+[09:02] Agent (Corwin): Good morning Hadiza, I'm sorry you're having to come back again. I can see two earlier tickets. Can you tell me what is happening at the moment?
+[09:03] Customer: it cuts out for a minute or two then comes back. mostly in the afternoon. I work from home and my calls keep freezing
+[09:04] Agent: Understood. When it drops, what colour is the light marked "line" on your router?
+[09:05] Customer: it blinks orange. I already restarted it loads of times, last person told me to do that
+[09:05] Agent: A blinking orange line light means the router has lost its connection to our network, so restarting is unlikely to be the fix. Let me run a line test.
+[09:09] Agent: Thanks for waiting. The test passes right now, but your router has recorded 41 disconnections in the past seven days.
+[09:10] Customer: 41!! and nobody noticed?
+[09:10] Agent: It should have been picked up on the last ticket and it wasn't. I'm sorry. I'd like to check a couple of things to rule out causes inside the house. Is the router plugged into the main socket or an extension?
+[09:12] Customer: extension, its in the study upstairs. the main socket is in the hall
+[09:13] Agent: Would you be able to try the main socket for a day? Extension wiring is a common cause of this pattern.
+[09:14] Customer: not really. the study is where I work and the wifi from the hall doesnt reach
+[09:15] Agent: That's fair. In that case I'll book an engineer rather than ask you to change anything. The earliest slots are Thursday 8am to 1pm or Friday 1pm to 6pm.
+[09:16] Customer: friday. and I am not paying a call out fee for this
+[09:17] Agent: There is no charge if the fault is on our line or in our equipment. If the engineer finds it is caused by wiring you installed yourself, there is a 55 pound charge. Do you know who fitted the extension?
+[09:18] Customer: it was here when we moved in. no idea
+[09:19] Agent: Then I've noted on the booking that it predates your tenancy, which means the charge would not apply to you. I've booked Friday 1pm to 6pm.
+[09:20] Customer: ok. what about all the days its been broken
+[09:21] Agent: You have had faults since 19 January according to the first ticket. I can apply a credit of 12 pounds now, and once the engineer has confirmed the cause I can review whether more is due under our service guarantee.
+[09:22] Customer: fine but I want it in writing
+[09:23] Agent: I'll email the booking, the credit and the note about the charge within the hour, to the address on your account.
+[09:24] Customer: and if its not fixed friday I'm leaving
+[09:25] Agent: I understand. If it isn't resolved, you can ask to leave without an exit fee because of the repeated faults. I'll put that in the email too, so you don't have to argue it again.
+[09:26] Customer: ok thanks
+[09:26] Agent: You're welcome. One last thing: if you get a phone signal there, tethering for important calls before Friday may help. Keep the receipt if it costs you data charges.
+
+--- Reopened, Friday 29 January ---
+
+[18:12] Customer: nobody came. I took the afternoon off and nobody came
+[18:13] Agent (Perpetua): Hello Hadiza, this is Perpetua. I've read this morning's notes and your earlier chat. The engineer's record says "no access" at 2:40pm. Were you at home then?
+[18:14] Customer: yes!! all afternoon. no knock no call nothing
+[18:15] Agent: Thank you. The record has the flat number as 4, and your account says 14, so it looks as though the booking was passed on with the wrong number. That is our error.
+[18:16] Customer: unbelievable
+[18:16] Agent: I agree that it isn't good enough. I've raised a missed appointment, which carries a payment of 30 pounds, and it will go on your next bill together with the 12 pound credit from Monday.
+[18:18] Customer: I dont want money I want it to work
+[18:19] Agent: Understood. I can get an engineer to you on Monday between 8am and 1pm, and I've marked it as a priority repeat fault. I've also arranged a backup 4G unit, which should arrive tomorrow before noon by courier, so you can work if the line drops again.
+[18:20] Customer: monday morning I have calls from 9 to 11
+[18:21] Agent: The engineer can work at the external cabinet first and come to your door after 11. I've added that, and your mobile number, so you'll get a call.
+[18:22] Customer: and the exit thing still stands?
+[18:23] Agent: Yes. It's in the email of 25 January and I've repeated it on today's ticket.
+[18:24] Customer: ok. please check the flat number this time
+[18:24] Agent: Done. It now reads flat 14, and I've read it back against your account.

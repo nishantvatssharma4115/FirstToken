@@ -1,0 +1,42 @@
+Dovetail Notes 7.3, released 19 November
+
+Dovetail Notes is a notebook app for small workshops: joiners, tailors, bicycle repairers, anyone who keeps jobs, measurements and photos in one place.
+
+NEW
+
+Job timers. Open a job and press the clock in the corner. The timer keeps running when the tablet sleeps. At the end of the day you can round the time to 5, 10 or 15 minutes, and the original time is kept next to the rounded one.
+
+Cut lists. A table whose first column is called "part" can now be turned into a cut list. Dovetail adds up the lengths, allows for the width of the blade (3 mm unless you change it) and tells you how many boards you need. It does not yet take the direction of the grain into account.
+
+Shared shelves. Up to eight people can share a shelf. Everybody on the shelf can read everything on it. Only the owner can delete.
+
+CHANGED
+
+- Photos are now stored at 2400 pixels on the long side. Older photos are not touched.
+- The search box looks inside tables. This makes the first search after the update slow, because the index is built again. On our oldest test tablet, with 9,000 notes, it took eleven minutes.
+- "Archive" is now called "Put away", because many of you thought that archived jobs were deleted.
+- Prices can have three decimals, for people who buy screws by the thousand.
+
+FIXED
+
+- The app no longer closes when a note contains more than 200 photos.
+- Measurements in inches are no longer rounded to the nearest eighth when a note is printed.
+- A job moved between shelves keeps its due date. Since 7.1 the date was silently removed. We are sorry. If you moved jobs between 4 September and today, please check their dates, because we cannot restore them.
+- The dark theme no longer shows black text on the calendar page.
+
+REMOVED
+
+- Export to the old .dvt format. Version 6 and earlier cannot open files from 7.3. Export to plain text or PDF instead.
+- Support for tablets with less than 2 GB of memory.
+
+KNOWN PROBLEMS
+
+- On some tablets the timer shows one hour too much on the day when the clocks change. The saved time is right.
+- Two people who edit the same table row at the same moment will both keep their version, and the row appears twice. We are working on it for 7.4.
+- Printing a cut list in landscape cuts off the last column.
+
+HOW TO UPDATE
+
+Make a backup first: Settings, Safety, Make a copy now. Then update from the app store of your tablet. The update needs 340 MB of free space. Shelves that are shared with somebody who still uses 7.2 become read-only for that person until they update too.
+
+If something goes wrong, write to the two of us, Maren and Tobiah, from Help, Send a note. We read everything, usually on the same day, except on Sundays.

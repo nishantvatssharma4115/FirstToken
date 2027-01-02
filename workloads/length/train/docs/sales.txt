@@ -1,0 +1,35 @@
+order_id,date,shop,category,item,units,unit_price,returned_units,payment
+1001,2027-01-04,Northgate,stationery,A5 notebook,12,3.50,0,card
+1002,2027-01-04,Northgate,stationery,gel pen set,5,6.20,0,cash
+1003,2027-01-04,Harbour,gifts,ceramic mug,3,9.00,1,card
+1004,2027-01-05,Harbour,cards,birthday card,22,2.25,0,card
+1005,2027-01-05,Northgate,gifts,scented candle,4,12.50,0,card
+1006,2027-01-05,Millrow,stationery,A5 notebook,7,3.50,0,cash
+1007,2027-01-06,Millrow,gifts,ceramic mug,2,9.00,0,card
+1008,2027-01-06,Harbour,stationery,desk planner,6,11.00,2,card
+1009,2027-01-06,Northgate,cards,birthday card,15,2.25,0,cash
+1010,2027-01-07,Millrow,toys,wooden puzzle,3,14.00,0,card
+1011,2027-01-07,Harbour,toys,kite,1,18.00,0,cash
+1012,2027-01-07,Northgate,stationery,desk planner,9,11.00,0,card
+1013,2027-01-08,Northgate,gifts,ceramic mug,8,9.00,0,card
+1014,2027-01-08,Millrow,cards,thank you card,30,1.80,5,card
+1015,2027-01-08,Harbour,gifts,scented candle,2,12.50,0,cash
+1016,2027-01-09,Harbour,stationery,gel pen set,11,6.20,0,card
+1017,2027-01-09,Northgate,toys,wooden puzzle,6,14.00,1,card
+1018,2027-01-09,Millrow,stationery,A5 notebook,18,3.50,0,card
+1019,2027-01-09,Millrow,gifts,scented candle,1,12.50,1,card
+1020,2027-01-11,Northgate,cards,thank you card,12,1.80,0,cash
+1021,2027-01-11,Harbour,cards,birthday card,9,2.25,0,card
+1022,2027-01-11,Millrow,toys,kite,4,18.00,0,card
+1023,2027-01-12,Northgate,stationery,A5 notebook,25,3.50,3,card
+1024,2027-01-12,Harbour,gifts,ceramic mug,5,9.00,0,cash
+1025,2027-01-12,Millrow,stationery,desk planner,2,11.00,0,cash
+1026,2027-01-13,Northgate,gifts,scented candle,7,12.50,0,card
+1027,2027-01-13,Harbour,toys,wooden puzzle,2,14.00,0,card
+1028,2027-01-13,Millrow,cards,birthday card,14,2.25,0,card
+1029,2027-01-14,Northgate,toys,kite,2,18.00,2,card
+1030,2027-01-14,Harbour,stationery,A5 notebook,10,3.50,0,cash
+1031,2027-01-14,Millrow,gifts,ceramic mug,6,9.00,0,card
+1032,2027-01-15,Northgate,stationery,gel pen set,14,6.20,0,card
+1033,2027-01-15,Harbour,cards,thank you card,20,1.80,0,card
+1034,2027-01-15,Millrow,toys,wooden puzzle,5,14.00,0,cash

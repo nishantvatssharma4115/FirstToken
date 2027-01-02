@@ -1,0 +1,32 @@
+2031-02-11T06:42:17.088Z INFO  [boot] parcel-router 4.11.2 starting (pid 2214, node-7)
+2031-02-11T06:42:17.611Z INFO  [config] loaded /etc/parcel-router/router.yaml
+2031-02-11T06:42:17.613Z WARN  [config] key "depot.timezone" missing, using "UTC"
+2031-02-11T06:42:18.204Z INFO  [db] pool opened: max=12 idle=4 host=ledger-db.internal
+2031-02-11T06:42:19.377Z INFO  [jobs] scheduled nightly-manifest at 06:45
+2031-02-11T06:45:00.012Z INFO  [jobs] nightly-manifest started, depot=HALM-3
+2031-02-11T06:45:03.950Z WARN  [db] slow query (3121 ms): SELECT * FROM parcels WHERE depot = $1 AND due_date = $2
+2031-02-11T06:45:04.127Z ERROR [jobs] nightly-manifest failed after 4115 ms
+com.tarnwell.router.ManifestException: could not build manifest for depot HALM-3
+    at com.tarnwell.router.manifest.ManifestBuilder.build(ManifestBuilder.java:118)
+    at com.tarnwell.router.jobs.NightlyManifestJob.run(NightlyManifestJob.java:54)
+    at com.tarnwell.router.jobs.JobRunner.lambda$submit$0(JobRunner.java:77)
+    at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:264)
+    at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1136)
+    at java.base/java.lang.Thread.run(Thread.java:840)
+Caused by: java.lang.NullPointerException: Cannot invoke "java.time.ZoneId.getRules()" because "zone" is null
+    at com.tarnwell.router.time.DepotClock.cutoff(DepotClock.java:41)
+    at com.tarnwell.router.manifest.StopPlanner.dueBeforeCutoff(StopPlanner.java:96)
+    at com.tarnwell.router.manifest.StopPlanner.plan(StopPlanner.java:63)
+    at com.tarnwell.router.manifest.ManifestBuilder.build(ManifestBuilder.java:102)
+    ... 5 more
+2031-02-11T06:45:04.130Z INFO  [jobs] nightly-manifest retry 1 of 3 in 30 s
+2031-02-11T06:45:34.140Z INFO  [jobs] nightly-manifest started, depot=HALM-3
+2031-02-11T06:45:37.802Z ERROR [jobs] nightly-manifest failed after 3662 ms (same cause, trace suppressed)
+2031-02-11T06:45:37.803Z INFO  [jobs] nightly-manifest retry 2 of 3 in 60 s
+2031-02-11T06:46:41.377Z ERROR [jobs] nightly-manifest failed after 3570 ms (same cause, trace suppressed)
+2031-02-11T06:46:41.379Z INFO  [jobs] nightly-manifest retry 3 of 3 in 120 s
+2031-02-11T06:48:45.021Z ERROR [jobs] nightly-manifest failed after 3633 ms (same cause, trace suppressed)
+2031-02-11T06:48:45.022Z ERROR [jobs] nightly-manifest gave up, 412 parcels have no stop order
+2031-02-11T06:48:45.260Z WARN  [alerts] pager message not sent: channel "halm-oncall" has no members
+2031-02-11T07:00:00.004Z INFO  [http] GET /manifest/HALM-3 404 6 ms client=handheld-19
+2031-02-11T07:00:02.518Z INFO  [http] GET /manifest/HALM-3 404 4 ms client=handheld-07

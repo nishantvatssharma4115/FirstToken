@@ -1,0 +1,200 @@
+{"family": "t01-mood-tag", "prompt": "Tag this customer message as positive, negative or mixed. Reply with the tag only.\n\n\"The parcel came two days early but one of the glasses was cracked.\"", "doc": null, "appLimit": 64}
+{"family": "t01-mood-tag", "prompt": "Tag this customer message as positive, negative or mixed. Reply with the tag only.\n\n\"Honestly the best haircut I've had in years, booking again next month.\"", "doc": null, "appLimit": 64}
+{"family": "t01-mood-tag", "prompt": "Tag this customer message as positive, negative or mixed. Reply with the tag only.\n\n\"Third time the app has logged me out mid-payment. Fed up.\"", "doc": null, "appLimit": 64}
+{"family": "t01-mood-tag", "prompt": "Tag this customer message as positive, negative or mixed. Reply with the tag only.\n\n\"It does what it says. Nothing more to add really.\"", "doc": null, "appLimit": 64}
+{"family": "t01-mood-tag", "prompt": "Tag this customer message as positive, negative or mixed. Reply with the tag only.\n\n\"Staff were lovely, shame about the hour and a half wait for cold chips.\"", "doc": null, "appLimit": 64}
+{"family": "t02-quick-fact", "prompt": "what's the boiling point of water at the top of a really high mountain, roughly?", "doc": null, "appLimit": 128}
+{"family": "t02-quick-fact", "prompt": "do bananas ripen faster in a paper bag??", "doc": null, "appLimit": 128}
+{"family": "t02-quick-fact", "prompt": "which is heavier, a litre of olive oil or a litre of water", "doc": null, "appLimit": 128}
+{"family": "t02-quick-fact", "prompt": "how many bones does a grown adult have", "doc": null, "appLimit": 128}
+{"family": "t02-quick-fact", "prompt": "why does my mirror fog up but the window doesnt", "doc": null, "appLimit": 128}
+{"family": "t03-how-do-you-say", "prompt": "How do you say \"I'd like the bill, please\" in Italian?", "doc": null, "appLimit": 64}
+{"family": "t03-how-do-you-say", "prompt": "How do you say \"the train is delayed\" in German?", "doc": null, "appLimit": 64}
+{"family": "t03-how-do-you-say", "prompt": "How do you say \"happy retirement\" in French?", "doc": null, "appLimit": 64}
+{"family": "t03-how-do-you-say", "prompt": "How do you say \"where can I charge my phone\" in Spanish?", "doc": null, "appLimit": 64}
+{"family": "t03-how-do-you-say", "prompt": "How do you say \"I am allergic to walnuts\" in Portuguese?", "doc": null, "appLimit": 64}
+{"family": "t04-sum-please", "prompt": "A jacket costs 84 pounds after a 30% discount. What was the original price?", "doc": null, "appLimit": 256}
+{"family": "t04-sum-please", "prompt": "3 friends split a 147.60 bill, one had no wine which was 39 of it. what does each pay", "doc": null, "appLimit": 256}
+{"family": "t04-sum-please", "prompt": "If I save 35 a week starting now, how many weeks until I have 1,200?", "doc": null, "appLimit": 256}
+{"family": "t04-sum-please", "prompt": "A tank fills in 6 hours from one tap and 4 hours from another. Both open, how long?", "doc": null, "appLimit": 256}
+{"family": "t04-sum-please", "prompt": "I drove 212 miles on 23.4 litres. what's that in miles per gallon (UK gallons)", "doc": null, "appLimit": 256}
+{"family": "t05-another-word", "prompt": "give me a few other words for \"happy\" that wouldn't sound odd in a work report", "doc": null, "appLimit": 128}
+{"family": "t05-another-word", "prompt": "give me a few other words for \"walk\" for a tired person in a story", "doc": null, "appLimit": 128}
+{"family": "t05-another-word", "prompt": "give me a few other words for \"important\" for a cover letter, im overusing it", "doc": null, "appLimit": 128}
+{"family": "t05-another-word", "prompt": "give me a few other words for \"smell\" but a pleasant one", "doc": null, "appLimit": 128}
+{"family": "t05-another-word", "prompt": "give me a few other words for \"said\" when someone is annoyed", "doc": null, "appLimit": 128}
+{"family": "t06-grammar-check", "prompt": "Is this sentence correct? \"Neither of the reports have been filed yet.\"", "doc": null, "appLimit": 256}
+{"family": "t06-grammar-check", "prompt": "Is this sentence correct? \"Me and Dana will present the figures on Friday.\"", "doc": null, "appLimit": 256}
+{"family": "t06-grammar-check", "prompt": "Is this sentence correct? \"The committee has reached its decision.\"", "doc": null, "appLimit": 256}
+{"family": "t06-grammar-check", "prompt": "Is this sentence correct? \"I've less emails today than yesterday.\"", "doc": null, "appLimit": 256}
+{"family": "t06-grammar-check", "prompt": "Is this sentence correct? \"Whom shall I say is calling?\"", "doc": null, "appLimit": 256}
+{"family": "t07-terminal-oneliner", "prompt": "Shell one-liner, no explanation: count the lines in every .md file under the current folder", "doc": null, "appLimit": 128}
+{"family": "t07-terminal-oneliner", "prompt": "Shell one-liner, no explanation: find files bigger than 200MB in my home directory", "doc": null, "appLimit": 128}
+{"family": "t07-terminal-oneliner", "prompt": "Shell one-liner, no explanation: show which process is listening on port 5173", "doc": null, "appLimit": 128}
+{"family": "t07-terminal-oneliner", "prompt": "Shell one-liner, no explanation: rename all .JPEG files here to .jpg", "doc": null, "appLimit": 128}
+{"family": "t07-terminal-oneliner", "prompt": "Shell one-liner, no explanation: print the ten most common words in notes.txt", "doc": null, "appLimit": 128}
+{"family": "t08-soften-draft", "prompt": "Can you make this sound less rude before I send it?\n\nYour dog has been barking since 6am again. Sort it out.", "doc": null, "appLimit": 256}
+{"family": "t08-soften-draft", "prompt": "Can you make this sound less rude before I send it?\n\nI already told you the deadline. It's in the email you obviously didn't read.", "doc": null, "appLimit": 256}
+{"family": "t08-soften-draft", "prompt": "Can you make this sound less rude before I send it?\n\nWe won't be paying for this. The work is sloppy and you know it.", "doc": null, "appLimit": 256}
+{"family": "t08-soften-draft", "prompt": "Can you make this sound less rude before I send it?\n\nStop putting your lunch on my shelf in the fridge.", "doc": null, "appLimit": 256}
+{"family": "t08-soften-draft", "prompt": "Can you make this sound less rude before I send it?\n\nYou've cancelled on me three times now so don't bother rescheduling unless you mean it.", "doc": null, "appLimit": 256}
+{"family": "t09-explain-like-new", "prompt": "I keep hearing about compound interest and nodding along. What is it, in plain terms?", "doc": null, "appLimit": 512}
+{"family": "t09-explain-like-new", "prompt": "I keep hearing about herd immunity and nodding along. What is it, in plain terms?", "doc": null, "appLimit": 512}
+{"family": "t09-explain-like-new", "prompt": "I keep hearing about DNS and nodding along. What is it, in plain terms?", "doc": null, "appLimit": 512}
+{"family": "t09-explain-like-new", "prompt": "I keep hearing about a fixed-rate versus tracker mortgage and nodding along. What is it, in plain terms?", "doc": null, "appLimit": 512}
+{"family": "t09-explain-like-new", "prompt": "I keep hearing about fermentation and nodding along. What is it, in plain terms?", "doc": null, "appLimit": 512}
+{"family": "t10-why-broken", "prompt": "why does this print None?\n\ndef add_item(x, items):\n    items.append(x)\n\nprint(add_item(3, []))", "doc": null, "appLimit": 512}
+{"family": "t10-why-broken", "prompt": "my css div wont centre, i have margin: auto on it and nothing happens", "doc": null, "appLimit": 512}
+{"family": "t10-why-broken", "prompt": "JavaScript: 0.1 + 0.2 === 0.3 is false. what is going on and what should I do instead", "doc": null, "appLimit": 512}
+{"family": "t10-why-broken", "prompt": "Getting 'list index out of range' on this:\nfor i in range(len(a)+1):\n    total += a[i]", "doc": null, "appLimit": 512}
+{"family": "t10-why-broken", "prompt": "my SQL query SELECT name, COUNT(*) FROM orders; gives an error in postgres. why", "doc": null, "appLimit": 512}
+{"family": "t11-what-would-you-do", "prompt": "My flatmate never buys toilet roll and it's driving me mad but I hate confrontation. what would you do", "doc": null, "appLimit": 512}
+{"family": "t11-what-would-you-do", "prompt": "I've been offered a job that pays more but is an hour each way. How would you weigh it up?", "doc": null, "appLimit": 512}
+{"family": "t11-what-would-you-do", "prompt": "My sourdough is dense every single time and I'm close to giving up, any thoughts?", "doc": null, "appLimit": 512}
+{"family": "t11-what-would-you-do", "prompt": "a friend asked to borrow 500 quid and hasnt paid back the last 100. help", "doc": null, "appLimit": 512}
+{"family": "t11-what-would-you-do", "prompt": "I can't get to sleep before 2am and have to be up at 7. Where do I start?", "doc": null, "appLimit": 512}
+{"family": "t12-name-ideas", "prompt": "Brainstorm names for a mobile bike repair business run from a cargo trike.", "doc": null, "appLimit": 256}
+{"family": "t12-name-ideas", "prompt": "Brainstorm names for a very round grey rescue cat.", "doc": null, "appLimit": 256}
+{"family": "t12-name-ideas", "prompt": "Brainstorm names for a pub quiz team of four tired nurses.", "doc": null, "appLimit": 256}
+{"family": "t12-name-ideas", "prompt": "Brainstorm names for a monthly newsletter about canal boats.", "doc": null, "appLimit": 256}
+{"family": "t12-name-ideas", "prompt": "Brainstorm names for a sourdough starter belonging to a physics teacher.", "doc": null, "appLimit": 256}
+{"family": "t13-elige-uno", "prompt": "Dudo entre un portátil con 8 GB y uno con 16 GB para estudiar. ¿Cuál me conviene y por qué?", "doc": null, "appLimit": 512}
+{"family": "t13-elige-uno", "prompt": "¿Tren o autobús para ir de Madrid a Valencia con poco dinero? Compáralos.", "doc": null, "appLimit": 512}
+{"family": "t13-elige-uno", "prompt": "¿Es mejor estudiar por la mañana o por la noche? Compara las dos opciones.", "doc": null, "appLimit": 512}
+{"family": "t13-elige-uno", "prompt": "Gas o inducción para una cocina pequeña: ¿qué elegirías?", "doc": null, "appLimit": 512}
+{"family": "t13-elige-uno", "prompt": "¿Qué es más fácil de cuidar en un piso, un gato o un conejo?", "doc": null, "appLimit": 512}
+{"family": "t14-tell-a-story", "prompt": "Write me a story about a lighthouse keeper who receives a letter addressed to the previous keeper.", "doc": null, "appLimit": 1024}
+{"family": "t14-tell-a-story", "prompt": "Write me a story about two rival bakers snowed in together.", "doc": null, "appLimit": 1024}
+{"family": "t14-tell-a-story", "prompt": "Write me a story about a robot vacuum that wants to see the garden.", "doc": null, "appLimit": 1024}
+{"family": "t14-tell-a-story", "prompt": "Write me a story about the last day of a village post office.", "doc": null, "appLimit": 1024}
+{"family": "t14-tell-a-story", "prompt": "Write me a story about a girl who can hear what bridges remember.", "doc": null, "appLimit": 1024}
+{"family": "t15-trip-plan", "prompt": "Plan four days in Lisbon with a toddler. Give me a day by day with rough timings.", "doc": null, "appLimit": 1024}
+{"family": "t15-trip-plan", "prompt": "Plan a week of cycling along a river for two not very fit people. Give me a day by day with rough timings.", "doc": null, "appLimit": 1024}
+{"family": "t15-trip-plan", "prompt": "Plan a long weekend in Edinburgh on a tight budget. Give me a day by day with rough timings.", "doc": null, "appLimit": 1024}
+{"family": "t15-trip-plan", "prompt": "Plan five days in Kyoto focused on gardens. Give me a day by day with rough timings.", "doc": null, "appLimit": 1024}
+{"family": "t15-trip-plan", "prompt": "Plan three days of rainy-weather things to do in the Lake District. Give me a day by day with rough timings.", "doc": null, "appLimit": 1024}
+{"family": "t16-build-me-a-script", "prompt": "I need a complete Python program that sorts the photos in a folder into subfolders by month. Include comments.", "doc": null, "appLimit": 1024}
+{"family": "t16-build-me-a-script", "prompt": "I need a complete Python program that keeps a to-do list in a JSON file with add, done and list commands. Include comments.", "doc": null, "appLimit": 1024}
+{"family": "t16-build-me-a-script", "prompt": "I need a complete Python program that reads a CSV of expenses and prints totals per category and per month. Include comments.", "doc": null, "appLimit": 1024}
+{"family": "t16-build-me-a-script", "prompt": "I need a complete Python program that plays hangman in the terminal. Include comments.", "doc": null, "appLimit": 1024}
+{"family": "t16-build-me-a-script", "prompt": "I need a complete Python program that checks a folder for duplicate files and reports them without deleting anything. Include comments.", "doc": null, "appLimit": 1024}
+{"family": "t17-practice-interview", "prompt": "Pretend you're interviewing me for a junior nursing post. Ask me the first question and wait.", "doc": null, "appLimit": 1024}
+{"family": "t17-practice-interview", "prompt": "You're a grumpy landlord and I'm asking to get my deposit back. Start the conversation.", "doc": null, "appLimit": 1024}
+{"family": "t17-practice-interview", "prompt": "Let's practise French at a market stall. You're the seller, keep it simple, I'll answer.", "doc": null, "appLimit": 1024}
+{"family": "t17-practice-interview", "prompt": "Be a text adventure set in an abandoned observatory. Describe where I am.", "doc": null, "appLimit": 1024}
+{"family": "t17-practice-interview", "prompt": "Act as a customer returning a toaster with no receipt; I'm the shop assistant. Go.", "doc": null, "appLimit": 1024}
+{"family": "t18-week-of-meals", "prompt": "Make me a week of dinners for two vegetarians who hate mushrooms, with a shopping list at the end.", "doc": null, "appLimit": 1024}
+{"family": "t18-week-of-meals", "prompt": "Make me a week of dinners under 40 pounds for one student, with a shopping list at the end.", "doc": null, "appLimit": 1024}
+{"family": "t18-week-of-meals", "prompt": "Make me a week of dinners that a 10 year old can help cook, with a shopping list at the end.", "doc": null, "appLimit": 1024}
+{"family": "t18-week-of-meals", "prompt": "Make me a week of dinners high in protein with no fish, with a shopping list at the end.", "doc": null, "appLimit": 1024}
+{"family": "t18-week-of-meals", "prompt": "Make me a week of dinners using mostly a slow cooker, with a shopping list at the end.", "doc": null, "appLimit": 1024}
+{"family": "t19-erklaer-gruendlich", "prompt": "Erkläre mir ausführlich, wie ein Kühlschrank funktioniert.", "doc": null, "appLimit": 1024}
+{"family": "t19-erklaer-gruendlich", "prompt": "Erkläre mir ausführlich, warum es Jahreszeiten gibt.", "doc": null, "appLimit": 1024}
+{"family": "t19-erklaer-gruendlich", "prompt": "Erkläre mir ausführlich, wie man einen kleinen Gemüsegarten auf dem Balkon anlegt.", "doc": null, "appLimit": 1024}
+{"family": "t19-erklaer-gruendlich", "prompt": "Erkläre mir ausführlich, was bei einer Wahl mit Verhältniswahlrecht passiert.", "doc": null, "appLimit": 1024}
+{"family": "t19-erklaer-gruendlich", "prompt": "Erkläre mir ausführlich, wie Impfungen das Immunsystem vorbereiten.", "doc": null, "appLimit": 1024}
+{"family": "t20-argue-both-sides", "prompt": "Essay time. Set out the strongest case for and against a four day school week, then say where you come down.", "doc": null, "appLimit": 1024}
+{"family": "t20-argue-both-sides", "prompt": "Essay time. Set out the strongest case for and against banning cars from city centres, then say where you come down.", "doc": null, "appLimit": 1024}
+{"family": "t20-argue-both-sides", "prompt": "Essay time. Set out the strongest case for and against tipping in restaurants, then say where you come down.", "doc": null, "appLimit": 1024}
+{"family": "t20-argue-both-sides", "prompt": "Essay time. Set out the strongest case for and against zoos, then say where you come down.", "doc": null, "appLimit": 1024}
+{"family": "t20-argue-both-sides", "prompt": "Essay time. Set out the strongest case for and against making voting compulsory, then say where you come down.", "doc": null, "appLimit": 1024}
+{"family": "t21-pull-one-fact", "prompt": "{{doc}}\n\nBased on the text above: on what date is the water being shut off?", "doc": "lease_email", "appLimit": 64}
+{"family": "t21-pull-one-fact", "prompt": "{{doc}}\n\nBased on the text above: what is the monthly fee?", "doc": "service_contract", "appLimit": 64}
+{"family": "t21-pull-one-fact", "prompt": "{{doc}}\n\nBased on the text above: how many days are reserved items held?", "doc": "library_policy", "appLimit": 64}
+{"family": "t21-pull-one-fact", "prompt": "{{doc}}\n\nBased on the text above: how long does keep warm last?", "doc": "kettle_manual", "appLimit": 64}
+{"family": "t21-pull-one-fact", "prompt": "{{doc}}\n\nBased on the text above: how many tickets have been sold so far?", "doc": "standup_notes", "appLimit": 64}
+{"family": "t22-yes-or-no", "prompt": "Answer yes or no, then give the line that shows it.\nQuestion: Can someone with no fixed address join?\nText:\n{{doc}}", "doc": "library_policy", "appLimit": 128}
+{"family": "t22-yes-or-no", "prompt": "Answer yes or no, then give the line that shows it.\nQuestion: Can the Supplier raise the fee during the first eighteen months?\nText:\n{{doc}}", "doc": "service_contract", "appLimit": 128}
+{"family": "t22-yes-or-no", "prompt": "Answer yes or no, then give the line that shows it.\nQuestion: Is limescale damage covered by the guarantee?\nText:\n{{doc}}", "doc": "kettle_manual", "appLimit": 128}
+{"family": "t22-yes-or-no", "prompt": "Answer yes or no, then give the line that shows it.\nQuestion: Will flat 2 lose water on the 25th?\nText:\n{{doc}}", "doc": "lease_email", "appLimit": 128}
+{"family": "t22-yes-or-no", "prompt": "Answer yes or no, then give the line that shows it.\nQuestion: Was the customer told she could leave without an exit fee?\nText:\n{{doc}}", "doc": "support_chat", "appLimit": 128}
+{"family": "t23-headline-it", "prompt": "Suggest one short headline for this. Just the headline.\n\n---\n{{doc}}\n---", "doc": "bees_article", "appLimit": 64}
+{"family": "t23-headline-it", "prompt": "Suggest one short headline for this. Just the headline.\n\n---\n{{doc}}\n---", "doc": "standup_notes", "appLimit": 64}
+{"family": "t23-headline-it", "prompt": "Suggest one short headline for this. Just the headline.\n\n---\n{{doc}}\n---", "doc": "lease_email", "appLimit": 64}
+{"family": "t23-headline-it", "prompt": "Suggest one short headline for this. Just the headline.\n\n---\n{{doc}}\n---", "doc": "support_chat", "appLimit": 64}
+{"family": "t23-headline-it", "prompt": "Suggest one short headline for this. Just the headline.\n\n---\n{{doc}}\n---", "doc": "server_log", "appLimit": 64}
+{"family": "t24-route-ticket", "prompt": "You are a triage bot. Label the item below with exactly one of: BILLING, TECHNICAL, LEGAL, FACILITIES, OTHER.\n<item>\n{{doc}}\n</item>\nLabel:", "doc": "support_chat", "appLimit": 64}
+{"family": "t24-route-ticket", "prompt": "You are a triage bot. Label the item below with exactly one of: BILLING, TECHNICAL, LEGAL, FACILITIES, OTHER.\n<item>\n{{doc}}\n</item>\nLabel:", "doc": "server_log", "appLimit": 64}
+{"family": "t24-route-ticket", "prompt": "You are a triage bot. Label the item below with exactly one of: BILLING, TECHNICAL, LEGAL, FACILITIES, OTHER.\n<item>\n{{doc}}\n</item>\nLabel:", "doc": "service_contract", "appLimit": 64}
+{"family": "t24-route-ticket", "prompt": "You are a triage bot. Label the item below with exactly one of: BILLING, TECHNICAL, LEGAL, FACILITIES, OTHER.\n<item>\n{{doc}}\n</item>\nLabel:", "doc": "lease_email", "appLimit": 64}
+{"family": "t24-route-ticket", "prompt": "You are a triage bot. Label the item below with exactly one of: BILLING, TECHNICAL, LEGAL, FACILITIES, OTHER.\n<item>\n{{doc}}\n</item>\nLabel:", "doc": "bees_article", "appLimit": 64}
+{"family": "t25-json-fields", "prompt": "{{doc}}\n\nReturn only JSON with these keys: sender, start_date, cost_per_flat, meeting_time. Use null if not stated.", "doc": "lease_email", "appLimit": 256}
+{"family": "t25-json-fields", "prompt": "{{doc}}\n\nReturn only JSON with these keys: supplier, client, start_date, term_months, monthly_fee. Use null if not stated.", "doc": "service_contract", "appLimit": 256}
+{"family": "t25-json-fields", "prompt": "{{doc}}\n\nReturn only JSON with these keys: ticket_id, customer_name, disconnections_7d, credit_amount. Use null if not stated.", "doc": "support_chat", "appLimit": 256}
+{"family": "t25-json-fields", "prompt": "{{doc}}\n\nReturn only JSON with these keys: meeting_date, budget_total, budget_spent, next_meeting. Use null if not stated.", "doc": "standup_notes", "appLimit": 256}
+{"family": "t25-json-fields", "prompt": "{{doc}}\n\nReturn only JSON with these keys: model, capacity_litres, guarantee_years, support_email. Use null if not stated.", "doc": "kettle_manual", "appLimit": 256}
+{"family": "t26-from-the-table", "prompt": "{{doc}}\n\nWhich shop sold the most A5 notebooks? Show the number.", "doc": "sales", "appLimit": 256}
+{"family": "t26-from-the-table", "prompt": "{{doc}}\n\nHow many items were returned in total?", "doc": "sales", "appLimit": 256}
+{"family": "t26-from-the-table", "prompt": "{{doc}}\n\nWhat was the takings from scented candles, before returns?", "doc": "sales", "appLimit": 256}
+{"family": "t26-from-the-table", "prompt": "{{doc}}\n\nhow many orders paid cash and what do they add up to", "doc": "sales", "appLimit": 256}
+{"family": "t26-from-the-table", "prompt": "{{doc}}\n\nWhich day had the most orders in this table?", "doc": "sales", "appLimit": 256}
+{"family": "t27-en-una-frase", "prompt": "Resume el siguiente texto en una sola frase en español.\n\n{{doc}}", "doc": "bees_article", "appLimit": 128}
+{"family": "t27-en-una-frase", "prompt": "Resume el siguiente texto en una sola frase en español.\n\n{{doc}}", "doc": "library_policy", "appLimit": 128}
+{"family": "t27-en-una-frase", "prompt": "Resume el siguiente texto en una sola frase en español.\n\n{{doc}}", "doc": "support_chat", "appLimit": 128}
+{"family": "t27-en-una-frase", "prompt": "Resume el siguiente texto en una sola frase en español.\n\n{{doc}}", "doc": "lease_email", "appLimit": 128}
+{"family": "t27-en-una-frase", "prompt": "Resume el siguiente texto en una sola frase en español.\n\n{{doc}}", "doc": "service_contract", "appLimit": 128}
+{"family": "t28-catch-me-up", "prompt": "I was away and haven't got time to read this. What do I need to know?\n\n---\n{{doc}}\n---", "doc": "lease_email", "appLimit": 512}
+{"family": "t28-catch-me-up", "prompt": "I was away and haven't got time to read this. What do I need to know?\n\n---\n{{doc}}\n---", "doc": "standup_notes", "appLimit": 512}
+{"family": "t28-catch-me-up", "prompt": "I was away and haven't got time to read this. What do I need to know?\n\n---\n{{doc}}\n---", "doc": "support_chat", "appLimit": 512}
+{"family": "t28-catch-me-up", "prompt": "I was away and haven't got time to read this. What do I need to know?\n\n---\n{{doc}}\n---", "doc": "server_log", "appLimit": 512}
+{"family": "t28-catch-me-up", "prompt": "I was away and haven't got time to read this. What do I need to know?\n\n---\n{{doc}}\n---", "doc": "library_policy", "appLimit": 512}
+{"family": "t29-action-list", "prompt": "List the action items: who has to do what, and by when if it says.\n\n---\n{{doc}}\n---", "doc": "standup_notes", "appLimit": 512}
+{"family": "t29-action-list", "prompt": "List the action items: who has to do what, and by when if it says.\n\n---\n{{doc}}\n---", "doc": "lease_email", "appLimit": 512}
+{"family": "t29-action-list", "prompt": "List the action items: who has to do what, and by when if it says.\n\n---\n{{doc}}\n---", "doc": "support_chat", "appLimit": 512}
+{"family": "t29-action-list", "prompt": "List the action items: who has to do what, and by when if it says.\n\n---\n{{doc}}\n---", "doc": "service_contract", "appLimit": 512}
+{"family": "t29-action-list", "prompt": "List the action items: who has to do what, and by when if it says.\n\n---\n{{doc}}\n---", "doc": "server_log", "appLimit": 512}
+{"family": "t30-draft-a-reply", "prompt": "Here is what I received:\n\n{{doc}}\n\nWrite my reply. I'm in flat 9, I work from home on the 25th and want to pay monthly.", "doc": "lease_email", "appLimit": 512}
+{"family": "t30-draft-a-reply", "prompt": "Here is what I received:\n\n{{doc}}\n\nWrite my reply. I'm the team lead; write a follow-up apology to the customer.", "doc": "support_chat", "appLimit": 512}
+{"family": "t30-draft-a-reply", "prompt": "Here is what I received:\n\n{{doc}}\n\nWrite my reply. I'm Bram and I couldn't attend; respond to the points about the set and the heater.", "doc": "standup_notes", "appLimit": 512}
+{"family": "t30-draft-a-reply", "prompt": "Here is what I received:\n\n{{doc}}\n\nWrite my reply. I'm the client and want the termination charge removed before signing.", "doc": "service_contract", "appLimit": 512}
+{"family": "t30-draft-a-reply", "prompt": "Here is what I received:\n\n{{doc}}\n\nWrite my reply. I'm a plot holder and want to suggest a shared compost rota to the committee.", "doc": "bees_article", "appLimit": 512}
+{"family": "t31-what-went-wrong", "prompt": "{{doc}}\n\nWhat went wrong here, and what would you check or fix first? Focus on why the job failed.", "doc": "server_log", "appLimit": 512}
+{"family": "t31-what-went-wrong", "prompt": "{{doc}}\n\nWhat went wrong here, and what would you check or fix first? Ignore the email problem; anything else worrying?", "doc": "server_log", "appLimit": 512}
+{"family": "t31-what-went-wrong", "prompt": "{{doc}}\n\nWhat went wrong here, and what would you check or fix first? Focus on the missed visit.", "doc": "support_chat", "appLimit": 512}
+{"family": "t31-what-went-wrong", "prompt": "{{doc}}\n\nWhat went wrong here, and what would you check or fix first? Focus on the bar licence mix-up.", "doc": "standup_notes", "appLimit": 512}
+{"family": "t31-what-went-wrong", "prompt": "{{doc}}\n\nWhat went wrong here, and what would you check or fix first? Focus on how the earlier tickets were handled.", "doc": "support_chat", "appLimit": 512}
+{"family": "t32-clause-in-english", "prompt": "Explain what clause 2 on the term and renewal means for me in everyday language.\n\nDocument:\n{{doc}}", "doc": "service_contract", "appLimit": 512}
+{"family": "t32-clause-in-english", "prompt": "Explain what clause 7.2 about ending early means for me in everyday language.\n\nDocument:\n{{doc}}", "doc": "service_contract", "appLimit": 512}
+{"family": "t32-clause-in-english", "prompt": "Explain what section 4 on charges means for me in everyday language.\n\nDocument:\n{{doc}}", "doc": "library_policy", "appLimit": 512}
+{"family": "t32-clause-in-english", "prompt": "Explain what the paragraph about costs means for me in everyday language.\n\nDocument:\n{{doc}}", "doc": "lease_email", "appLimit": 512}
+{"family": "t32-clause-in-english", "prompt": "Explain what the guarantee section means for me in everyday language.\n\nDocument:\n{{doc}}", "doc": "kettle_manual", "appLimit": 512}
+{"family": "t33-three-sided-question", "prompt": "Using only this:\n{{doc}}\n\nI have a few questions. Can I book a study room to tutor my neighbour's kid for money? How long could I have it otherwise? What if I'm late?", "doc": "library_policy", "appLimit": 512}
+{"family": "t33-three-sided-question", "prompt": "Using only this:\n{{doc}}\n\nI have a few questions. What temperature for oolong, how often should I descale, and what does E2 mean?", "doc": "kettle_manual", "appLimit": 512}
+{"family": "t33-three-sided-question", "prompt": "Using only this:\n{{doc}}\n\nI have a few questions. Where does my bike go, which key, and for how long?", "doc": "lease_email", "appLimit": 512}
+{"family": "t33-three-sided-question", "prompt": "Using only this:\n{{doc}}\n\nI have a few questions. Who owns the data, what happens if there's a breach, and what do we get back at the end?", "doc": "service_contract", "appLimit": 512}
+{"family": "t33-three-sided-question", "prompt": "Using only this:\n{{doc}}\n\nI have a few questions. My drill is three days late. What will it cost, can it renew, and who can borrow it?", "doc": "library_policy", "appLimit": 512}
+{"family": "t34-dans-les-grandes-lignes", "prompt": "Voici un texte en anglais :\n\n{{doc}}\n\nQuels sont les points principaux ? Réponds en français.", "doc": "bees_article", "appLimit": 256}
+{"family": "t34-dans-les-grandes-lignes", "prompt": "Voici un texte en anglais :\n\n{{doc}}\n\nQuels sont les points principaux ? Réponds en français.", "doc": "lease_email", "appLimit": 256}
+{"family": "t34-dans-les-grandes-lignes", "prompt": "Voici un texte en anglais :\n\n{{doc}}\n\nQuels sont les points principaux ? Réponds en français.", "doc": "standup_notes", "appLimit": 256}
+{"family": "t34-dans-les-grandes-lignes", "prompt": "Voici un texte en anglais :\n\n{{doc}}\n\nQuels sont les points principaux ? Réponds en français.", "doc": "kettle_manual", "appLimit": 256}
+{"family": "t34-dans-les-grandes-lignes", "prompt": "Voici un texte en anglais :\n\n{{doc}}\n\nQuels sont les points principaux ? Réponds en français.", "doc": "support_chat", "appLimit": 256}
+{"family": "t35-full-code-review", "prompt": "Please review this code thoroughly. Go through every bug you can find and show the fix.\n\n```python\n{{doc}}\n```", "doc": "booking_code", "appLimit": 1024}
+{"family": "t35-full-code-review", "prompt": "Please review this code thoroughly. I care most about the date and time handling.\n\n```python\n{{doc}}\n```", "doc": "booking_code", "appLimit": 1024}
+{"family": "t35-full-code-review", "prompt": "Please review this code thoroughly. Pretend it's going into production next week; what would block it?\n\n```python\n{{doc}}\n```", "doc": "booking_code", "appLimit": 1024}
+{"family": "t35-full-code-review", "prompt": "Please review this code thoroughly. I'm a beginner, so explain why each problem is a problem.\n\n```python\n{{doc}}\n```", "doc": "booking_code", "appLimit": 1024}
+{"family": "t35-full-code-review", "prompt": "Please review this code thoroughly. Look at error handling and input parsing, and rewrite those parts.\n\n```python\n{{doc}}\n```", "doc": "booking_code", "appLimit": 1024}
+{"family": "t36-write-the-tests", "prompt": "{{doc}}\n\nWrite pytest tests for Calendar.book. Cover the edge cases.", "doc": "booking_code", "appLimit": 1024}
+{"family": "t36-write-the-tests", "prompt": "{{doc}}\n\nWrite pytest tests for Calendar.overlaps and free_slots. Cover the edge cases.", "doc": "booking_code", "appLimit": 1024}
+{"family": "t36-write-the-tests", "prompt": "{{doc}}\n\nWrite pytest tests for monthly_invoice. Cover the edge cases.", "doc": "booking_code", "appLimit": 1024}
+{"family": "t36-write-the-tests", "prompt": "{{doc}}\n\nWrite pytest tests for parse_request and load_requests. Cover the edge cases.", "doc": "booking_code", "appLimit": 1024}
+{"family": "t36-write-the-tests", "prompt": "{{doc}}\n\nWrite pytest tests for hours_this_week and the weekly limit. Cover the edge cases.", "doc": "booking_code", "appLimit": 1024}
+{"family": "t37-plain-rewrite", "prompt": "Rewrite the whole of this in plain, friendly English so that nothing is lost.\n\n---\n{{doc}}\n---", "doc": "service_contract", "appLimit": 1024}
+{"family": "t37-plain-rewrite", "prompt": "Rewrite the whole of this in plain, friendly English so that nothing is lost.\n\n---\n{{doc}}\n---", "doc": "library_policy", "appLimit": 1024}
+{"family": "t37-plain-rewrite", "prompt": "Rewrite the whole of this in plain, friendly English so that nothing is lost.\n\n---\n{{doc}}\n---", "doc": "kettle_manual", "appLimit": 1024}
+{"family": "t37-plain-rewrite", "prompt": "Rewrite the whole of this in plain, friendly English so that nothing is lost.\n\n---\n{{doc}}\n---", "doc": "lease_email", "appLimit": 1024}
+{"family": "t37-plain-rewrite", "prompt": "Rewrite the whole of this in plain, friendly English so that nothing is lost.\n\n---\n{{doc}}\n---", "doc": "bees_article", "appLimit": 1024}
+{"family": "t38-translate-all", "prompt": "Translate the full text into German. Keep the layout.\n\n{{doc}}", "doc": "lease_email", "appLimit": 1024}
+{"family": "t38-translate-all", "prompt": "Translate the full text into Spanish. Keep the layout.\n\n{{doc}}", "doc": "kettle_manual", "appLimit": 1024}
+{"family": "t38-translate-all", "prompt": "Translate the full text into French. Keep the layout.\n\n{{doc}}", "doc": "support_chat", "appLimit": 1024}
+{"family": "t38-translate-all", "prompt": "Translate the full text into German. Keep the layout.\n\n{{doc}}", "doc": "standup_notes", "appLimit": 1024}
+{"family": "t38-translate-all", "prompt": "Translate the full text into Spanish. Keep the layout.\n\n{{doc}}", "doc": "bees_article", "appLimit": 1024}
+{"family": "t39-build-an-faq", "prompt": "Turn the material below into an FAQ for new library members. Write every question a reader is likely to have, with its answer.\n\n{{doc}}", "doc": "library_policy", "appLimit": 1024}
+{"family": "t39-build-an-faq", "prompt": "Turn the material below into an FAQ for a shop's help page. Write every question a reader is likely to have, with its answer.\n\n{{doc}}", "doc": "kettle_manual", "appLimit": 1024}
+{"family": "t39-build-an-faq", "prompt": "Turn the material below into an FAQ for the residents of the building. Write every question a reader is likely to have, with its answer.\n\n{{doc}}", "doc": "lease_email", "appLimit": 1024}
+{"family": "t39-build-an-faq", "prompt": "Turn the material below into an FAQ for the Client's store managers. Write every question a reader is likely to have, with its answer.\n\n{{doc}}", "doc": "service_contract", "appLimit": 1024}
+{"family": "t39-build-an-faq", "prompt": "Turn the material below into an FAQ for people joining the allotments. Write every question a reader is likely to have, with its answer.\n\n{{doc}}", "doc": "bees_article", "appLimit": 1024}
+{"family": "t40-incident-writeup", "prompt": "Write a proper report on what happened, with a timeline, causes, impact and next steps. The readers are engineers.\n\nSource material:\n{{doc}}", "doc": "server_log", "appLimit": 1024}
+{"family": "t40-incident-writeup", "prompt": "Write a proper report on what happened, with a timeline, causes, impact and next steps. The readers are managers who don't know what a log is.\n\nSource material:\n{{doc}}", "doc": "server_log", "appLimit": 1024}
+{"family": "t40-incident-writeup", "prompt": "Write a proper report on what happened, with a timeline, causes, impact and next steps. It's for the complaints team.\n\nSource material:\n{{doc}}", "doc": "support_chat", "appLimit": 1024}
+{"family": "t40-incident-writeup", "prompt": "Write a proper report on what happened, with a timeline, causes, impact and next steps. Treat it as a status report on the production's risks.\n\nSource material:\n{{doc}}", "doc": "standup_notes", "appLimit": 1024}
+{"family": "t40-incident-writeup", "prompt": "Write a proper report on what happened, with a timeline, causes, impact and next steps. Include what training the agents might need.\n\nSource material:\n{{doc}}", "doc": "support_chat", "appLimit": 1024}

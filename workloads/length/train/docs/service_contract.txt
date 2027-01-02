@@ -1,0 +1,83 @@
+SERVICES AGREEMENT
+
+This Agreement is made on 4 January between Quillstone Analytics Ltd ("the Supplier") and Marrow & Fen Garden Centres Ltd ("the Client").
+
+1. Services
+1.1 The Supplier shall provide a weekly sales and stock reporting service covering the Client's six retail sites, including a dashboard, a written summary issued each Monday by 10:00, and up to eight hours per month of analyst time for ad hoc questions.
+1.2 Unused analyst hours do not carry over to the following month.
+1.3 Work beyond the included hours shall be charged at 95 pounds per hour and only with the Client's prior written approval.
+
+2. Term
+2.1 This Agreement begins on 1 February and continues for an initial term of eighteen months.
+2.2 After the initial term it renews automatically for successive periods of twelve months unless either party gives written notice of non-renewal at least ninety days before the end of the current period.
+
+3. Fees and payment
+3.1 The monthly fee is 1,650 pounds excluding VAT, invoiced in advance on the first working day of each month.
+3.2 Invoices are payable within thirty days. Overdue sums accrue interest at 4 percent per annum above the base rate.
+3.3 The Supplier may increase the fee once in each renewal period by no more than 5 percent, on sixty days' written notice. The fee is fixed during the initial term.
+
+4. Client obligations
+4.1 The Client shall provide read access to its point-of-sale export and stock system and shall notify the Supplier at least ten working days before changing either system.
+4.2 Delays caused by the Client's failure to meet clause 4.1 shall not count against the Supplier's service levels.
+
+5. Service levels
+5.1 The Monday summary shall be delivered on time in at least 95 percent of weeks in any rolling quarter.
+5.2 If the Supplier misses this level, the Client is entitled to a credit of 10 percent of the monthly fee for that quarter. Credits are the Client's sole remedy for late delivery.
+
+6. Data and confidentiality
+6.1 All data supplied by the Client remains the Client's property.
+6.2 The Supplier shall not use Client data to train models or benchmarks offered to third parties.
+6.3 Each party shall keep the other's confidential information secret for the term and three years afterwards.
+6.4 The Supplier shall notify the Client of any personal data breach within 48 hours of becoming aware of it.
+
+7. Termination
+7.1 Either party may terminate immediately by written notice if the other commits a material breach and fails to remedy it within thirty days of being asked to.
+7.2 The Client may terminate for convenience after month twelve of the initial term on ninety days' notice, paying an early termination charge equal to one month's fee.
+7.3 On termination the Supplier shall return the Client's data in CSV format within fifteen working days and then delete its copies, except backups, which expire within ninety days.
+
+8. Liability
+8.1 Neither party excludes liability for death or personal injury caused by negligence, or for fraud.
+8.2 Subject to 8.1, each party's total liability in any contract year is limited to the fees paid in that year.
+8.3 Neither party is liable for loss of profit or for indirect loss.
+
+9. General
+9.1 Any change to this Agreement must be in writing and signed by both parties.
+9.2 This Agreement is governed by the law of England and Wales.
+
+Schedule 1 - Description of the weekly service
+
+S1.1 The dashboard shall show, for each site and for the group as a whole: net sales by week against the same week in the previous year; gross margin by product category; stock on hand in units and at cost; lines with more than sixteen weeks of cover; and lines that have been out of stock for two days or more during the week.
+S1.2 The written summary shall be no longer than two pages and shall identify the three most significant changes since the previous week, with a suggested action for each where the Supplier reasonably can.
+S1.3 Live plants shall be reported separately from hard goods, and wastage of live plants shall be reported by site where the stock system records it.
+S1.4 Between 1 March and 30 June, and again between 15 November and 24 December, the dashboard shall additionally refresh on Thursdays.
+
+Schedule 2 - Onboarding
+
+S2.1 The Supplier shall complete onboarding within six weeks of the start date. Onboarding consists of connecting to the data sources, agreeing the category mapping, loading two years of history and running two trial reports.
+S2.2 The onboarding fee is 2,400 pounds excluding VAT, payable half on signature and half on acceptance of the second trial report.
+S2.3 The Client shall confirm or reject each trial report within five working days. A report not rejected with reasons in that time is treated as accepted.
+S2.4 If onboarding is not complete within ten weeks for reasons attributable to the Supplier, the Client may terminate without charge and shall be refunded any onboarding fee paid.
+
+Schedule 3 - Security
+
+S3.1 Client data shall be stored in data centres located in the United Kingdom or the European Economic Area.
+S3.2 Access to Client data shall be limited to named members of staff using individual accounts with two-factor authentication. The list of names shall be provided on request.
+S3.3 The Supplier shall not copy Client data to personal devices or removable media.
+S3.4 The Supplier may use sub-processors for hosting and email delivery. It shall give thirty days' notice before adding or replacing a sub-processor, and the Client may object on reasonable grounds.
+S3.5 The Client may audit the Supplier's compliance with this Schedule once in any twelve months on fifteen working days' notice, at the Client's own cost.
+
+Signed for the Supplier: H. Vantongeren, Director
+Signed for the Client: M. Abernathy-Osei, Finance Manager
+
+Schedule 4 - Contacts, review and escalation
+
+S4.1 Each party shall name one contract manager and one deputy, and shall tell the other within five working days of any change.
+S4.2 The contract managers shall meet once a quarter to review service levels, analyst hours used, open questions and planned system changes. The Supplier shall circulate a short note of each meeting within three working days.
+S4.3 A disagreement that the contract managers cannot settle within ten working days shall be referred to one director of each party. If the directors cannot settle it within a further fifteen working days, either party may propose mediation before starting court proceedings.
+S4.4 Nothing in this Schedule prevents either party from seeking an urgent court order to protect its confidential information or data.
+
+Schedule 5 - Planned absence and continuity
+
+S5.1 The Supplier shall ensure that at least two members of staff are able to produce the Monday summary.
+S5.2 Where a Monday is a public holiday in England, the summary is due at 10:00 on the next working day.
+S5.3 The Supplier shall keep a written description of how each report is produced and shall supply a copy to the Client on termination, excluding the Supplier's own reusable software.
