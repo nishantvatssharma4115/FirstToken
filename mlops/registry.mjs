@@ -1,11 +1,12 @@
 // The model registry: one JSON file, replaced atomically, with an event log that can only grow.
 import fs from 'node:fs';
 import path from 'node:path';
-import {sha256, manifestPath} from './artifacts.mjs';
+import {sha256, manifestPath, ARTIFACTS} from './artifacts.mjs';
 
 const STATUSES = ['champion', 'candidate', 'rejected', 'retired'];
 const TYPES = ['registered', 'evaluated', 'promoted', 'rejected', 'rollback'];
-export const emptyRegistry = () => ({version: 1, champion: null, previous: null, models: [], events: []});
+// artifacts: where the models of this line are. Left out for the first line, whose file is older than this field.
+export const emptyRegistry = (artifacts = ARTIFACTS.output_tokens) => ({version: 1, ...(artifacts === ARTIFACTS.output_tokens ? {} : {artifacts}), champion: null, previous: null, models: [], events: []});
 
 // Each event carries the hash of the one before it, so an edited, reordered or removed entry breaks the chain.
 const eventHash = ({hash, ...e}) => sha256(JSON.stringify(Object.keys(e).sort().map(k => [k, e[k]])));
@@ -32,6 +33,7 @@ export function championStack(events) {
 export function checkRegistry(reg) {
   const p = [];
   if (reg?.version !== 1 || !Array.isArray(reg.models) || !Array.isArray(reg.events)) return ['the registry has an unknown format'];
+  if (reg.artifacts !== undefined && !Object.values(ARTIFACTS).includes(reg.artifacts)) p.push('the registry points at an unknown folder');
   let previousHash = null;
   for (const [i, e] of reg.events.entries()) {
     if (e.seq !== i + 1 || e.previousHash !== previousHash || e.hash !== eventHash(e)) {
@@ -45,7 +47,7 @@ export function checkRegistry(reg) {
   if (new Set(ids).size !== ids.length) p.push('a model id appears twice');
   for (const m of reg.models) {
     if (!STATUSES.includes(m.status)) p.push(`${m.id} has the unknown status "${m.status}"`);
-    if (m.manifest !== manifestPath(m.id)) p.push(`${m.id} points at an unexpected manifest path`);
+    if (m.manifest !== manifestPath(m.id, reg.artifacts)) p.push(`${m.id} points at an unexpected manifest path`);
     if (!reg.events.some(e => e.type === 'registered' && e.model === m.id)) p.push(`${m.id} has no registration event`);
   }
   const champions = reg.models.filter(m => m.status === 'champion').map(m => m.id);
@@ -57,9 +59,9 @@ export function checkRegistry(reg) {
   return p;
 }
 
-export function loadRegistry(file) {
+export function loadRegistry(file, artifacts) {
   let text;
-  try { text = fs.readFileSync(file, 'utf8'); } catch (e) { if (e.code === 'ENOENT') return emptyRegistry(); throw e; }
+  try { text = fs.readFileSync(file, 'utf8'); } catch (e) { if (e.code === 'ENOENT') return emptyRegistry(artifacts); throw e; }
   return JSON.parse(text);
 }
 
@@ -88,11 +90,11 @@ function lock(file) {
 }
 
 // Read, change and write under a lock. The change is refused if the file is inconsistent or the log would lose an entry.
-export function updateRegistry(file, change) {
+export function updateRegistry(file, change, artifacts) {
   fs.mkdirSync(path.dirname(file), {recursive: true});
   const unlock = lock(file);
   try {
-    const reg = loadRegistry(file), before = reg.events.map(e => e.hash);
+    const reg = loadRegistry(file, artifacts), before = reg.events.map(e => e.hash);
     const broken = checkRegistry(reg);
     if (broken.length) throw new Error('The registry is not consistent, so nothing was changed: ' + broken.join('; '));
     const result = change(reg);

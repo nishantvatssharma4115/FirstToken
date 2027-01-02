@@ -8,7 +8,7 @@
 // `features` is the array made by ml/features.mjs for model.featureVersion ("f1" is what engine.history() returns).
 
 export const KINDS = ['constant', 'tree', 'linear', 'gbdt', 'mlp', 'online'];
-export const FEATURE_COUNT = {f1: 5, f2: 24};
+export const FEATURE_COUNT = {f1: 5, f2: 24, p1: 25, h1: 66}; // f: from recent traffic (features.mjs). p, h: from the prompt (prompt-features.mjs)
 const MIN = 1, MAX = 4096;          // same output clamp as engine.predict
 const QUANTILES = ['low', 'p50', 'high'];
 

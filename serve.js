@@ -111,12 +111,14 @@ async function main(argv) {
     extra = {worker: createOllamaWorker({model, baseUrl, promptFor: sizedPrompt, deadlineMs: cfg.timeoutMs})};
   }
   const db = process.env.FIRSTTOKEN_DB || path.join(__dirname, '.firsttoken', 'experiments.sqlite');
-  const gw = createGateway({...cfg, ...extra, modelRoot: __dirname, dbFile: db === 'off' ? null : db});
+  const gw = createGateway({...cfg, ...extra, modelRoot: __dirname, lengthModel: process.env.FIRSTTOKEN_LENGTH_MODEL || null, dbFile: db === 'off' ? null : db});
   const port = await gw.listen();
   link?.ready({port, fleetPort: gw.fleetPort});
   console.log(`FirstToken (${asFleet ? `coordinator for ${real ? 'real' : 'SYNTHETIC'} worker processes, which connect to 127.0.0.1:${gw.fleetPort}` : real ? 'real local model ' + extra.worker.modelId : extra.worker ? 'local Ollama model' : 'MOCK worker, no model is running'}): http://${HOST}:${port}/app/`);
   console.log(`Policy ${gw.queue.config().policy}. Experiments are kept in ${gw.store.kind === 'sqlite' ? db : 'memory only' + (gw.store.reason ? ` (${db}: ${gw.store.reason})` : '')}. Ctrl-C to stop.`);
-  console.log(gw.estimator.source === 'registry' ? `Answer lengths are predicted by ${gw.estimator.id}, the champion in the model registry.`
+  if (gw.estimator.task === 'answer_tokens') console.log(gw.estimator.source === 'registry' ? `Answer lengths are predicted from the prompt by ${gw.estimator.id} (${gw.estimator.status} in mlops/length). Only rules that use predictions notice, for example guarded.`
+    : `Answer lengths are NOT predicted from the prompt: ${gw.estimator.reason}. Every request counts as equally long.`);
+  else console.log(gw.estimator.source === 'registry' ? `Answer lengths are predicted by ${gw.estimator.id}, the champion in the model registry.`
     : `Answer lengths are NOT predicted, a constant is used instead: ${gw.estimator.reason}.`);
   if (!isLoopback(cfg.bind)) console.warn(`WARNING: listening on ${cfg.bind}. Anyone who can reach this address can submit jobs and read results: there is no sign-in.`);
   let stopping = false;

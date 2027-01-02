@@ -6,12 +6,15 @@ import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
 import {loadModel, FEATURE_COUNT} from '../ml/runtime.mjs';
 import {createFeatures, FEATURES} from '../ml/features.mjs';
+import {PROMPT_FEATURES} from '../ml/prompt-features.mjs';
 
 const E = createRequire(import.meta.url)('../engine.js');
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const ID = /^[a-z0-9][a-z0-9._-]{0,63}$/;
 export const sha256 = data => crypto.createHash('sha256').update(data).digest('hex');
-export const manifestPath = id => `ml/artifacts/${id}/manifest.json`;
+// Two lines of models: lengths guessed from recent traffic, and lengths guessed from the prompt (mlops/length/).
+export const ARTIFACTS = {output_tokens: 'ml/artifacts', answer_tokens: 'ml/length/artifacts'};
+export const manifestPath = (id, folder = ARTIFACTS.output_tokens) => `${folder}/${id}/manifest.json`;
 
 // Training and validation rows only. The test rows are dropped here, so nothing in mlops/ can read them by accident.
 export function loadTrace(root = ROOT) {
@@ -23,13 +26,14 @@ export function loadTrace(root = ROOT) {
 }
 
 // Versions that both the feature code and the runtime know, with the same number of features.
-export const featureVersions = () => Object.keys(FEATURES).filter(v => FEATURE_COUNT[v] === FEATURES[v].names.length);
+export const featureVersions = (task = 'output_tokens') => { const known = task === 'answer_tokens' ? PROMPT_FEATURES : FEATURES; return Object.keys(known).filter(v => FEATURE_COUNT[v] === known[v].names.length); };
 
 // Returns {id, ok, problems, manifest, manifestSha256, model}. It never throws for a bad artifact: the caller decides.
-export function checkArtifact(id, {root = ROOT, trace, pinned = null} = {}) {
+export function checkArtifact(id, {root = ROOT, trace, pinned = null, task = 'output_tokens', folder: line = ARTIFACTS[task]} = {}) {
   const problems = [], out = {id, ok: false, problems, manifest: null, manifestSha256: null, model: null};
   if (!ID.test(id)) { problems.push('the id is not a plain lower-case name'); return out; }
-  const folder = path.join(root, 'ml/artifacts', id);
+  if (line !== ARTIFACTS[task]) { problems.push('the registry points at an unexpected folder'); return out; }
+  const folder = path.join(root, line, id);
   let raw;
   try { raw = fs.readFileSync(path.join(folder, 'manifest.json')); } catch { problems.push('manifest.json is missing'); return out; }
   out.manifestSha256 = sha256(raw);
@@ -38,7 +42,7 @@ export function checkArtifact(id, {root = ROOT, trace, pinned = null} = {}) {
   try { m = JSON.parse(raw); } catch { problems.push('manifest.json is not valid JSON'); return out; }
   out.manifest = m;
   if (m.id !== id) problems.push(`the manifest is for "${m.id}", not "${id}"`);
-  if (m.task !== 'output_tokens') problems.push(`the task is "${m.task}", expected "output_tokens"`);
+  if (m.task !== task) problems.push(`the task is "${m.task}", expected "${task}"`);
 
   const files = m.sha256 && typeof m.sha256 === 'object' ? Object.entries(m.sha256) : [];
   if (!files.some(([f]) => f === 'model.json')) problems.push('the manifest has no hash for model.json');
@@ -57,7 +61,7 @@ export function checkArtifact(id, {root = ROOT, trace, pinned = null} = {}) {
     } catch (e) { problems.push('model.json cannot be loaded: ' + e.message); }
   }
 
-  const versions = featureVersions();
+  const versions = featureVersions(task);
   if (!versions.includes(m.featureVersion))
     problems.push(`feature version "${m.featureVersion}" is not one this project can compute (${versions.join(', ')})`);
   if (trace) {

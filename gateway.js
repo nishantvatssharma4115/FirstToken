@@ -14,6 +14,7 @@ const {createStreams} = require('./runtime/streams');
 const {createMetrics} = require('./runtime/metrics');
 const {openStore} = require('./runtime/store');
 const {loadChampion} = require('./runtime/estimator');
+const {loadLengthModel} = require('./runtime/length-model');
 const {createIdempotency} = require('./runtime/idempotency');
 const {createExperiments} = require('./runtime/experiments');
 const {createApi} = require('./runtime/api-v1');
@@ -42,17 +43,18 @@ function configFromEnv(env = process.env) {
 
 function createGateway(opts = {}) {
   const {port = 8787, worker = opts.fleet?.worker ?? createMockWorker(), now, historyFile = null, dbFile = null, bind = HOST, allowedHosts = [],
-    modelRoot = null, fleet = null, onFatal = null, ...qopts} = opts; // modelRoot: the folder with mlops/registry.json and ml/artifacts/. Without it, no model is loaded
+    modelRoot = null, lengthModel = null, fleet = null, onFatal = null, ...qopts} = opts; // modelRoot: the folder with mlops/registry.json and ml/artifacts/. Without it, no model is loaded
+  // lengthModel: the id of a model in mlops/length/ that predicts from the prompt. For live requests only, and only when it is named
   // fleet: fleet/coordinator.js, for worker processes of their own (docs/FLEET.md). onFatal(error): the job store has failed, the process must end
   const history = createHistory({file: historyFile}); // opt-in: disabled without a file
   const streams = createStreams(), metrics = createMetrics({version: VERSION}), store = openStore(dbFile);
-  const champion = loadChampion(modelRoot), idempotency = createIdempotency({store: fleet?.store ?? null});
+  const champion = loadChampion(modelRoot), live = lengthModel ? loadLengthModel(modelRoot ?? __dirname, lengthModel, {servedModel: worker.mock === false ? worker.modelId ?? null : null}) : champion, idempotency = createIdempotency({store: fleet?.store ?? null});
   const fleetOptions = fleet && {...fleet.queueOptions, fatal(error, open) {
     fleet.halt(error);
     for (const id of open) streams.output('end', id, {state: 'open', error: 'store_unavailable'});
     onFatal?.(error);
   }};
-  const queue = createQueue({maxRetries: 2, breakerThreshold: 3, ...qopts, ...fleetOptions, worker, now, output: streams.output, estimator: champion.create(),
+  const queue = createQueue({maxRetries: 2, breakerThreshold: 3, ...qopts, ...fleetOptions, worker, now, output: streams.output, estimator: live.create(),
     observe(ev) { metrics.observe(ev); idempotency.observe(ev, id => queue.inspect(id)); }});
   fleet?.attach(queue); // jobs of an earlier life come back before anybody can send new ones
   const checkHost = hostGuard({bind, allowedHosts}), files = createStatic(__dirname);
@@ -72,7 +74,7 @@ function createGateway(opts = {}) {
     return {mock: s.mock, policy: s.config.policy, scenario, ids};
   }
   const experiments = createExperiments({queue, worker, now, store, champion});
-  const api = createApi({queue, worker, streams, metrics, experiments, burst, liveReason, champion, idempotency, fleet, local: isLoopback(bind), root: __dirname, modelRoot: modelRoot ?? __dirname, version: VERSION, startedAt: Date.now()});
+  const api = createApi({queue, worker, streams, metrics, experiments, burst, liveReason, champion: live, traceChampion: champion, idempotency, fleet, local: isLoopback(bind), root: __dirname, modelRoot: modelRoot ?? __dirname, version: VERSION, startedAt: Date.now()});
 
   // Comparisons get the worker to themselves. They stop when the caller disconnects, so live jobs never wait for nobody.
   async function exclusively(res, run) {
@@ -166,7 +168,7 @@ function createGateway(opts = {}) {
   };
 
   return {
-    queue, handler, BURST, store, estimator: champion.info,
+    queue, handler, BURST, store, estimator: live.info,
     fleetPort: null,
     async listen() {
       if (fleet) this.fleetPort = await fleet.listen();

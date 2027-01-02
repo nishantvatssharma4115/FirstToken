@@ -179,7 +179,7 @@ function createQueue(opts = {}) {
       startOrder: j.startOrder, worker: j.worker, arrivedAt: j.arrivedAt, dispatchedAt: j.dispatchedAt, waitMs: j.waitMs,
       firstPacketMs: j.firstPacketMs, firstTextMs: j.firstTextMs, totalMs: j.totalMs,
       tpotMs: gaps > 0 && j.lastTextMs !== null ? (j.lastTextMs - j.firstTextMs) / gaps : null, outputTokens: j.outputTokens,
-      predictedOutput: j.ticket.predictedOutput ?? null, predictedLow: j.ticket.predictedLow ?? null, predictedHigh: j.ticket.predictedHigh ?? null,
+      predictedOutput: j.ticket.predictedOutput ?? null, predictedLow: j.ticket.predictedLow ?? null, predictedHigh: j.ticket.predictedHigh ?? null, ...(j.predictedBy ? {predictedBy: j.predictedBy} : {}),
       visibleChunks: j.visibleChunks, attempts: j.attempts, metFirstTokenGoal: metGoal(j),
       metDeadline: j.deadlineMs === null || !isFinal(j.state) ? null : inTime(j), fault: j.fault, error: j.error,
       phase: phaseOf(j), progress: j.progress && {...j.progress}, timing: {...j.timing}, engine: j.engine && {...j.engine}, temperature: j.generation.temperature, seed: j.generation.seed,
@@ -282,7 +282,8 @@ function createQueue(opts = {}) {
     running.delete(j); totals[state]++;
     // An answer that ran into maxTokens was cut off, so its length says nothing about how long it would have been.
     const natural = state === 'done' && Number.isInteger(j.outputTokens) && !(j.maxTokens !== null && j.outputTokens >= j.maxTokens);
-    advise(e => natural ? e.finish(j.id, clock(), j.outputTokens) : e.drop(j.id));
+    // Only some estimators (runtime/length-model.js) can use "at least this long".
+    advise(e => natural ? e.finish(j.id, clock(), j.outputTokens) : state === 'done' && e.cut && Number.isInteger(j.outputTokens) ? e.cut(j.id, clock(), j.outputTokens) : e.drop(j.id));
     if (state === 'done') sched.onComplete(j.ticket, clock(), {outputTokens: j.outputTokens ?? j.visibleChunks});
     else sched.onComplete(j.ticket, clock(), used(j)); // also when it was picked but never started, so that nothing is charged
     const base = {id: j.id, totalMs: j.totalMs, bypassed: j.ticket.passed};
@@ -481,7 +482,7 @@ function createQueue(opts = {}) {
       throw new HttpError(503, 'store_unavailable', 'the request could not be stored', {'retry-after': '5'});
     }
     nextId = n; planCount++;
-    admit(j, arrivedAt);
+    admit(j, arrivedAt, false, prompt);
     totals.submitted++;
     emit('arrival', {id: j.id, inputTokens, sizeSource, queued: waitingCount(), tenant, priority});
     pump();
@@ -499,9 +500,11 @@ function createQueue(opts = {}) {
       charged: 0, assignment: null, outcome: null, lastError: null, previous: null, sealed: false, ask: {id, model, inputTokens, maxTokens, predictedOutput: null, avoid: null},
       generation, progress: null, engine: null, timing: {received: 0}, lifecycle: [{state: 'queued', t: arrivedAt}]};
   }
-  function admit(j, t, wait = false) {
-    const p = advise(e => e.predict({id: j.id, arrival: j.arrivedAt, inputTokens: j.inputTokens})), most = v => Math.min(v, j.maxTokens ?? Infinity); // never longer than allowed
+  // Only an estimator that says readsPrompt gets the prompt and the answer limit. The prompt is not kept here, and after a restart there is none.
+  function admit(j, t, wait = false, prompt = null) {
+    const p = advise(e => e.predict({id: j.id, arrival: j.arrivedAt, inputTokens: j.inputTokens, ...(e.readsPrompt ? {prompt, maxTokens: j.maxTokens} : {})})), most = v => Math.min(v, j.maxTokens ?? Infinity); // never longer than allowed
     if (p && Number.isFinite(p.p50)) Object.assign(j.ticket, {predictedOutput: most(p.p50), predictedLow: most(p.low), predictedHigh: most(p.high)});
+    if (p?.source) j.predictedBy = p.reason ? `${p.source}:${p.reason}` : p.source;
     j.ask.predictedOutput = j.ticket.predictedOutput ?? null;
     jobs.set(j.id, j);
     if (!wait) sched.push(j.ticket, t);
@@ -659,7 +662,7 @@ function createQueue(opts = {}) {
     totals: Object.fromEntries(['submitted', 'done', 'failed', 'cancelled'].map(k => [k, totals[k] - atReset[k]]))}); // since the last reset; summary covers only the jobs still listed
 
   return {submit, cancel, restore, fail: die, configure, checkConfigure, reset, snapshot, state, summary, emit, idle, lease, readiness, drain, slots,
-    totals: () => ({...totals}), explain,
+    totals: () => ({...totals}), explain, estimatorStatus: () => advise(e => e.status?.() ?? null),
     get: id => { const j = jobs.get(id); return j ? view(j) : null; },
     inspect: id => { const j = jobs.get(id); return j ? inspectJob(j) : null; },
     config: publicConfig, clock, eventsSince: n => events.filter(e => e.seq > n),

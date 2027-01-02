@@ -36,6 +36,13 @@ function createMetrics({version}) {
       put('running', 'gauge', 'Worker calls for live jobs', [['', s.running.length]]);
       put('workers', 'gauge', 'Worker slots by state', ['idle', 'busy', 'stopping', 'open'].map(k => [`state="${k}"`, s.workers.filter(w => w.state === k).length]));
       put('ready', 'gauge', 'Whether the gateway can take work', [['', queue.readiness().ready ? 1 : 0]]);
+      const guess = queue.estimatorStatus?.();
+      if (guess) { // the reasons are a fixed list (runtime/length-model.js)
+        put('predictions_total', 'counter', 'Answer lengths predicted from the prompt, and requests that got the fixed length instead', [['source="model"', guess.predictions], ...Object.entries(guess.fallbacks).map(([k, v]) => [`source="fallback",reason="${k}"`, v])]);
+        put('prediction_paused', 'gauge', 'Whether the prediction model is paused', [['', guess.pausedBecause ? 1 : 0]]);
+        if (guess.watched.insideInterval !== null) put('prediction_inside_interval_ratio', 'gauge', 'Share of recent answers inside the predicted 80% interval', [['', guess.watched.insideInterval]]);
+        if (guess.drift) put('prediction_drift', 'gauge', 'Shift of the prompts since training: 0 stable, 1 watch, 2 act', [['', ['stable', 'watch', 'act'].indexOf(guess.drift.level)]]);
+      }
       if (fleet) {
         const now = fleet.workers.filter(w => !['left', 'unreachable'].includes(w.state)), n = fleet.counters;
         put('fleet_epoch', 'gauge', 'How often this job store has been started', [['', fleet.epoch]]);

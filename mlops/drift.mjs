@@ -32,6 +32,13 @@ export function psi(reference, recent, bins = 10) {
   return {index, chance: chance(edges.length, reference.length, recent.length), outside: (b[0] + b[k - 1]) / recent.length};
 }
 
+// The same index when only counts per bin were kept, as in a manifest. Used by the gateway, which stores no values.
+export function psiCounts(a, b) {
+  const n = a.reduce((s, v) => s + v, 0), m = b.reduce((s, v) => s + v, 0), k = a.length; let index = 0;
+  for (let i = 0; i < k; i++) { if (!a[i] && !b[i]) continue; const p = (a[i] + .5) / (n + .5 * k), q = (b[i] + .5) / (m + .5 * k); index += (q - p) * Math.log(q / p); }
+  return {index, chance: chance(k - 1, n, m)};
+}
+
 const median = values => { const s = Float64Array.from(values).sort(); return s[Math.ceil(s.length / 2) - 1]; };
 const undoLog = name => /^log_/.test(name) ? Math.expm1 : v => v;
 const TEXT = {log_size: 'Prompt size (tokens)', log_gap: 'Gap since the previous request (ms)', arrivals_1s: 'Arrivals in the last second (log)',

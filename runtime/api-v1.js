@@ -12,7 +12,7 @@ function only(body, allowed) {
 }
 const missing = what => new HttpError(404, 'not_found', 'unknown ' + what);
 
-function createApi({queue, worker, streams, metrics, experiments, burst, liveReason, champion, idempotency, fleet = null, local = true, root, modelRoot = root, version, startedAt}) {
+function createApi({queue, worker, streams, metrics, experiments, burst, liveReason, champion, traceChampion = champion, idempotency, fleet = null, local = true, root, modelRoot = root, version, startedAt}) {
   const state = () => ({...queue.state(), estimator: champion.info});
   // A fleet's store still knows jobs that memory has forgotten or that an earlier coordinator finished.
   const job = id => queue.inspect(id) ?? fleet?.store.job(id) ?? (() => { throw missing('job'); })();
@@ -122,7 +122,12 @@ function createApi({queue, worker, streams, metrics, experiments, burst, liveRea
     }],
     ['GET', '/v1/registry', ({res}) => {
       let reg = null; try { reg = JSON.parse(readReport(path.join(modelRoot, 'mlops', 'registry.json'))); } catch { /* the estimator says why */ }
-      send(res, 200, {...(reg && typeof reg === 'object' ? reg : {available: false}), estimator: champion.info});
+      send(res, 200, {...(reg && typeof reg === 'object' ? reg : {available: false}), estimator: traceChampion.info});
+    }],
+    // The line of models that read the prompt: its registry, which one is used now, and how it does. Counts only.
+    ['GET', '/v1/prediction', ({res}) => {
+      const read = (...p) => { try { return JSON.parse(readReport(path.join(modelRoot, ...p))); } catch { return null; } };
+      send(res, 200, {registry: read('mlops', 'length', 'registry.json'), estimator: champion.info.task === 'answer_tokens' ? champion.info : null, live: queue.estimatorStatus()});
     }],
     ['GET', '/v1/research', ({res}) => {
       let names = []; try { names = fs.readdirSync(reports).filter(f => /^[\w-][\w.-]*\.json$/.test(f)).map(f => f.slice(0, -5)).sort(); } catch { /* none yet */ }

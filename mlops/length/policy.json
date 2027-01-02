@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "note": "Gates for a model that predicts the answer length from the prompt. Written on 2027-01-02 from ml/length/PROTOCOL.md, before any candidate existed. Every evaluation stores the hash of this file.",
+  "predictor": {"minPairOrderGain": 0.05, "coverage80": [0.7, 0.9], "maxLatencyP99Ms": 2},
+  "scheduling": {"minGain": 0.05, "maxHarm": 0.1, "maxHarmUpper": 0.25, "maxTotalTime": 0.05},
+  "promotion": "By hand only. Not shown counts as no."
+}
