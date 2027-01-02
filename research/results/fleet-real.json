@@ -1,0 +1,340 @@
+{
+ "kind": "real model, real worker processes, one laptop",
+ "what": "What a worker process of its own costs. One model server with four places in every setup, so no setup has more hardware than another",
+ "plan": {
+  "name": "fleet-real",
+  "trials": 6,
+  "count": 24,
+  "split": "train",
+  "limit": 256,
+  "slots": 4,
+  "seed": 4101,
+  "policy": "fifo",
+  "pattern": "burst",
+  "setups": {
+   "alone": null,
+   "one": [
+    4
+   ],
+   "two": [
+    2,
+    2
+   ]
+  }
+ },
+ "planHash": "0712446ff194",
+ "trials": 6,
+ "requests": 432,
+ "power": [
+  "battery"
+ ],
+ "environment": {
+  "date": "2027-01-02",
+  "chip": "Apple M3",
+  "cores": 8,
+  "memoryGB": 8,
+  "macos": "27.3.1",
+  "node": "v22.18.0",
+  "power": "battery",
+  "lowPowerMode": false,
+  "runtime": "llama.cpp",
+  "runtimeVersion": "0.7.0 (build 11669, commit 620d2225c)",
+  "model": {
+   "name": "Qwen2.5-1.5B-Instruct",
+   "quantization": "Q4_K_M",
+   "repository": "Qwen/Qwen2.5-1.5B-Instruct-GGUF",
+   "revision": "91cad51170dc346986eccefdc2dd33a9da36ead9",
+   "file": "qwen2.5-1.5b-instruct-q4_k_m.gguf",
+   "sha256": "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e",
+   "bytes": 1117320736,
+   "licence": "apache-2.0"
+  },
+  "serverOptions": [
+   "--host",
+   "127.0.0.1",
+   "--alias",
+   "qwen2.5-1.5b-instruct-q4_k_m",
+   "--parallel",
+   "4",
+   "--ctx-size",
+   "16384",
+   "--no-kv-unified",
+   "--gpu-layers",
+   "99",
+   "--cache-ram",
+   "0",
+   "--no-cache-prompt",
+   "--metrics",
+   "--offline",
+   "--no-ui",
+   "--log-disable"
+  ]
+ },
+ "setups": {
+  "alone": {
+   "firstMs": 17614.6,
+   "firstOfTheFirstFourMs": 2512.8,
+   "worstMs": 33694.5,
+   "finishAllMs": 37795,
+   "writeMsPerToken": 28.1,
+   "answerTokens": 4004.5,
+   "ownCpuMsPerRequest": 12.3,
+   "ownMemoryMB": 62.3,
+   "finished": 24
+  },
+  "one": {
+   "firstMs": 17506.3,
+   "firstOfTheFirstFourMs": 2451.8,
+   "worstMs": 33626.2,
+   "finishAllMs": 38153.8,
+   "writeMsPerToken": 28.6,
+   "answerTokens": 4004.5,
+   "ownCpuMsPerRequest": 45.8,
+   "ownMemoryMB": 124.5,
+   "finished": 24
+  },
+  "two": {
+   "firstMs": 17619.2,
+   "firstOfTheFirstFourMs": 2538.4,
+   "worstMs": 33741.7,
+   "finishAllMs": 38054,
+   "writeMsPerToken": 28.1,
+   "answerTokens": 4004.5,
+   "ownCpuMsPerRequest": 59,
+   "ownMemoryMB": 169.7,
+   "finished": 24
+  }
+ },
+ "comparisons": {
+  "one worker process against the gateway alone": {
+   "firstMs": {
+    "difference": -108,
+    "low": -192,
+    "high": -25,
+    "percent": -0.6,
+    "verdict": "practically equal"
+   },
+   "worstMs": {
+    "difference": -68,
+    "low": -240,
+    "high": 104,
+    "percent": -0.2,
+    "verdict": "practically equal"
+   },
+   "finishAllMs": {
+    "difference": 359,
+    "low": -380,
+    "high": 1098,
+    "percent": 0.9,
+    "verdict": "practically equal"
+   }
+  },
+  "two worker processes against one": {
+   "firstMs": {
+    "difference": 113,
+    "low": -75,
+    "high": 301,
+    "percent": 0.6,
+    "verdict": "practically equal"
+   },
+   "worstMs": {
+    "difference": 115,
+    "low": -141,
+    "high": 372,
+    "percent": 0.3,
+    "verdict": "practically equal"
+   },
+   "finishAllMs": {
+    "difference": -100,
+    "low": -1107,
+    "high": 907,
+    "percent": -0.3,
+    "verdict": "practically equal"
+   }
+  },
+  "two worker processes against the gateway alone": {
+   "firstMs": {
+    "difference": 5,
+    "low": -182,
+    "high": 192,
+    "percent": 0,
+    "verdict": "practically equal"
+   },
+   "worstMs": {
+    "difference": 47,
+    "low": -185,
+    "high": 280,
+    "percent": 0.1,
+    "verdict": "practically equal"
+   },
+   "finishAllMs": {
+    "difference": 259,
+    "low": -256,
+    "high": 774,
+    "percent": 0.7,
+    "verdict": "practically equal"
+   }
+  }
+ },
+ "sameAnswers": {
+  "one": 0.972,
+  "two": 0.958
+ },
+ "uneven": [],
+ "perTrial": [
+  {
+   "trial": 0,
+   "order": [
+    "alone",
+    "one",
+    "two"
+   ],
+   "power": "battery",
+   "alone": {
+    "firstMs": 17133,
+    "finishAllMs": 39861
+   },
+   "one": {
+    "firstMs": 17067,
+    "finishAllMs": 39217
+   },
+   "two": {
+    "firstMs": 17164,
+    "finishAllMs": 40486
+   }
+  },
+  {
+   "trial": 1,
+   "order": [
+    "two",
+    "alone",
+    "one"
+   ],
+   "power": "battery",
+   "alone": {
+    "firstMs": 15859,
+    "finishAllMs": 35126
+   },
+   "one": {
+    "firstMs": 15627,
+    "finishAllMs": 36558
+   },
+   "two": {
+    "firstMs": 15633,
+    "finishAllMs": 34908
+   }
+  },
+  {
+   "trial": 2,
+   "order": [
+    "one",
+    "two",
+    "alone"
+   ],
+   "power": "battery",
+   "alone": {
+    "firstMs": 20398,
+    "finishAllMs": 39430
+   },
+   "one": {
+    "firstMs": 20262,
+    "finishAllMs": 39850
+   },
+   "two": {
+    "firstMs": 20386,
+    "finishAllMs": 39409
+   }
+  },
+  {
+   "trial": 3,
+   "order": [
+    "two",
+    "one",
+    "alone"
+   ],
+   "power": "battery",
+   "alone": {
+    "firstMs": 15698,
+    "finishAllMs": 35294
+   },
+   "one": {
+    "firstMs": 15685,
+    "finishAllMs": 35304
+   },
+   "two": {
+    "firstMs": 15737,
+    "finishAllMs": 35380
+   }
+  },
+  {
+   "trial": 4,
+   "order": [
+    "alone",
+    "two",
+    "one"
+   ],
+   "power": "battery",
+   "alone": {
+    "firstMs": 18848,
+    "finishAllMs": 37184
+   },
+   "one": {
+    "firstMs": 18700,
+    "finishAllMs": 37944
+   },
+   "two": {
+    "firstMs": 19154,
+    "finishAllMs": 38262
+   }
+  },
+  {
+   "trial": 5,
+   "order": [
+    "one",
+    "alone",
+    "two"
+   ],
+   "power": "battery",
+   "alone": {
+    "firstMs": 17751,
+    "finishAllMs": 39875
+   },
+   "one": {
+    "firstMs": 17697,
+    "finishAllMs": 40050
+   },
+   "two": {
+    "firstMs": 17642,
+    "finishAllMs": 39879
+   }
+  }
+ ],
+ "split": {
+  "two": [
+   [
+    9,
+    15
+   ],
+   [
+    11,
+    13
+   ],
+   [
+    14,
+    10
+   ],
+   [
+    9,
+    15
+   ],
+   [
+    14,
+    10
+   ],
+   [
+    13,
+    11
+   ]
+  ]
+ }
+}
