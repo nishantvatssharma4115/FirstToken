@@ -1,0 +1,11 @@
+{
+ "kind": "measured on this computer",
+ "model": "prompt-ridge-v1",
+ "manifestSha256": "e2b223c9414a405fadff6d917f253dbef19eca69069327dc72633bf6e8473f9b",
+ "predictions": 6000,
+ "firstCallMs": 1.728,
+ "medianMs": 0.0168,
+ "p99Ms": 0.0425,
+ "worstMs": 0.7819,
+ "node": "v22.18.0"
+}

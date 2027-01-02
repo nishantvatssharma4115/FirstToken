@@ -1,0 +1,723 @@
+{
+ "what": "The frozen predictor on prompts of other families by another author",
+ "frozen": {
+  "model": "prompt-ridge-v1",
+  "manifestSha256": "e2b223c9414a405fadff6d917f253dbef19eca69069327dc72633bf6e8473f9b",
+  "at": "2027-01-02T12:48:43Z",
+  "note": "Committed before any test answer was collected."
+ },
+ "data": {
+  "prompts": 200,
+  "families": 40,
+  "cutAt1024": 38,
+  "fullLengthQuartiles": [
+   2,
+   78,
+   285,
+   850,
+   1024
+  ],
+  "promptTokensQuartiles": [
+   35,
+   60,
+   300,
+   986,
+   1774
+  ],
+  "cutByLimit": {
+   "equal": 38,
+   "app": 64,
+   "lot": 82
+  },
+  "limitVersusFullLength": {
+   "app": 0.724,
+   "lot": 0.047
+  },
+  "promptLengthVersusFullLength": 0.209
+ },
+ "bootstrap": 2000,
+ "gatewayWouldNotUseTheModel": {
+  "note": "The gates judge the model itself. For this many prompts the gateway would use the fixed length instead",
+  "prompts": 8,
+  "reasons": {
+   "unusual_prompt": 8
+  }
+ },
+ "byLimit": {
+  "equal": {
+   "table": {
+    "order by prompt length (no prediction)": {
+     "pairOrder": 0.6307,
+     "pairOrderCi": [
+      0.5378,
+      0.7176
+     ]
+    },
+    "FROZEN prompt-ridge-v1": {
+     "pairOrder": 0.6893,
+     "pairOrderCi": [
+      0.604,
+      0.7675
+     ],
+     "aboveLength": 0.0586,
+     "aboveLengthCi": [
+      -0.0165,
+      0.141
+     ],
+     "rankCorrelation": 0.397,
+     "meanAbsoluteTokens": 305.2,
+     "medianErrorFactor": 2.55
+    },
+    "constant": {
+     "pairOrder": 0.6307,
+     "pairOrderCi": [
+      0.5378,
+      0.7176
+     ],
+     "aboveLength": 0.0,
+     "aboveLengthCi": [
+      0.0,
+      0.0
+     ],
+     "rankCorrelation": null,
+     "meanAbsoluteTokens": 328.2,
+     "medianErrorFactor": 2.55
+    },
+    "prompt length": {
+     "pairOrder": 0.6307,
+     "pairOrderCi": [
+      0.5378,
+      0.7176
+     ],
+     "aboveLength": 0.0,
+     "aboveLengthCi": [
+      0.0,
+      0.0
+     ],
+     "rankCorrelation": 0.209,
+     "meanAbsoluteTokens": 340.9,
+     "medianErrorFactor": 2.77
+    },
+    "answer limit only": {
+     "pairOrder": 0.6307,
+     "pairOrderCi": [
+      0.5378,
+      0.7176
+     ],
+     "aboveLength": 0.0,
+     "aboveLengthCi": [
+      0.0,
+      0.0
+     ],
+     "rankCorrelation": null,
+     "meanAbsoluteTokens": 341.5,
+     "medianErrorFactor": 2.75
+    },
+    "words, length and limit, ridge": {
+     "pairOrder": 0.6893,
+     "pairOrderCi": [
+      0.604,
+      0.7675
+     ],
+     "aboveLength": 0.0586,
+     "aboveLengthCi": [
+      -0.0165,
+      0.141
+     ],
+     "rankCorrelation": 0.397,
+     "meanAbsoluteTokens": 305.2,
+     "medianErrorFactor": 2.55
+    },
+    "hashed words and length, ridge": {
+     "pairOrder": 0.6405,
+     "pairOrderCi": [
+      0.5571,
+      0.7146
+     ],
+     "aboveLength": 0.0098,
+     "aboveLengthCi": [
+      -0.0381,
+      0.0616
+     ],
+     "rankCorrelation": 0.261,
+     "meanAbsoluteTokens": 312.9,
+     "medianErrorFactor": 3.2
+    },
+    "words and length, trees": {
+     "pairOrder": 0.6996,
+     "pairOrderCi": [
+      0.6144,
+      0.7758
+     ],
+     "aboveLength": 0.0689,
+     "aboveLengthCi": [
+      -0.0039,
+      0.1501
+     ],
+     "rankCorrelation": 0.451,
+     "meanAbsoluteTokens": 285.5,
+     "medianErrorFactor": 2.15
+    },
+    "words and length, ridge": {
+     "pairOrder": 0.6893,
+     "pairOrderCi": [
+      0.604,
+      0.7675
+     ],
+     "aboveLength": 0.0586,
+     "aboveLengthCi": [
+      -0.0165,
+      0.141
+     ],
+     "rankCorrelation": 0.397,
+     "meanAbsoluteTokens": 305.2,
+     "medianErrorFactor": 2.55
+    }
+   },
+   "coverage80": 0.78,
+   "coverage80Ci": [
+    0.685,
+    0.86
+   ]
+  },
+  "app": {
+   "table": {
+    "order by prompt length (no prediction)": {
+     "pairOrder": 0.5992,
+     "pairOrderCi": [
+      0.5087,
+      0.69
+     ]
+    },
+    "FROZEN prompt-ridge-v1": {
+     "pairOrder": 0.7607,
+     "pairOrderCi": [
+      0.6882,
+      0.8281
+     ],
+     "aboveLength": 0.1615,
+     "aboveLengthCi": [
+      0.0668,
+      0.2489
+     ],
+     "rankCorrelation": 0.661,
+     "meanAbsoluteTokens": 220.6,
+     "medianErrorFactor": 2.22
+    },
+    "constant": {
+     "pairOrder": 0.8106,
+     "pairOrderCi": [
+      0.7338,
+      0.8753
+     ],
+     "aboveLength": 0.2114,
+     "aboveLengthCi": [
+      0.1208,
+      0.2998
+     ],
+     "rankCorrelation": 0.809,
+     "meanAbsoluteTokens": 217.7,
+     "medianErrorFactor": 1.82
+    },
+    "prompt length": {
+     "pairOrder": 0.7422,
+     "pairOrderCi": [
+      0.6529,
+      0.8253
+     ],
+     "aboveLength": 0.143,
+     "aboveLengthCi": [
+      0.0732,
+      0.2113
+     ],
+     "rankCorrelation": 0.721,
+     "meanAbsoluteTokens": 253.8,
+     "medianErrorFactor": 2.55
+    },
+    "answer limit only": {
+     "pairOrder": 0.8767,
+     "pairOrderCi": [
+      0.8239,
+      0.9179
+     ],
+     "aboveLength": 0.2775,
+     "aboveLengthCi": [
+      0.1904,
+      0.3578
+     ],
+     "rankCorrelation": 0.881,
+     "meanAbsoluteTokens": 140.7,
+     "medianErrorFactor": 1.84
+    },
+    "words, length and limit, ridge": {
+     "pairOrder": 0.826,
+     "pairOrderCi": [
+      0.7635,
+      0.8773
+     ],
+     "aboveLength": 0.2268,
+     "aboveLengthCi": [
+      0.1232,
+      0.3185
+     ],
+     "rankCorrelation": 0.803,
+     "meanAbsoluteTokens": 151.3,
+     "medianErrorFactor": 1.9
+    },
+    "hashed words and length, ridge": {
+     "pairOrder": 0.759,
+     "pairOrderCi": [
+      0.6815,
+      0.8273
+     ],
+     "aboveLength": 0.1599,
+     "aboveLengthCi": [
+      0.0858,
+      0.2288
+     ],
+     "rankCorrelation": 0.712,
+     "meanAbsoluteTokens": 182.0,
+     "medianErrorFactor": 2.09
+    },
+    "words and length, trees": {
+     "pairOrder": 0.7849,
+     "pairOrderCi": [
+      0.7141,
+      0.8457
+     ],
+     "aboveLength": 0.1857,
+     "aboveLengthCi": [
+      0.0939,
+      0.2738
+     ],
+     "rankCorrelation": 0.748,
+     "meanAbsoluteTokens": 196.1,
+     "medianErrorFactor": 1.81
+    },
+    "words and length, ridge": {
+     "pairOrder": 0.7607,
+     "pairOrderCi": [
+      0.6882,
+      0.8281
+     ],
+     "aboveLength": 0.1615,
+     "aboveLengthCi": [
+      0.0668,
+      0.2489
+     ],
+     "rankCorrelation": 0.661,
+     "meanAbsoluteTokens": 220.6,
+     "medianErrorFactor": 2.22
+    }
+   },
+   "coverage80": 0.83,
+   "coverage80Ci": [
+    0.73,
+    0.91
+   ]
+  },
+  "lot": {
+   "table": {
+    "order by prompt length (no prediction)": {
+     "pairOrder": 0.6023,
+     "pairOrderCi": [
+      0.5233,
+      0.6764
+     ]
+    },
+    "FROZEN prompt-ridge-v1": {
+     "pairOrder": 0.7137,
+     "pairOrderCi": [
+      0.6336,
+      0.7883
+     ],
+     "aboveLength": 0.1115,
+     "aboveLengthCi": [
+      0.0442,
+      0.1836
+     ],
+     "rankCorrelation": 0.504,
+     "meanAbsoluteTokens": 141.8,
+     "medianErrorFactor": 1.93
+    },
+    "constant": {
+     "pairOrder": 0.6912,
+     "pairOrderCi": [
+      0.6269,
+      0.7533
+     ],
+     "aboveLength": 0.089,
+     "aboveLengthCi": [
+      0.0297,
+      0.1545
+     ],
+     "rankCorrelation": 0.416,
+     "meanAbsoluteTokens": 156.4,
+     "medianErrorFactor": 1.72
+    },
+    "prompt length": {
+     "pairOrder": 0.6501,
+     "pairOrderCi": [
+      0.5751,
+      0.7208
+     ],
+     "aboveLength": 0.0479,
+     "aboveLengthCi": [
+      0.0217,
+      0.073
+     ],
+     "rankCorrelation": 0.362,
+     "meanAbsoluteTokens": 168.8,
+     "medianErrorFactor": 1.86
+    },
+    "answer limit only": {
+     "pairOrder": 0.63,
+     "pairOrderCi": [
+      0.5541,
+      0.6972
+     ],
+     "aboveLength": 0.0278,
+     "aboveLengthCi": [
+      -0.0053,
+      0.0623
+     ],
+     "rankCorrelation": 0.166,
+     "meanAbsoluteTokens": 172.2,
+     "medianErrorFactor": 1.87
+    },
+    "words, length and limit, ridge": {
+     "pairOrder": 0.7045,
+     "pairOrderCi": [
+      0.6202,
+      0.7825
+     ],
+     "aboveLength": 0.1022,
+     "aboveLengthCi": [
+      0.0356,
+      0.1747
+     ],
+     "rankCorrelation": 0.481,
+     "meanAbsoluteTokens": 145.9,
+     "medianErrorFactor": 1.92
+    },
+    "hashed words and length, ridge": {
+     "pairOrder": 0.6658,
+     "pairOrderCi": [
+      0.5898,
+      0.7379
+     ],
+     "aboveLength": 0.0635,
+     "aboveLengthCi": [
+      0.0122,
+      0.1135
+     ],
+     "rankCorrelation": 0.353,
+     "meanAbsoluteTokens": 149.9,
+     "medianErrorFactor": 1.77
+    },
+    "words and length, trees": {
+     "pairOrder": 0.7398,
+     "pairOrderCi": [
+      0.6604,
+      0.8117
+     ],
+     "aboveLength": 0.1376,
+     "aboveLengthCi": [
+      0.0648,
+      0.2136
+     ],
+     "rankCorrelation": 0.549,
+     "meanAbsoluteTokens": 134.3,
+     "medianErrorFactor": 1.62
+    },
+    "words and length, ridge": {
+     "pairOrder": 0.7137,
+     "pairOrderCi": [
+      0.6336,
+      0.7883
+     ],
+     "aboveLength": 0.1115,
+     "aboveLengthCi": [
+      0.0442,
+      0.1836
+     ],
+     "rankCorrelation": 0.504,
+     "meanAbsoluteTokens": 141.8,
+     "medianErrorFactor": 1.93
+    }
+   },
+   "coverage80": 0.835,
+   "coverage80Ci": [
+    0.745,
+    0.915
+   ]
+  }
+ },
+ "withoutSharedPhrases": {
+  "prompts": 195,
+  "pairOrder": 0.6856,
+  "byPromptLength": 0.6246
+ },
+ "gates": {
+  "P1": {
+   "what": "pair order at least 0.05 above prompt length, interval above 0",
+   "value": 0.0586,
+   "ci": [
+    -0.0165,
+    0.141
+   ],
+   "passed": false
+  },
+  "P2": {
+   "what": "the 80% interval holds for 70% to 90%",
+   "value": 0.78,
+   "ci": [
+    0.685,
+    0.86
+   ],
+   "passed": true
+  }
+ },
+ "families": [
+  {
+   "family": "h01-kitchen-sums",
+   "meanFull": 375,
+   "meanPredicted": 93,
+   "meanInput": 45
+  },
+  {
+   "family": "h02-ticket-label",
+   "meanFull": 3,
+   "meanPredicted": 35,
+   "meanInput": 93
+  },
+  {
+   "family": "h03-pub-quiz",
+   "meanFull": 34,
+   "meanPredicted": 104,
+   "meanInput": 38
+  },
+  {
+   "family": "h04-phrasebook",
+   "meanFull": 21,
+   "meanPredicted": 67,
+   "meanInput": 63
+  },
+  {
+   "family": "h05-name-it",
+   "meanFull": 28,
+   "meanPredicted": 54,
+   "meanInput": 47
+  },
+  {
+   "family": "h06-house-rule-gate",
+   "meanFull": 3,
+   "meanPredicted": 58,
+   "meanInput": 73
+  },
+  {
+   "family": "h07-shell-oneliner",
+   "meanFull": 246,
+   "meanPredicted": 136,
+   "meanInput": 43
+  },
+  {
+   "family": "h08-tapped-idiom",
+   "meanFull": 153,
+   "meanPredicted": 153,
+   "meanInput": 60
+  },
+  {
+   "family": "h09-awkward-reply",
+   "meanFull": 186,
+   "meanPredicted": 185,
+   "meanInput": 63
+  },
+  {
+   "family": "h10-why-broken",
+   "meanFull": 268,
+   "meanPredicted": 322,
+   "meanInput": 74
+  },
+  {
+   "family": "h11-shop-blurb",
+   "meanFull": 314,
+   "meanPredicted": 232,
+   "meanInput": 89
+  },
+  {
+   "family": "h12-alltag-vie-diaria",
+   "meanFull": 566,
+   "meanPredicted": 132,
+   "meanInput": 53
+  },
+  {
+   "family": "h13-which-one",
+   "meanFull": 388,
+   "meanPredicted": 123,
+   "meanInput": 46
+  },
+  {
+   "family": "h14-puzzle-corner",
+   "meanFull": 311,
+   "meanPredicted": 114,
+   "meanInput": 65
+  },
+  {
+   "family": "h15-blog-brief",
+   "meanFull": 429,
+   "meanPredicted": 200,
+   "meanInput": 48
+  },
+  {
+   "family": "h16-trip-form",
+   "meanFull": 806,
+   "meanPredicted": 199,
+   "meanInput": 75
+  },
+  {
+   "family": "h17-build-me-program",
+   "meanFull": 907,
+   "meanPredicted": 327,
+   "meanInput": 55
+  },
+  {
+   "family": "h18-bedtime-story",
+   "meanFull": 481,
+   "meanPredicted": 185,
+   "meanInput": 48
+  },
+  {
+   "family": "h19-lesson-prep",
+   "meanFull": 758,
+   "meanPredicted": 285,
+   "meanInput": 70
+  },
+  {
+   "family": "h20-thinking-aloud",
+   "meanFull": 369,
+   "meanPredicted": 145,
+   "meanInput": 87
+  },
+  {
+   "family": "h21-field-extractor",
+   "meanFull": 6,
+   "meanPredicted": 181,
+   "meanInput": 890
+  },
+  {
+   "family": "h22-claim-check",
+   "meanFull": 2,
+   "meanPredicted": 337,
+   "meanInput": 1295
+  },
+  {
+   "family": "h23-inbox-router-json",
+   "meanFull": 231,
+   "meanPredicted": 109,
+   "meanInput": 948
+  },
+  {
+   "family": "h24-filename-please",
+   "meanFull": 174,
+   "meanPredicted": 398,
+   "meanInput": 1161
+  },
+  {
+   "family": "h25-how-many",
+   "meanFull": 174,
+   "meanPredicted": 266,
+   "meanInput": 1201
+  },
+  {
+   "family": "h26-in-a-hurry",
+   "meanFull": 90,
+   "meanPredicted": 221,
+   "meanInput": 856
+  },
+  {
+   "family": "h27-search-tags",
+   "meanFull": 836,
+   "meanPredicted": 259,
+   "meanInput": 1324
+  },
+  {
+   "family": "h28-tldr",
+   "meanFull": 312,
+   "meanPredicted": 95,
+   "meanInput": 1144
+  },
+  {
+   "family": "h29-todo-puller",
+   "meanFull": 429,
+   "meanPredicted": 40,
+   "meanInput": 973
+  },
+  {
+   "family": "h30-easy-words",
+   "meanFull": 659,
+   "meanPredicted": 351,
+   "meanInput": 1067
+  },
+  {
+   "family": "h31-draft-answer",
+   "meanFull": 440,
+   "meanPredicted": 398,
+   "meanInput": 930
+  },
+  {
+   "family": "h32-catch-in-it",
+   "meanFull": 641,
+   "meanPredicted": 361,
+   "meanInput": 951
+  },
+  {
+   "family": "h33-why-question",
+   "meanFull": 179,
+   "meanPredicted": 242,
+   "meanInput": 1277
+  },
+  {
+   "family": "h34-resumen-fremdsprache",
+   "meanFull": 748,
+   "meanPredicted": 295,
+   "meanInput": 1140
+  },
+  {
+   "family": "h35-full-translation",
+   "meanFull": 868,
+   "meanPredicted": 561,
+   "meanInput": 848
+  },
+  {
+   "family": "h36-turn-it-into",
+   "meanFull": 987,
+   "meanPredicted": 478,
+   "meanInput": 1045
+  },
+  {
+   "family": "h37-study-notes",
+   "meanFull": 939,
+   "meanPredicted": 474,
+   "meanInput": 1227
+  },
+  {
+   "family": "h38-quiz-maker",
+   "meanFull": 982,
+   "meanPredicted": 108,
+   "meanInput": 1263
+  },
+  {
+   "family": "h39-careful-review",
+   "meanFull": 966,
+   "meanPredicted": 370,
+   "meanInput": 1170
+  },
+  {
+   "family": "h40-carry-on-writing",
+   "meanFull": 805,
+   "meanPredicted": 367,
+   "meanInput": 1146
+  }
+ ]
+}
