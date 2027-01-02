@@ -28,6 +28,7 @@ The main study of Session 1 (88 runs) and both side studies (8 runs each) were c
 | 18:53 to 20:11 | Main study on mains power: 64 runs, 1,536 requests, none failed, run identifiers `equal/0/fifo` to `app/7/capped`, plan hash `e2cca1838cf8`. Against the same rule without a guess -4.9% [-12.6, 2.7]: S1 **not shown** | `real/data/length-value.jsonl`, `research/results/length-value.json` |
 | | Evaluated, still rejected, promotion refused. Main numbers calculated a second time from the raw file with separate code: identical | `mlops/length/evaluations/` |
 | | Interrupted a small run on purpose: it finished the running request set, exited with 0 and left no process. Started again, it repeated the trial from the beginning and kept the interrupted one apart | `real/data/length-resume-check*.jsonl` |
+| 20:20 | Full verification: 6 of 6 steps, 597 of 597 tests, none skipped | `node ops/verify.mjs` |
 
 ## How to continue after an interruption
 
