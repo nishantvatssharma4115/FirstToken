@@ -23,6 +23,8 @@ The main study of Session 1 (88 runs) and both side studies (8 runs each) were c
 | | The reviews also showed that the cross-validated comparison was unfair to every fitted model. Inside folds: +0.052 (-0.039 to +0.156) instead of +0.026 | `ml/length/results/selection-within-folds.json` |
 | 18:30 | Test, once: pair order 0.689 against 0.631 for prompt length, +0.059 (-0.017 to +0.141). Gate P1 **not shown**, so the model is rejected whatever the trials say. P2 passed (interval right for 78%), P3 passed (99 of 100 predictions within 0.05 ms) | `ml/length/results/test.json`, `cost.json` |
 | 18:33 | Pilot, 4 runs through the gateway, no process left behind. It found a circular import that stopped the runner | `real/data/length-pilot.jsonl` |
+| 18:50 | One and two worker processes, 6 trials of 3 setups, 432 answers, all finished, on battery. First text and total time practically equal (all within 1%). Cost: 12, 46 and 59 ms of own processor time per request | `research/results/fleet-real.json` |
+| | Candidate rejected in the registry, promotion refused (exit 1). Results on Models and Experiments, checked at normal width and 375 px; one part was too wide for a phone, repaired | `ml/length/report.mjs` |
 
 ## How to continue after an interruption
 

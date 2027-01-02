@@ -1,0 +1,47 @@
+{
+ "format": 1,
+ "at": "2027-01-02T13:21:08.729Z",
+ "candidate": "prompt-ridge-v1",
+ "champion": "prompt-constant-v1",
+ "verdict": "inconclusive",
+ "reasons": [
+  "Order of the work, above ordering by prompt length: +0.0586 [−0.0165, +0.141], needed at least +0.05.",
+  "There is no measurement of exactly this model in the scheduler."
+ ],
+ "checks": [
+  {
+   "id": "P1",
+   "source": "measured lengths",
+   "result": "not shown",
+   "sentence": "Order of the work, above ordering by prompt length: +0.0586 [−0.0165, +0.141], needed at least +0.05."
+  },
+  {
+   "id": "P2",
+   "source": "measured lengths",
+   "result": "pass",
+   "sentence": "The 80% interval held for 78% of the answers, allowed 70 to 90%."
+  },
+  {
+   "id": "evidence",
+   "source": "scheduling",
+   "result": "missing",
+   "sentence": "There is no measurement of exactly this model in the scheduler."
+  }
+ ],
+ "evidence": {
+  "predictor": {
+   "file": "ml/length/results/test.json",
+   "sha256": "b27d208b3e225690665ce9dc39ad5995387ef4e722a4d47ae9e676cc27d462ca"
+  },
+  "value": {
+   "file": "research/results/length-value.json",
+   "sha256": null
+  }
+ },
+ "evaluationsBefore": 1,
+ "inputs": {
+  "policySha256": "8fdc3b36b39fa0984bcd7d9033c065bf5f876043f3459ac3dd008736e8676196",
+  "championManifestSha256": "fc5ff3ca0724d6164ec77548bf9f47ca931e375d5329210bffce85023cafba6f",
+  "candidateManifestSha256": "e2b223c9414a405fadff6d917f253dbef19eca69069327dc72633bf6e8473f9b"
+ }
+}

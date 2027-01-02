@@ -31,13 +31,40 @@ export function decisionSection() {
 
 /* ---------- Experiments: the evidence ---------- */
 export function studySection() {
-  const box = h('div', {}), root = h('section', {class: 'wrap section pre'}, h('div', {class: 'head'}, h('h2', {tabindex: '-1'}, 'Does predicting the work help?'), h('p', {class: 'lede'}, 'The same prompts were sent to the real model at the same moments under four rules. One of them guesses the work from the text of the prompt.')), box);
+  const box = h('div', {}), root = h('section', {class: 'wrap section pre'}, h('div', {class: 'head'}, h('h2', {tabindex: '-1'}, 'Does predicting the work help?'), h('p', {class: 'lede'}, 'A model reads each prompt and guesses how long the answer will be. First: is the guess good? Then: do people get their first text sooner?')), box);
   (async () => {
     box.append(h('div', {class: 'skeleton mod-sk'}));
-    try { const r = await api.get('/v1/research/length-value'); clear(box).append(study(r)); } catch (x) { clear(box).append(h('p', {class: 'quiet'}, gone(x))); }
-    try { box.append(processes(await api.get('/v1/research/fleet-real'))); } catch { /* not measured on this copy */ }
+    const parts = []; let have = [];
+    try {
+      have = (await api.get('/v1/research')).reports ?? []; const get = async name => have.includes(name) ? api.get('/v1/research/' + name) : null;
+      const guess = await get('length-prediction'), r = await get('length-value'); if (guess) parts.push(quality(guess));
+      if (r) parts.push(h('div', {class: 'lab-block'}, h('h3', {class: 'pre-big'}, 'Do people get their first text sooner?'), h('p', {}, 'The same prompts were sent to the real model at the same moments under four rules.'), study(r)));
+      else if (guess) parts.push(h('div', {class: 'lab-block'}, h('h3', {class: 'pre-big'}, 'Do people get their first text sooner?'), h('p', {}, 'The trials with the real model are not complete. Nothing is shown from them until every planned trial is there, because looking early and stopping at a good moment would mislead.'), expected(guess.simulated)));
+      clear(box).append(...(parts.length ? parts : [h('p', {class: 'quiet'}, gone({status: 404}))]));
+    } catch (x) { clear(box).append(h('p', {class: 'quiet'}, x.message)); }
+    if (have.includes('fleet-real')) try { box.append(processes(await api.get('/v1/research/fleet-real'))); } catch (x) { box.append(h('p', {class: 'quiet'}, x.message)); }
   })();
   return root;
+}
+const LIMITS = {equal: 'The same limit for everybody', app: 'A limit set by the app', lot: 'A limit drawn by lot'};
+function quality(r) {
+  const q = r.requests, near = q.filter(x => Math.max(x.predicted, x.written) <= 2 * Math.min(x.predicted, x.written)).length, P1 = r.gates.P1, view = h('div', {});
+  const paint = k => { const l = r.limits[k]; clear(view).append(h('p', {class: 'small quiet'}, `Ordering by prompt length alone is right for ${dec(100 * l.byPromptLength, 1)}% of the pairs. Right of the line is better than that. Hollow: the data cannot tell.`),
+    figure({draw: intervals({rows: l.models.map(m => ({name: m.name, value: 100 * m.above, low: 100 * m.ci[0], high: 100 * m.ci[1]})), format: v => `${v > 0 ? '+' : v < 0 ? '−' : ''}${dec(Math.abs(v), 1)}`, better: 'up', zero: 'same', label: 'Points above ordering by prompt length'}),
+      table: {caption: `Pairs of requests put in the right order. ${LIMITS[k]}`, head: ['What the guess uses', n('Right order'), n('Above prompt length, points'), n('Lowest'), n('Highest')], rows: l.models.map(m => [m.name, dec(100 * m.pairOrder, 1) + '%', dec(100 * m.above, 1), dec(100 * m.ci[0], 1), dec(100 * m.ci[1], 1)])}})); };
+  paint('equal');
+  return h('div', {}, h('div', {class: 'row'}, source('real'), h('span', {class: 'small quiet'}, `${int(r.prompts)} prompts of ${int(r.families)} kinds that the model had never seen`), h('button', {class: 'btn', type: 'button', onclick: () => download('firsttoken-predictions.json', JSON.stringify(r, null, 1), 'application/json')}, 'Download as JSON')),
+    h('h3', {class: 'pre-big'}, 'Is the guess good?'), h('p', {class: 'verdict'}, P1.passed ? 'Yes, it orders the work better than the prompt length does.' : 'A little, perhaps. Not enough to be sure.'),
+    h('p', {class: 'quiet'}, `It puts ${dec(100 * r.limits.equal.models[0].pairOrder, 1)}% of the pairs in the right order, prompt length ${dec(100 * r.limits.equal.byPromptLength, 1)}%. The difference is ${dec(100 * P1.value, 1)} points, and the 95% interval goes from ${dec(100 * P1.ci[0], 1).replace('-', '−')} to ${dec(100 * P1.ci[1], 1)}.`),
+    h('div', {class: 'lab-block'}, h('h4', {}, 'Guessed and written'), h('p', {class: 'small quiet'}, `One dot is one prompt. On the line the guess was exact. ${near} of ${q.length} (${pct(near / q.length)}) were within a factor of two. ${r.cutAt1024} answers were cut at 1,024 tokens, so their true length is unknown.`),
+      figure({draw: scatter({points: q.map(x => ({name: `${x.id}, ${x.family}`, x: x.predicted, y: x.written, long: x.input >= 400})), x: {label: 'Guessed tokens', format: int}, y: {label: 'Written tokens', format: int}}), table: {caption: 'Guessed and written tokens, worst guesses first', head: ['Prompt', 'Kind of request', n('Guessed'), n('80% range'), n('Written')], rows: () => [...q].sort((a, b) => Math.abs(Math.log(b.predicted / b.written)) - Math.abs(Math.log(a.predicted / a.written))).map(x => [x.id, x.family, int(x.predicted), `${int(x.low)} to ${int(x.high)}`, int(x.written) + (x.cut ? ' or more' : '')])}})),
+    h('div', {class: 'lab-block'}, h('h4', {}, 'Where does a good guess come from?'), h('p', {}, 'When an app sets a fitting limit for each kind of answer, that limit alone did better than the model that reads the words.'), segmented(Object.entries(LIMITS).map(([value, label]) => ({value, label})), 'equal', paint, 'Answer limit'), view),
+    h('p', {class: 'small quiet'}, r.caution));
+}
+function expected(f) {
+  const t = {fifo: RULE.fifo, short: RULE.short, capped: RULE.capped, predicted: RULE.predicted, 'answer limit as the guess': 'The answer limit as the guess, limit 3', 'perfect guess': 'A perfect guess, limit 3'}, p = x => x ? `${percent(x.percent / 100)} (${percent(x.low / 100)} to ${percent(x.high / 100)})` : '–';
+  return h('div', {}, h('div', {class: 'row'}, source('simulated'), h('span', {class: 'small quiet'}, 'What the simulator expects. It missed its own criterion of 15% before, so it decides nothing.')),
+    ...[['equal', LIMITS.equal], ['app', LIMITS.app]].map(([k, title]) => table(`${title}. Mean time to first text`, ['Rule', n('First text'), n('Long prompts'), n('Longest wait'), n('Against the same rule without a guess')], Object.entries(f.conditions[k]).map(([rule, v]) => [t[rule], ms(v.firstMs), ms(v.longFirstMs), ms(v.worstMs), p(v.firstAgainstCapped)]))));
 }
 function study(r) {
   const view = h('div', {}), names = {equal: 'Same answer limit for all', app: 'Limit set by the app'}, out = h('div', {});

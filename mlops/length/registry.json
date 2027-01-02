@@ -29,7 +29,7 @@
     {
       "id": "prompt-ridge-v1",
       "kind": "linear",
-      "status": "candidate",
+      "status": "rejected",
       "manifest": "ml/length/artifacts/prompt-ridge-v1/manifest.json",
       "manifestSha256": "e2b223c9414a405fadff6d917f253dbef19eca69069327dc72633bf6e8473f9b",
       "featureVersion": "p1",
@@ -39,20 +39,26 @@
         "cvSpearman": 0.388
       },
       "evaluation": {
-        "at": "2027-01-02T12:48:43.542Z",
+        "at": "2027-01-02T13:21:08.729Z",
         "champion": "prompt-constant-v1",
         "verdict": "inconclusive",
         "reasons": [
-          "There is no test of exactly this model on the test prompts.",
+          "Order of the work, above ordering by prompt length: +0.0586 [−0.0165, +0.141], needed at least +0.05.",
           "There is no measurement of exactly this model in the scheduler."
         ],
         "scheduling": {},
         "checks": [
           {
-            "id": "evidence",
-            "source": "predictor",
-            "result": "missing",
-            "sentence": "There is no test of exactly this model on the test prompts."
+            "id": "P1",
+            "source": "measured lengths",
+            "result": "not shown",
+            "sentence": "Order of the work, above ordering by prompt length: +0.0586 [−0.0165, +0.141], needed at least +0.05."
+          },
+          {
+            "id": "P2",
+            "source": "measured lengths",
+            "result": "pass",
+            "sentence": "The 80% interval held for 78% of the answers, allowed 70 to 90%."
           },
           {
             "id": "evidence",
@@ -61,12 +67,21 @@
             "sentence": "There is no measurement of exactly this model in the scheduler."
           }
         ],
-        "file": "mlops/length/evaluations/prompt-ridge-v1-vs-prompt-constant-v1-20270102T124843Z.json",
-        "sha256": "6072f7e13eeeb0afb98c31ac67ea8118f0df71d7e8a6b269005fa2a6106ea1c7",
+        "file": "mlops/length/evaluations/prompt-ridge-v1-vs-prompt-constant-v1-20270102T132108Z.json",
+        "sha256": "e29a45364158768bf5e4a5707c3a5a304ba77b7785975f4b95e6d8bb56b77086",
         "policySha256": "8fdc3b36b39fa0984bcd7d9033c065bf5f876043f3459ac3dd008736e8676196",
         "manifestSha256": "e2b223c9414a405fadff6d917f253dbef19eca69069327dc72633bf6e8473f9b"
       },
-      "decision": null
+      "decision": {
+        "at": "2027-01-02T13:21:08.769Z",
+        "verdict": "rejected",
+        "reasons": [
+          "Its advantage over ordering by prompt length is not shown on unseen prompts (+0.059, interval -0.017 to +0.141). The protocol rejects it for that, whatever the trials with the real model say.",
+          "Order of the work, above ordering by prompt length: +0.0586 [−0.0165, +0.141], needed at least +0.05.",
+          "There is no measurement of exactly this model in the scheduler."
+        ],
+        "scheduling": {}
+      }
     }
   ],
   "events": [
@@ -105,6 +120,24 @@
       "note": "inconclusive against prompt-constant-v1. There is no test of exactly this model on the test prompts. There is no measurement of exactly this model in the scheduler.",
       "previousHash": "223d4783601f2742919b8870332adfea090652a0bc01b08771df8fbb73ec6e2c",
       "hash": "467a87462a9f1454c7b8d88d392a6cdcd16928bd4702e757fe5d46802900f930"
+    },
+    {
+      "seq": 5,
+      "at": "2027-01-02T13:21:08.729Z",
+      "type": "evaluated",
+      "model": "prompt-ridge-v1",
+      "note": "inconclusive against prompt-constant-v1. Order of the work, above ordering by prompt length: +0.0586 [−0.0165, +0.141], needed at least +0.05. There is no measurement of exactly this model in the scheduler.",
+      "previousHash": "467a87462a9f1454c7b8d88d392a6cdcd16928bd4702e757fe5d46802900f930",
+      "hash": "9c954c0e1d817fe33451a3cf9692977f9121ff785c81a379cccf32670b69695b"
+    },
+    {
+      "seq": 6,
+      "at": "2027-01-02T13:21:08.769Z",
+      "type": "rejected",
+      "model": "prompt-ridge-v1",
+      "note": "Its advantage over ordering by prompt length is not shown on unseen prompts (+0.059, interval -0.017 to +0.141). The protocol rejects it for that, whatever the trials with the real model say. Order of the work, above ordering by prompt length: +0.0586 [−0.0165, +0.141], needed at least +0.05. There is no measurement of exactly this model in the scheduler.",
+      "previousHash": "9c954c0e1d817fe33451a3cf9692977f9121ff785c81a379cccf32670b69695b",
+      "hash": "d5e13f3e17ad94f39898126ee1d276c17b2eddf5a8c26417ae4ca8e6a4e0daab"
     }
   ]
 }

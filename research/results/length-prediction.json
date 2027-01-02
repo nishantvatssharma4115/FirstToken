@@ -1,0 +1,2496 @@
+{
+ "kind": "real model",
+ "what": "The guessed and the real length of 200 answers the model had never been fitted to",
+ "model": "prompt-ridge-v1",
+ "manifestSha256": "e2b223c9414a405fadff6d917f253dbef19eca69069327dc72633bf6e8473f9b",
+ "prompts": 200,
+ "families": 40,
+ "cutAt1024": 38,
+ "gates": {
+  "P1": {
+   "what": "pair order at least 0.05 above prompt length, interval above 0",
+   "value": 0.0586,
+   "ci": [
+    -0.0165,
+    0.141
+   ],
+   "passed": false
+  },
+  "P2": {
+   "what": "the 80% interval holds for 70% to 90%",
+   "value": 0.78,
+   "ci": [
+    0.685,
+    0.86
+   ],
+   "passed": true
+  }
+ },
+ "cost": {
+  "kind": "measured on this computer",
+  "model": "prompt-ridge-v1",
+  "manifestSha256": "e2b223c9414a405fadff6d917f253dbef19eca69069327dc72633bf6e8473f9b",
+  "predictions": 6000,
+  "firstCallMs": 1.728,
+  "medianMs": 0.0168,
+  "p99Ms": 0.0425,
+  "worstMs": 0.7819,
+  "node": "v22.18.0"
+ },
+ "limits": {
+  "equal": {
+   "coverage80": 0.78,
+   "byPromptLength": 0.6307,
+   "models": [
+    {
+     "name": "Words and length (the candidate)",
+     "pairOrder": 0.6893,
+     "above": 0.0586,
+     "ci": [
+      -0.0165,
+      0.141
+     ]
+    },
+    {
+     "name": "Prompt length, fitted",
+     "pairOrder": 0.6307,
+     "above": 0,
+     "ci": [
+      0,
+      0
+     ]
+    },
+    {
+     "name": "Answer limit only",
+     "pairOrder": 0.6307,
+     "above": 0,
+     "ci": [
+      0,
+      0
+     ]
+    },
+    {
+     "name": "Words, length and limit",
+     "pairOrder": 0.6893,
+     "above": 0.0586,
+     "ci": [
+      -0.0165,
+      0.141
+     ]
+    }
+   ]
+  },
+  "app": {
+   "coverage80": 0.83,
+   "byPromptLength": 0.5992,
+   "models": [
+    {
+     "name": "Words and length (the candidate)",
+     "pairOrder": 0.7607,
+     "above": 0.1615,
+     "ci": [
+      0.0668,
+      0.2489
+     ]
+    },
+    {
+     "name": "Prompt length, fitted",
+     "pairOrder": 0.7422,
+     "above": 0.143,
+     "ci": [
+      0.0732,
+      0.2113
+     ]
+    },
+    {
+     "name": "Answer limit only",
+     "pairOrder": 0.8767,
+     "above": 0.2775,
+     "ci": [
+      0.1904,
+      0.3578
+     ]
+    },
+    {
+     "name": "Words, length and limit",
+     "pairOrder": 0.826,
+     "above": 0.2268,
+     "ci": [
+      0.1232,
+      0.3185
+     ]
+    }
+   ]
+  },
+  "lot": {
+   "coverage80": 0.835,
+   "byPromptLength": 0.6023,
+   "models": [
+    {
+     "name": "Words and length (the candidate)",
+     "pairOrder": 0.7137,
+     "above": 0.1115,
+     "ci": [
+      0.0442,
+      0.1836
+     ]
+    },
+    {
+     "name": "Prompt length, fitted",
+     "pairOrder": 0.6501,
+     "above": 0.0479,
+     "ci": [
+      0.0217,
+      0.073
+     ]
+    },
+    {
+     "name": "Answer limit only",
+     "pairOrder": 0.63,
+     "above": 0.0278,
+     "ci": [
+      -0.0053,
+      0.0623
+     ]
+    },
+    {
+     "name": "Words, length and limit",
+     "pairOrder": 0.7045,
+     "above": 0.1022,
+     "ci": [
+      0.0356,
+      0.1747
+     ]
+    }
+   ]
+  }
+ },
+ "crossValidationInsideFolds": {
+  "constant": {
+   "pairOrder": 0.6446,
+   "byPromptLength": 0.6446,
+   "aboveLength": 0,
+   "aboveLengthCi": [
+    0,
+    0
+   ]
+  },
+  "prompt length": {
+   "pairOrder": 0.6446,
+   "byPromptLength": 0.6446,
+   "aboveLength": 0,
+   "aboveLengthCi": [
+    0,
+    0
+   ]
+  },
+  "words and length, ridge": {
+   "pairOrder": 0.6966,
+   "byPromptLength": 0.6446,
+   "aboveLength": 0.0519,
+   "aboveLengthCi": [
+    -0.0392,
+    0.1563
+   ]
+  },
+  "hashed words and length, ridge": {
+   "pairOrder": 0.6334,
+   "byPromptLength": 0.6446,
+   "aboveLength": -0.0112,
+   "aboveLengthCi": [
+    -0.0774,
+    0.0631
+   ]
+  },
+  "words and length, trees": {
+   "pairOrder": 0.6707,
+   "byPromptLength": 0.6446,
+   "aboveLength": 0.0261,
+   "aboveLengthCi": [
+    -0.0562,
+    0.1212
+   ]
+  }
+ },
+ "gatewayWouldNotUseTheModel": {
+  "note": "The gates judge the model itself. For this many prompts the gateway would use the fixed length instead",
+  "prompts": 8,
+  "reasons": {
+   "unusual_prompt": 8
+  }
+ },
+ "requests": [
+  {
+   "id": "len-test-001",
+   "family": "h01-kitchen-sums",
+   "input": 42,
+   "written": 111,
+   "cut": false,
+   "predicted": 104,
+   "low": 11,
+   "high": 604
+  },
+  {
+   "id": "len-test-002",
+   "family": "h01-kitchen-sums",
+   "input": 50,
+   "written": 286,
+   "cut": false,
+   "predicted": 96,
+   "low": 10,
+   "high": 557
+  },
+  {
+   "id": "len-test-003",
+   "family": "h01-kitchen-sums",
+   "input": 45,
+   "written": 1024,
+   "cut": true,
+   "predicted": 93,
+   "low": 10,
+   "high": 537
+  },
+  {
+   "id": "len-test-004",
+   "family": "h01-kitchen-sums",
+   "input": 37,
+   "written": 148,
+   "cut": false,
+   "predicted": 121,
+   "low": 13,
+   "high": 702
+  },
+  {
+   "id": "len-test-005",
+   "family": "h01-kitchen-sums",
+   "input": 49,
+   "written": 307,
+   "cut": false,
+   "predicted": 49,
+   "low": 5,
+   "high": 286
+  },
+  {
+   "id": "len-test-006",
+   "family": "h02-ticket-label",
+   "input": 100,
+   "written": 4,
+   "cut": false,
+   "predicted": 35,
+   "low": 3,
+   "high": 209
+  },
+  {
+   "id": "len-test-007",
+   "family": "h02-ticket-label",
+   "input": 87,
+   "written": 3,
+   "cut": false,
+   "predicted": 31,
+   "low": 3,
+   "high": 183
+  },
+  {
+   "id": "len-test-008",
+   "family": "h02-ticket-label",
+   "input": 98,
+   "written": 4,
+   "cut": false,
+   "predicted": 35,
+   "low": 3,
+   "high": 209
+  },
+  {
+   "id": "len-test-009",
+   "family": "h02-ticket-label",
+   "input": 86,
+   "written": 4,
+   "cut": false,
+   "predicted": 34,
+   "low": 3,
+   "high": 203
+  },
+  {
+   "id": "len-test-010",
+   "family": "h02-ticket-label",
+   "input": 94,
+   "written": 2,
+   "cut": false,
+   "predicted": 38,
+   "low": 4,
+   "high": 224
+  },
+  {
+   "id": "len-test-011",
+   "family": "h03-pub-quiz",
+   "input": 36,
+   "written": 59,
+   "cut": false,
+   "predicted": 98,
+   "low": 10,
+   "high": 569
+  },
+  {
+   "id": "len-test-012",
+   "family": "h03-pub-quiz",
+   "input": 35,
+   "written": 49,
+   "cut": false,
+   "predicted": 96,
+   "low": 10,
+   "high": 558
+  },
+  {
+   "id": "len-test-013",
+   "family": "h03-pub-quiz",
+   "input": 38,
+   "written": 10,
+   "cut": false,
+   "predicted": 120,
+   "low": 13,
+   "high": 697
+  },
+  {
+   "id": "len-test-014",
+   "family": "h03-pub-quiz",
+   "input": 43,
+   "written": 41,
+   "cut": false,
+   "predicted": 103,
+   "low": 11,
+   "high": 599
+  },
+  {
+   "id": "len-test-015",
+   "family": "h03-pub-quiz",
+   "input": 38,
+   "written": 9,
+   "cut": false,
+   "predicted": 101,
+   "low": 11,
+   "high": 585
+  },
+  {
+   "id": "len-test-016",
+   "family": "h04-phrasebook",
+   "input": 63,
+   "written": 27,
+   "cut": false,
+   "predicted": 68,
+   "low": 7,
+   "high": 399
+  },
+  {
+   "id": "len-test-017",
+   "family": "h04-phrasebook",
+   "input": 66,
+   "written": 25,
+   "cut": false,
+   "predicted": 70,
+   "low": 7,
+   "high": 406
+  },
+  {
+   "id": "len-test-018",
+   "family": "h04-phrasebook",
+   "input": 62,
+   "written": 17,
+   "cut": false,
+   "predicted": 63,
+   "low": 6,
+   "high": 368
+  },
+  {
+   "id": "len-test-019",
+   "family": "h04-phrasebook",
+   "input": 59,
+   "written": 17,
+   "cut": false,
+   "predicted": 68,
+   "low": 7,
+   "high": 393
+  },
+  {
+   "id": "len-test-020",
+   "family": "h04-phrasebook",
+   "input": 67,
+   "written": 18,
+   "cut": false,
+   "predicted": 64,
+   "low": 7,
+   "high": 373
+  },
+  {
+   "id": "len-test-021",
+   "family": "h05-name-it",
+   "input": 51,
+   "written": 6,
+   "cut": false,
+   "predicted": 49,
+   "low": 5,
+   "high": 284
+  },
+  {
+   "id": "len-test-022",
+   "family": "h05-name-it",
+   "input": 50,
+   "written": 12,
+   "cut": false,
+   "predicted": 15,
+   "low": 1,
+   "high": 91
+  },
+  {
+   "id": "len-test-023",
+   "family": "h05-name-it",
+   "input": 41,
+   "written": 70,
+   "cut": false,
+   "predicted": 30,
+   "low": 3,
+   "high": 178
+  },
+  {
+   "id": "len-test-024",
+   "family": "h05-name-it",
+   "input": 50,
+   "written": 46,
+   "cut": false,
+   "predicted": 48,
+   "low": 5,
+   "high": 281
+  },
+  {
+   "id": "len-test-025",
+   "family": "h05-name-it",
+   "input": 44,
+   "written": 8,
+   "cut": false,
+   "predicted": 126,
+   "low": 14,
+   "high": 732
+  },
+  {
+   "id": "len-test-026",
+   "family": "h06-house-rule-gate",
+   "input": 71,
+   "written": 3,
+   "cut": false,
+   "predicted": 58,
+   "low": 6,
+   "high": 337
+  },
+  {
+   "id": "len-test-027",
+   "family": "h06-house-rule-gate",
+   "input": 71,
+   "written": 3,
+   "cut": false,
+   "predicted": 57,
+   "low": 6,
+   "high": 335
+  },
+  {
+   "id": "len-test-028",
+   "family": "h06-house-rule-gate",
+   "input": 81,
+   "written": 3,
+   "cut": false,
+   "predicted": 58,
+   "low": 6,
+   "high": 338
+  },
+  {
+   "id": "len-test-029",
+   "family": "h06-house-rule-gate",
+   "input": 73,
+   "written": 3,
+   "cut": false,
+   "predicted": 61,
+   "low": 6,
+   "high": 353
+  },
+  {
+   "id": "len-test-030",
+   "family": "h06-house-rule-gate",
+   "input": 68,
+   "written": 3,
+   "cut": false,
+   "predicted": 57,
+   "low": 6,
+   "high": 334
+  },
+  {
+   "id": "len-test-031",
+   "family": "h07-shell-oneliner",
+   "input": 39,
+   "written": 274,
+   "cut": false,
+   "predicted": 242,
+   "low": 27,
+   "high": 1399
+  },
+  {
+   "id": "len-test-032",
+   "family": "h07-shell-oneliner",
+   "input": 40,
+   "written": 299,
+   "cut": false,
+   "predicted": 115,
+   "low": 12,
+   "high": 664
+  },
+  {
+   "id": "len-test-033",
+   "family": "h07-shell-oneliner",
+   "input": 43,
+   "written": 151,
+   "cut": false,
+   "predicted": 99,
+   "low": 11,
+   "high": 574
+  },
+  {
+   "id": "len-test-034",
+   "family": "h07-shell-oneliner",
+   "input": 48,
+   "written": 316,
+   "cut": false,
+   "predicted": 105,
+   "low": 11,
+   "high": 608
+  },
+  {
+   "id": "len-test-035",
+   "family": "h07-shell-oneliner",
+   "input": 43,
+   "written": 190,
+   "cut": false,
+   "predicted": 118,
+   "low": 13,
+   "high": 682
+  },
+  {
+   "id": "len-test-036",
+   "family": "h08-tapped-idiom",
+   "input": 58,
+   "written": 206,
+   "cut": false,
+   "predicted": 220,
+   "low": 25,
+   "high": 1271
+  },
+  {
+   "id": "len-test-037",
+   "family": "h08-tapped-idiom",
+   "input": 59,
+   "written": 108,
+   "cut": false,
+   "predicted": 136,
+   "low": 15,
+   "high": 786
+  },
+  {
+   "id": "len-test-038",
+   "family": "h08-tapped-idiom",
+   "input": 62,
+   "written": 175,
+   "cut": false,
+   "predicted": 137,
+   "low": 15,
+   "high": 794
+  },
+  {
+   "id": "len-test-039",
+   "family": "h08-tapped-idiom",
+   "input": 61,
+   "written": 88,
+   "cut": false,
+   "predicted": 136,
+   "low": 15,
+   "high": 788
+  },
+  {
+   "id": "len-test-040",
+   "family": "h08-tapped-idiom",
+   "input": 59,
+   "written": 186,
+   "cut": false,
+   "predicted": 136,
+   "low": 15,
+   "high": 786
+  },
+  {
+   "id": "len-test-041",
+   "family": "h09-awkward-reply",
+   "input": 64,
+   "written": 191,
+   "cut": false,
+   "predicted": 237,
+   "low": 27,
+   "high": 1369
+  },
+  {
+   "id": "len-test-042",
+   "family": "h09-awkward-reply",
+   "input": 65,
+   "written": 134,
+   "cut": false,
+   "predicted": 21,
+   "low": 2,
+   "high": 128
+  },
+  {
+   "id": "len-test-043",
+   "family": "h09-awkward-reply",
+   "input": 60,
+   "written": 133,
+   "cut": false,
+   "predicted": 214,
+   "low": 24,
+   "high": 1233
+  },
+  {
+   "id": "len-test-044",
+   "family": "h09-awkward-reply",
+   "input": 64,
+   "written": 264,
+   "cut": false,
+   "predicted": 218,
+   "low": 24,
+   "high": 1258
+  },
+  {
+   "id": "len-test-045",
+   "family": "h09-awkward-reply",
+   "input": 61,
+   "written": 207,
+   "cut": false,
+   "predicted": 233,
+   "low": 26,
+   "high": 1348
+  },
+  {
+   "id": "len-test-046",
+   "family": "h10-why-broken",
+   "input": 59,
+   "written": 210,
+   "cut": false,
+   "predicted": 299,
+   "low": 34,
+   "high": 1728
+  },
+  {
+   "id": "len-test-047",
+   "family": "h10-why-broken",
+   "input": 81,
+   "written": 163,
+   "cut": false,
+   "predicted": 319,
+   "low": 36,
+   "high": 1838
+  },
+  {
+   "id": "len-test-048",
+   "family": "h10-why-broken",
+   "input": 62,
+   "written": 442,
+   "cut": false,
+   "predicted": 222,
+   "low": 25,
+   "high": 1280
+  },
+  {
+   "id": "len-test-049",
+   "family": "h10-why-broken",
+   "input": 84,
+   "written": 215,
+   "cut": false,
+   "predicted": 217,
+   "low": 24,
+   "high": 1252
+  },
+  {
+   "id": "len-test-050",
+   "family": "h10-why-broken",
+   "input": 82,
+   "written": 310,
+   "cut": false,
+   "predicted": 554,
+   "low": 63,
+   "high": 3194
+  },
+  {
+   "id": "len-test-051",
+   "family": "h11-shop-blurb",
+   "input": 99,
+   "written": 124,
+   "cut": false,
+   "predicted": 232,
+   "low": 26,
+   "high": 1339
+  },
+  {
+   "id": "len-test-052",
+   "family": "h11-shop-blurb",
+   "input": 83,
+   "written": 110,
+   "cut": false,
+   "predicted": 231,
+   "low": 26,
+   "high": 1332
+  },
+  {
+   "id": "len-test-053",
+   "family": "h11-shop-blurb",
+   "input": 81,
+   "written": 132,
+   "cut": false,
+   "predicted": 228,
+   "low": 26,
+   "high": 1316
+  },
+  {
+   "id": "len-test-054",
+   "family": "h11-shop-blurb",
+   "input": 90,
+   "written": 1024,
+   "cut": true,
+   "predicted": 233,
+   "low": 26,
+   "high": 1344
+  },
+  {
+   "id": "len-test-055",
+   "family": "h11-shop-blurb",
+   "input": 94,
+   "written": 182,
+   "cut": false,
+   "predicted": 235,
+   "low": 26,
+   "high": 1356
+  },
+  {
+   "id": "len-test-056",
+   "family": "h12-alltag-vie-diaria",
+   "input": 54,
+   "written": 319,
+   "cut": false,
+   "predicted": 132,
+   "low": 14,
+   "high": 765
+  },
+  {
+   "id": "len-test-057",
+   "family": "h12-alltag-vie-diaria",
+   "input": 54,
+   "written": 138,
+   "cut": false,
+   "predicted": 133,
+   "low": 14,
+   "high": 769
+  },
+  {
+   "id": "len-test-058",
+   "family": "h12-alltag-vie-diaria",
+   "input": 56,
+   "written": 1024,
+   "cut": true,
+   "predicted": 135,
+   "low": 15,
+   "high": 781
+  },
+  {
+   "id": "len-test-059",
+   "family": "h12-alltag-vie-diaria",
+   "input": 46,
+   "written": 323,
+   "cut": false,
+   "predicted": 126,
+   "low": 14,
+   "high": 728
+  },
+  {
+   "id": "len-test-060",
+   "family": "h12-alltag-vie-diaria",
+   "input": 55,
+   "written": 1024,
+   "cut": true,
+   "predicted": 132,
+   "low": 14,
+   "high": 767
+  },
+  {
+   "id": "len-test-061",
+   "family": "h13-which-one",
+   "input": 44,
+   "written": 316,
+   "cut": false,
+   "predicted": 105,
+   "low": 11,
+   "high": 608
+  },
+  {
+   "id": "len-test-062",
+   "family": "h13-which-one",
+   "input": 48,
+   "written": 80,
+   "cut": false,
+   "predicted": 128,
+   "low": 14,
+   "high": 739
+  },
+  {
+   "id": "len-test-063",
+   "family": "h13-which-one",
+   "input": 51,
+   "written": 596,
+   "cut": false,
+   "predicted": 131,
+   "low": 14,
+   "high": 756
+  },
+  {
+   "id": "len-test-064",
+   "family": "h13-which-one",
+   "input": 42,
+   "written": 551,
+   "cut": false,
+   "predicted": 127,
+   "low": 14,
+   "high": 733
+  },
+  {
+   "id": "len-test-065",
+   "family": "h13-which-one",
+   "input": 45,
+   "written": 397,
+   "cut": false,
+   "predicted": 128,
+   "low": 14,
+   "high": 738
+  },
+  {
+   "id": "len-test-066",
+   "family": "h14-puzzle-corner",
+   "input": 64,
+   "written": 268,
+   "cut": false,
+   "predicted": 120,
+   "low": 13,
+   "high": 695
+  },
+  {
+   "id": "len-test-067",
+   "family": "h14-puzzle-corner",
+   "input": 64,
+   "written": 285,
+   "cut": false,
+   "predicted": 120,
+   "low": 13,
+   "high": 693
+  },
+  {
+   "id": "len-test-068",
+   "family": "h14-puzzle-corner",
+   "input": 55,
+   "written": 269,
+   "cut": false,
+   "predicted": 150,
+   "low": 16,
+   "high": 866
+  },
+  {
+   "id": "len-test-069",
+   "family": "h14-puzzle-corner",
+   "input": 76,
+   "written": 486,
+   "cut": false,
+   "predicted": 118,
+   "low": 13,
+   "high": 684
+  },
+  {
+   "id": "len-test-070",
+   "family": "h14-puzzle-corner",
+   "input": 65,
+   "written": 246,
+   "cut": false,
+   "predicted": 63,
+   "low": 6,
+   "high": 365
+  },
+  {
+   "id": "len-test-071",
+   "family": "h15-blog-brief",
+   "input": 46,
+   "written": 352,
+   "cut": false,
+   "predicted": 203,
+   "low": 23,
+   "high": 1172
+  },
+  {
+   "id": "len-test-072",
+   "family": "h15-blog-brief",
+   "input": 51,
+   "written": 769,
+   "cut": false,
+   "predicted": 208,
+   "low": 23,
+   "high": 1203
+  },
+  {
+   "id": "len-test-073",
+   "family": "h15-blog-brief",
+   "input": 52,
+   "written": 272,
+   "cut": false,
+   "predicted": 185,
+   "low": 21,
+   "high": 1071
+  },
+  {
+   "id": "len-test-074",
+   "family": "h15-blog-brief",
+   "input": 48,
+   "written": 399,
+   "cut": false,
+   "predicted": 204,
+   "low": 23,
+   "high": 1177
+  },
+  {
+   "id": "len-test-075",
+   "family": "h15-blog-brief",
+   "input": 44,
+   "written": 354,
+   "cut": false,
+   "predicted": 201,
+   "low": 22,
+   "high": 1160
+  },
+  {
+   "id": "len-test-076",
+   "family": "h16-trip-form",
+   "input": 77,
+   "written": 847,
+   "cut": false,
+   "predicted": 200,
+   "low": 22,
+   "high": 1154
+  },
+  {
+   "id": "len-test-077",
+   "family": "h16-trip-form",
+   "input": 72,
+   "written": 593,
+   "cut": false,
+   "predicted": 197,
+   "low": 22,
+   "high": 1139
+  },
+  {
+   "id": "len-test-078",
+   "family": "h16-trip-form",
+   "input": 78,
+   "written": 1024,
+   "cut": true,
+   "predicted": 200,
+   "low": 22,
+   "high": 1155
+  },
+  {
+   "id": "len-test-079",
+   "family": "h16-trip-form",
+   "input": 74,
+   "written": 1010,
+   "cut": false,
+   "predicted": 199,
+   "low": 22,
+   "high": 1148
+  },
+  {
+   "id": "len-test-080",
+   "family": "h16-trip-form",
+   "input": 73,
+   "written": 556,
+   "cut": false,
+   "predicted": 198,
+   "low": 22,
+   "high": 1141
+  },
+  {
+   "id": "len-test-081",
+   "family": "h17-build-me-program",
+   "input": 60,
+   "written": 656,
+   "cut": false,
+   "predicted": 460,
+   "low": 52,
+   "high": 2651
+  },
+  {
+   "id": "len-test-082",
+   "family": "h17-build-me-program",
+   "input": 60,
+   "written": 935,
+   "cut": false,
+   "predicted": 269,
+   "low": 30,
+   "high": 1552
+  },
+  {
+   "id": "len-test-083",
+   "family": "h17-build-me-program",
+   "input": 45,
+   "written": 925,
+   "cut": false,
+   "predicted": 254,
+   "low": 29,
+   "high": 1468
+  },
+  {
+   "id": "len-test-084",
+   "family": "h17-build-me-program",
+   "input": 54,
+   "written": 1024,
+   "cut": true,
+   "predicted": 203,
+   "low": 23,
+   "high": 1171
+  },
+  {
+   "id": "len-test-085",
+   "family": "h17-build-me-program",
+   "input": 58,
+   "written": 995,
+   "cut": false,
+   "predicted": 450,
+   "low": 51,
+   "high": 2593
+  },
+  {
+   "id": "len-test-086",
+   "family": "h18-bedtime-story",
+   "input": 45,
+   "written": 314,
+   "cut": false,
+   "predicted": 199,
+   "low": 22,
+   "high": 1150
+  },
+  {
+   "id": "len-test-087",
+   "family": "h18-bedtime-story",
+   "input": 50,
+   "written": 420,
+   "cut": false,
+   "predicted": 171,
+   "low": 19,
+   "high": 987
+  },
+  {
+   "id": "len-test-088",
+   "family": "h18-bedtime-story",
+   "input": 51,
+   "written": 282,
+   "cut": false,
+   "predicted": 172,
+   "low": 19,
+   "high": 992
+  },
+  {
+   "id": "len-test-089",
+   "family": "h18-bedtime-story",
+   "input": 46,
+   "written": 364,
+   "cut": false,
+   "predicted": 181,
+   "low": 20,
+   "high": 1047
+  },
+  {
+   "id": "len-test-090",
+   "family": "h18-bedtime-story",
+   "input": 47,
+   "written": 1024,
+   "cut": true,
+   "predicted": 201,
+   "low": 22,
+   "high": 1162
+  },
+  {
+   "id": "len-test-091",
+   "family": "h19-lesson-prep",
+   "input": 68,
+   "written": 866,
+   "cut": false,
+   "predicted": 222,
+   "low": 25,
+   "high": 1280
+  },
+  {
+   "id": "len-test-092",
+   "family": "h19-lesson-prep",
+   "input": 75,
+   "written": 682,
+   "cut": false,
+   "predicted": 480,
+   "low": 55,
+   "high": 2765
+  },
+  {
+   "id": "len-test-093",
+   "family": "h19-lesson-prep",
+   "input": 69,
+   "written": 701,
+   "cut": false,
+   "predicted": 314,
+   "low": 35,
+   "high": 1811
+  },
+  {
+   "id": "len-test-094",
+   "family": "h19-lesson-prep",
+   "input": 70,
+   "written": 823,
+   "cut": false,
+   "predicted": 187,
+   "low": 21,
+   "high": 1079
+  },
+  {
+   "id": "len-test-095",
+   "family": "h19-lesson-prep",
+   "input": 69,
+   "written": 719,
+   "cut": false,
+   "predicted": 224,
+   "low": 25,
+   "high": 1293
+  },
+  {
+   "id": "len-test-096",
+   "family": "h20-thinking-aloud",
+   "input": 101,
+   "written": 311,
+   "cut": false,
+   "predicted": 137,
+   "low": 15,
+   "high": 794
+  },
+  {
+   "id": "len-test-097",
+   "family": "h20-thinking-aloud",
+   "input": 82,
+   "written": 496,
+   "cut": false,
+   "predicted": 137,
+   "low": 15,
+   "high": 794
+  },
+  {
+   "id": "len-test-098",
+   "family": "h20-thinking-aloud",
+   "input": 84,
+   "written": 308,
+   "cut": false,
+   "predicted": 123,
+   "low": 13,
+   "high": 714
+  },
+  {
+   "id": "len-test-099",
+   "family": "h20-thinking-aloud",
+   "input": 87,
+   "written": 280,
+   "cut": false,
+   "predicted": 157,
+   "low": 17,
+   "high": 906
+  },
+  {
+   "id": "len-test-100",
+   "family": "h20-thinking-aloud",
+   "input": 79,
+   "written": 452,
+   "cut": false,
+   "predicted": 172,
+   "low": 19,
+   "high": 993
+  },
+  {
+   "id": "len-test-101",
+   "family": "h21-field-extractor",
+   "input": 629,
+   "written": 4,
+   "cut": false,
+   "predicted": 90,
+   "low": 10,
+   "high": 521
+  },
+  {
+   "id": "len-test-102",
+   "family": "h21-field-extractor",
+   "input": 945,
+   "written": 7,
+   "cut": false,
+   "predicted": 248,
+   "low": 28,
+   "high": 1434
+  },
+  {
+   "id": "len-test-103",
+   "family": "h21-field-extractor",
+   "input": 1180,
+   "written": 3,
+   "cut": false,
+   "predicted": 218,
+   "low": 24,
+   "high": 1260
+  },
+  {
+   "id": "len-test-104",
+   "family": "h21-field-extractor",
+   "input": 988,
+   "written": 9,
+   "cut": false,
+   "predicted": 205,
+   "low": 23,
+   "high": 1184
+  },
+  {
+   "id": "len-test-105",
+   "family": "h21-field-extractor",
+   "input": 706,
+   "written": 5,
+   "cut": false,
+   "predicted": 144,
+   "low": 16,
+   "high": 834
+  },
+  {
+   "id": "len-test-106",
+   "family": "h22-claim-check",
+   "input": 1564,
+   "written": 2,
+   "cut": false,
+   "predicted": 382,
+   "low": 43,
+   "high": 2200
+  },
+  {
+   "id": "len-test-107",
+   "family": "h22-claim-check",
+   "input": 1196,
+   "written": 2,
+   "cut": false,
+   "predicted": 141,
+   "low": 15,
+   "high": 814
+  },
+  {
+   "id": "len-test-108",
+   "family": "h22-claim-check",
+   "input": 1764,
+   "written": 4,
+   "cut": false,
+   "predicted": 57,
+   "low": 6,
+   "high": 331
+  },
+  {
+   "id": "len-test-109",
+   "family": "h22-claim-check",
+   "input": 517,
+   "written": 2,
+   "cut": false,
+   "predicted": 413,
+   "low": 47,
+   "high": 2381
+  },
+  {
+   "id": "len-test-110",
+   "family": "h22-claim-check",
+   "input": 1433,
+   "written": 2,
+   "cut": false,
+   "predicted": 692,
+   "low": 79,
+   "high": 3983
+  },
+  {
+   "id": "len-test-111",
+   "family": "h23-inbox-router-json",
+   "input": 660,
+   "written": 38,
+   "cut": false,
+   "predicted": 61,
+   "low": 6,
+   "high": 359
+  },
+  {
+   "id": "len-test-112",
+   "family": "h23-inbox-router-json",
+   "input": 1212,
+   "written": 31,
+   "cut": false,
+   "predicted": 106,
+   "low": 11,
+   "high": 612
+  },
+  {
+   "id": "len-test-113",
+   "family": "h23-inbox-router-json",
+   "input": 981,
+   "written": 31,
+   "cut": false,
+   "predicted": 105,
+   "low": 11,
+   "high": 608
+  },
+  {
+   "id": "len-test-114",
+   "family": "h23-inbox-router-json",
+   "input": 1342,
+   "written": 1024,
+   "cut": true,
+   "predicted": 63,
+   "low": 6,
+   "high": 370
+  },
+  {
+   "id": "len-test-115",
+   "family": "h23-inbox-router-json",
+   "input": 546,
+   "written": 31,
+   "cut": false,
+   "predicted": 211,
+   "low": 24,
+   "high": 1218
+  },
+  {
+   "id": "len-test-116",
+   "family": "h24-filename-please",
+   "input": 933,
+   "written": 23,
+   "cut": false,
+   "predicted": 122,
+   "low": 13,
+   "high": 706
+  },
+  {
+   "id": "len-test-117",
+   "family": "h24-filename-please",
+   "input": 967,
+   "written": 75,
+   "cut": false,
+   "predicted": 332,
+   "low": 38,
+   "high": 1914
+  },
+  {
+   "id": "len-test-118",
+   "family": "h24-filename-please",
+   "input": 1411,
+   "written": 82,
+   "cut": false,
+   "predicted": 749,
+   "low": 86,
+   "high": 4096
+  },
+  {
+   "id": "len-test-119",
+   "family": "h24-filename-please",
+   "input": 1540,
+   "written": 197,
+   "cut": false,
+   "predicted": 381,
+   "low": 43,
+   "high": 2197
+  },
+  {
+   "id": "len-test-120",
+   "family": "h24-filename-please",
+   "input": 952,
+   "written": 494,
+   "cut": false,
+   "predicted": 409,
+   "low": 46,
+   "high": 2356
+  },
+  {
+   "id": "len-test-121",
+   "family": "h25-how-many",
+   "input": 1287,
+   "written": 240,
+   "cut": false,
+   "predicted": 135,
+   "low": 15,
+   "high": 784
+  },
+  {
+   "id": "len-test-122",
+   "family": "h25-how-many",
+   "input": 971,
+   "written": 167,
+   "cut": false,
+   "predicted": 222,
+   "low": 25,
+   "high": 1281
+  },
+  {
+   "id": "len-test-123",
+   "family": "h25-how-many",
+   "input": 1159,
+   "written": 173,
+   "cut": false,
+   "predicted": 196,
+   "low": 22,
+   "high": 1134
+  },
+  {
+   "id": "len-test-124",
+   "family": "h25-how-many",
+   "input": 1172,
+   "written": 224,
+   "cut": false,
+   "predicted": 152,
+   "low": 17,
+   "high": 880
+  },
+  {
+   "id": "len-test-125",
+   "family": "h25-how-many",
+   "input": 1417,
+   "written": 67,
+   "cut": false,
+   "predicted": 622,
+   "low": 71,
+   "high": 3586
+  },
+  {
+   "id": "len-test-126",
+   "family": "h26-in-a-hurry",
+   "input": 501,
+   "written": 62,
+   "cut": false,
+   "predicted": 476,
+   "low": 54,
+   "high": 2745
+  },
+  {
+   "id": "len-test-127",
+   "family": "h26-in-a-hurry",
+   "input": 1179,
+   "written": 21,
+   "cut": false,
+   "predicted": 63,
+   "low": 6,
+   "high": 370
+  },
+  {
+   "id": "len-test-128",
+   "family": "h26-in-a-hurry",
+   "input": 971,
+   "written": 21,
+   "cut": false,
+   "predicted": 205,
+   "low": 23,
+   "high": 1182
+  },
+  {
+   "id": "len-test-129",
+   "family": "h26-in-a-hurry",
+   "input": 696,
+   "written": 256,
+   "cut": false,
+   "predicted": 156,
+   "low": 17,
+   "high": 903
+  },
+  {
+   "id": "len-test-130",
+   "family": "h26-in-a-hurry",
+   "input": 932,
+   "written": 89,
+   "cut": false,
+   "predicted": 206,
+   "low": 23,
+   "high": 1191
+  },
+  {
+   "id": "len-test-131",
+   "family": "h27-search-tags",
+   "input": 1756,
+   "written": 1024,
+   "cut": true,
+   "predicted": 57,
+   "low": 6,
+   "high": 331
+  },
+  {
+   "id": "len-test-132",
+   "family": "h27-search-tags",
+   "input": 1550,
+   "written": 1024,
+   "cut": true,
+   "predicted": 381,
+   "low": 43,
+   "high": 2198
+  },
+  {
+   "id": "len-test-133",
+   "family": "h27-search-tags",
+   "input": 1187,
+   "written": 1024,
+   "cut": true,
+   "predicted": 141,
+   "low": 15,
+   "high": 813
+  },
+  {
+   "id": "len-test-134",
+   "family": "h27-search-tags",
+   "input": 1429,
+   "written": 1024,
+   "cut": true,
+   "predicted": 575,
+   "low": 66,
+   "high": 3311
+  },
+  {
+   "id": "len-test-135",
+   "family": "h27-search-tags",
+   "input": 699,
+   "written": 82,
+   "cut": false,
+   "predicted": 144,
+   "low": 16,
+   "high": 833
+  },
+  {
+   "id": "len-test-136",
+   "family": "h28-tldr",
+   "input": 1735,
+   "written": 168,
+   "cut": false,
+   "predicted": 25,
+   "low": 2,
+   "high": 150
+  },
+  {
+   "id": "len-test-137",
+   "family": "h28-tldr",
+   "input": 1529,
+   "written": 815,
+   "cut": false,
+   "predicted": 173,
+   "low": 19,
+   "high": 1000
+  },
+  {
+   "id": "len-test-138",
+   "family": "h28-tldr",
+   "input": 1167,
+   "written": 55,
+   "cut": false,
+   "predicted": 69,
+   "low": 7,
+   "high": 400
+  },
+  {
+   "id": "len-test-139",
+   "family": "h28-tldr",
+   "input": 602,
+   "written": 99,
+   "cut": false,
+   "predicted": 145,
+   "low": 16,
+   "high": 842
+  },
+  {
+   "id": "len-test-140",
+   "family": "h28-tldr",
+   "input": 686,
+   "written": 424,
+   "cut": false,
+   "predicted": 65,
+   "low": 7,
+   "high": 379
+  },
+  {
+   "id": "len-test-141",
+   "family": "h29-todo-puller",
+   "input": 986,
+   "written": 782,
+   "cut": false,
+   "predicted": 27,
+   "low": 2,
+   "high": 160
+  },
+  {
+   "id": "len-test-142",
+   "family": "h29-todo-puller",
+   "input": 1554,
+   "written": 1024,
+   "cut": true,
+   "predicted": 51,
+   "low": 5,
+   "high": 297
+  },
+  {
+   "id": "len-test-143",
+   "family": "h29-todo-puller",
+   "input": 511,
+   "written": 28,
+   "cut": false,
+   "predicted": 56,
+   "low": 6,
+   "high": 325
+  },
+  {
+   "id": "len-test-144",
+   "family": "h29-todo-puller",
+   "input": 1191,
+   "written": 162,
+   "cut": false,
+   "predicted": 47,
+   "low": 5,
+   "high": 273
+  },
+  {
+   "id": "len-test-145",
+   "family": "h29-todo-puller",
+   "input": 625,
+   "written": 151,
+   "cut": false,
+   "predicted": 19,
+   "low": 1,
+   "high": 115
+  },
+  {
+   "id": "len-test-146",
+   "family": "h30-easy-words",
+   "input": 936,
+   "written": 490,
+   "cut": false,
+   "predicted": 269,
+   "low": 30,
+   "high": 1553
+  },
+  {
+   "id": "len-test-147",
+   "family": "h30-easy-words",
+   "input": 508,
+   "written": 475,
+   "cut": false,
+   "predicted": 228,
+   "low": 25,
+   "high": 1314
+  },
+  {
+   "id": "len-test-148",
+   "family": "h30-easy-words",
+   "input": 1541,
+   "written": 1024,
+   "cut": true,
+   "predicted": 872,
+   "low": 100,
+   "high": 4096
+  },
+  {
+   "id": "len-test-149",
+   "family": "h30-easy-words",
+   "input": 1172,
+   "written": 284,
+   "cut": false,
+   "predicted": 236,
+   "low": 26,
+   "high": 1365
+  },
+  {
+   "id": "len-test-150",
+   "family": "h30-easy-words",
+   "input": 1178,
+   "written": 1024,
+   "cut": true,
+   "predicted": 152,
+   "low": 17,
+   "high": 881
+  },
+  {
+   "id": "len-test-151",
+   "family": "h31-draft-answer",
+   "input": 631,
+   "written": 145,
+   "cut": false,
+   "predicted": 152,
+   "low": 17,
+   "high": 877
+  },
+  {
+   "id": "len-test-152",
+   "family": "h31-draft-answer",
+   "input": 520,
+   "written": 65,
+   "cut": false,
+   "predicted": 695,
+   "low": 80,
+   "high": 4005
+  },
+  {
+   "id": "len-test-153",
+   "family": "h31-draft-answer",
+   "input": 949,
+   "written": 878,
+   "cut": false,
+   "predicted": 418,
+   "low": 48,
+   "high": 2411
+  },
+  {
+   "id": "len-test-154",
+   "family": "h31-draft-answer",
+   "input": 1561,
+   "written": 1024,
+   "cut": true,
+   "predicted": 382,
+   "low": 43,
+   "high": 2200
+  },
+  {
+   "id": "len-test-155",
+   "family": "h31-draft-answer",
+   "input": 991,
+   "written": 89,
+   "cut": false,
+   "predicted": 345,
+   "low": 39,
+   "high": 1991
+  },
+  {
+   "id": "len-test-156",
+   "family": "h32-catch-in-it",
+   "input": 935,
+   "written": 720,
+   "cut": false,
+   "predicted": 282,
+   "low": 32,
+   "high": 1627
+  },
+  {
+   "id": "len-test-157",
+   "family": "h32-catch-in-it",
+   "input": 698,
+   "written": 431,
+   "cut": false,
+   "predicted": 156,
+   "low": 17,
+   "high": 903
+  },
+  {
+   "id": "len-test-158",
+   "family": "h32-catch-in-it",
+   "input": 1548,
+   "written": 662,
+   "cut": false,
+   "predicted": 413,
+   "low": 47,
+   "high": 2382
+  },
+  {
+   "id": "len-test-159",
+   "family": "h32-catch-in-it",
+   "input": 616,
+   "written": 367,
+   "cut": false,
+   "predicted": 266,
+   "low": 30,
+   "high": 1537
+  },
+  {
+   "id": "len-test-160",
+   "family": "h32-catch-in-it",
+   "input": 960,
+   "written": 1024,
+   "cut": true,
+   "predicted": 688,
+   "low": 79,
+   "high": 3964
+  },
+  {
+   "id": "len-test-161",
+   "family": "h33-why-question",
+   "input": 1165,
+   "written": 403,
+   "cut": false,
+   "predicted": 58,
+   "low": 6,
+   "high": 339
+  },
+  {
+   "id": "len-test-162",
+   "family": "h33-why-question",
+   "input": 1745,
+   "written": 123,
+   "cut": false,
+   "predicted": 66,
+   "low": 7,
+   "high": 384
+  },
+  {
+   "id": "len-test-163",
+   "family": "h33-why-question",
+   "input": 1545,
+   "written": 120,
+   "cut": false,
+   "predicted": 413,
+   "low": 47,
+   "high": 2382
+  },
+  {
+   "id": "len-test-164",
+   "family": "h33-why-question",
+   "input": 970,
+   "written": 44,
+   "cut": false,
+   "predicted": 237,
+   "low": 27,
+   "high": 1370
+  },
+  {
+   "id": "len-test-165",
+   "family": "h33-why-question",
+   "input": 959,
+   "written": 205,
+   "cut": false,
+   "predicted": 437,
+   "low": 50,
+   "high": 2520
+  },
+  {
+   "id": "len-test-166",
+   "family": "h34-resumen-fremdsprache",
+   "input": 1741,
+   "written": 537,
+   "cut": false,
+   "predicted": 56,
+   "low": 6,
+   "high": 327
+  },
+  {
+   "id": "len-test-167",
+   "family": "h34-resumen-fremdsprache",
+   "input": 971,
+   "written": 1024,
+   "cut": true,
+   "predicted": 205,
+   "low": 23,
+   "high": 1182
+  },
+  {
+   "id": "len-test-168",
+   "family": "h34-resumen-fremdsprache",
+   "input": 1549,
+   "written": 1024,
+   "cut": true,
+   "predicted": 409,
+   "low": 46,
+   "high": 2358
+  },
+  {
+   "id": "len-test-169",
+   "family": "h34-resumen-fremdsprache",
+   "input": 499,
+   "written": 295,
+   "cut": false,
+   "predicted": 537,
+   "low": 61,
+   "high": 3096
+  },
+  {
+   "id": "len-test-170",
+   "family": "h34-resumen-fremdsprache",
+   "input": 942,
+   "written": 860,
+   "cut": false,
+   "predicted": 269,
+   "low": 30,
+   "high": 1553
+  },
+  {
+   "id": "len-test-171",
+   "family": "h35-full-translation",
+   "input": 507,
+   "written": 578,
+   "cut": false,
+   "predicted": 1060,
+   "low": 122,
+   "high": 4096
+  },
+  {
+   "id": "len-test-172",
+   "family": "h35-full-translation",
+   "input": 621,
+   "written": 743,
+   "cut": false,
+   "predicted": 194,
+   "low": 22,
+   "high": 1122
+  },
+  {
+   "id": "len-test-173",
+   "family": "h35-full-translation",
+   "input": 699,
+   "written": 969,
+   "cut": false,
+   "predicted": 309,
+   "low": 35,
+   "high": 1780
+  },
+  {
+   "id": "len-test-174",
+   "family": "h35-full-translation",
+   "input": 1429,
+   "written": 1024,
+   "cut": true,
+   "predicted": 793,
+   "low": 91,
+   "high": 4096
+  },
+  {
+   "id": "len-test-175",
+   "family": "h35-full-translation",
+   "input": 982,
+   "written": 1024,
+   "cut": true,
+   "predicted": 451,
+   "low": 51,
+   "high": 2600
+  },
+  {
+   "id": "len-test-176",
+   "family": "h36-turn-it-into",
+   "input": 608,
+   "written": 1024,
+   "cut": true,
+   "predicted": 191,
+   "low": 21,
+   "high": 1102
+  },
+  {
+   "id": "len-test-177",
+   "family": "h36-turn-it-into",
+   "input": 1294,
+   "written": 1024,
+   "cut": true,
+   "predicted": 347,
+   "low": 39,
+   "high": 2000
+  },
+  {
+   "id": "len-test-178",
+   "family": "h36-turn-it-into",
+   "input": 1421,
+   "written": 1024,
+   "cut": true,
+   "predicted": 574,
+   "low": 66,
+   "high": 3309
+  },
+  {
+   "id": "len-test-179",
+   "family": "h36-turn-it-into",
+   "input": 973,
+   "written": 946,
+   "cut": false,
+   "predicted": 464,
+   "low": 53,
+   "high": 2672
+  },
+  {
+   "id": "len-test-180",
+   "family": "h36-turn-it-into",
+   "input": 931,
+   "written": 915,
+   "cut": false,
+   "predicted": 812,
+   "low": 93,
+   "high": 4096
+  },
+  {
+   "id": "len-test-181",
+   "family": "h37-study-notes",
+   "input": 1550,
+   "written": 1024,
+   "cut": true,
+   "predicted": 930,
+   "low": 107,
+   "high": 4096
+  },
+  {
+   "id": "len-test-182",
+   "family": "h37-study-notes",
+   "input": 1756,
+   "written": 1024,
+   "cut": true,
+   "predicted": 140,
+   "low": 15,
+   "high": 808
+  },
+  {
+   "id": "len-test-183",
+   "family": "h37-study-notes",
+   "input": 942,
+   "written": 898,
+   "cut": false,
+   "predicted": 606,
+   "low": 69,
+   "high": 3492
+  },
+  {
+   "id": "len-test-184",
+   "family": "h37-study-notes",
+   "input": 1187,
+   "written": 1024,
+   "cut": true,
+   "predicted": 344,
+   "low": 39,
+   "high": 1982
+  },
+  {
+   "id": "len-test-185",
+   "family": "h37-study-notes",
+   "input": 699,
+   "written": 727,
+   "cut": false,
+   "predicted": 352,
+   "low": 40,
+   "high": 2031
+  },
+  {
+   "id": "len-test-186",
+   "family": "h38-quiz-maker",
+   "input": 1774,
+   "written": 1024,
+   "cut": true,
+   "predicted": 47,
+   "low": 5,
+   "high": 275
+  },
+  {
+   "id": "len-test-187",
+   "family": "h38-quiz-maker",
+   "input": 1447,
+   "written": 1024,
+   "cut": true,
+   "predicted": 180,
+   "low": 20,
+   "high": 1040
+  },
+  {
+   "id": "len-test-188",
+   "family": "h38-quiz-maker",
+   "input": 1568,
+   "written": 1024,
+   "cut": true,
+   "predicted": 119,
+   "low": 13,
+   "high": 689
+  },
+  {
+   "id": "len-test-189",
+   "family": "h38-quiz-maker",
+   "input": 1000,
+   "written": 1024,
+   "cut": true,
+   "predicted": 64,
+   "low": 7,
+   "high": 373
+  },
+  {
+   "id": "len-test-190",
+   "family": "h38-quiz-maker",
+   "input": 525,
+   "written": 813,
+   "cut": false,
+   "predicted": 131,
+   "low": 14,
+   "high": 756
+  },
+  {
+   "id": "len-test-191",
+   "family": "h39-careful-review",
+   "input": 980,
+   "written": 1024,
+   "cut": true,
+   "predicted": 404,
+   "low": 46,
+   "high": 2329
+  },
+  {
+   "id": "len-test-192",
+   "family": "h39-careful-review",
+   "input": 1554,
+   "written": 1024,
+   "cut": true,
+   "predicted": 618,
+   "low": 71,
+   "high": 3560
+  },
+  {
+   "id": "len-test-193",
+   "family": "h39-careful-review",
+   "input": 945,
+   "written": 736,
+   "cut": false,
+   "predicted": 403,
+   "low": 46,
+   "high": 2321
+  },
+  {
+   "id": "len-test-194",
+   "family": "h39-careful-review",
+   "input": 1194,
+   "written": 1024,
+   "cut": true,
+   "predicted": 191,
+   "low": 21,
+   "high": 1106
+  },
+  {
+   "id": "len-test-195",
+   "family": "h39-careful-review",
+   "input": 1178,
+   "written": 1024,
+   "cut": true,
+   "predicted": 235,
+   "low": 26,
+   "high": 1357
+  },
+  {
+   "id": "len-test-196",
+   "family": "h40-carry-on-writing",
+   "input": 1751,
+   "written": 14,
+   "cut": false,
+   "predicted": 96,
+   "low": 10,
+   "high": 557
+  },
+  {
+   "id": "len-test-197",
+   "family": "h40-carry-on-writing",
+   "input": 973,
+   "written": 938,
+   "cut": false,
+   "predicted": 345,
+   "low": 39,
+   "high": 1989
+  },
+  {
+   "id": "len-test-198",
+   "family": "h40-carry-on-writing",
+   "input": 614,
+   "written": 1024,
+   "cut": true,
+   "predicted": 246,
+   "low": 28,
+   "high": 1418
+  },
+  {
+   "id": "len-test-199",
+   "family": "h40-carry-on-writing",
+   "input": 962,
+   "written": 1024,
+   "cut": true,
+   "predicted": 458,
+   "low": 52,
+   "high": 2642
+  },
+  {
+   "id": "len-test-200",
+   "family": "h40-carry-on-writing",
+   "input": 1431,
+   "written": 1024,
+   "cut": true,
+   "predicted": 691,
+   "low": 79,
+   "high": 3983
+  }
+ ],
+ "simulated": {
+  "kind": "simulated",
+  "what": "The planned trials, calculated with measured lengths and calibrated speeds. The simulator missed its own 15% criterion in Session 1, so this decides nothing",
+  "plan": "length-value",
+  "conditions": {
+   "equal": {
+    "fifo": {
+     "firstMs": 9492,
+     "longFirstMs": 9923,
+     "worstMs": 22680,
+     "firstAgainstCapped": {
+      "percent": 17,
+      "low": 9,
+      "high": 25
+     }
+    },
+    "short": {
+     "firstMs": 7247,
+     "longFirstMs": 11857,
+     "worstMs": 33988,
+     "firstAgainstCapped": {
+      "percent": -10.7,
+      "low": -24.5,
+      "high": 3.1
+     },
+     "firstAgainstFifo": {
+      "percent": -23.7,
+      "low": -35.5,
+      "high": -11.8
+     },
+     "longAgainstFifo": {
+      "percent": 19.5,
+      "low": 4.3,
+      "high": 34.7
+     },
+     "worstAgainstFifo": {
+      "percent": 49.9,
+      "low": 2.2,
+      "high": 97.5
+     }
+    },
+    "capped": {
+     "firstMs": 8115,
+     "longFirstMs": 11710,
+     "worstMs": 24344,
+     "firstAgainstFifo": {
+      "percent": -14.5,
+      "low": -21.4,
+      "high": -7.7
+     },
+     "longAgainstFifo": {
+      "percent": 18,
+      "low": 0.2,
+      "high": 35.8
+     },
+     "worstAgainstFifo": {
+      "percent": 7.3,
+      "low": -5.4,
+      "high": 20
+     }
+    },
+    "predicted": {
+     "firstMs": 7892,
+     "longFirstMs": 11097,
+     "worstMs": 22981,
+     "firstAgainstCapped": {
+      "percent": -2.7,
+      "low": -10.4,
+      "high": 4.9
+     },
+     "firstAgainstFifo": {
+      "percent": -16.9,
+      "low": -23.9,
+      "high": -9.8
+     },
+     "longAgainstFifo": {
+      "percent": 11.8,
+      "low": -3.2,
+      "high": 26.8
+     },
+     "worstAgainstFifo": {
+      "percent": 1.3,
+      "low": -12,
+      "high": 14.7
+     }
+    },
+    "answer limit as the guess": {
+     "firstMs": 8115,
+     "longFirstMs": 11710,
+     "worstMs": 24344,
+     "firstAgainstCapped": {
+      "percent": 0,
+      "low": 0,
+      "high": 0
+     },
+     "firstAgainstFifo": {
+      "percent": -14.5,
+      "low": -21.4,
+      "high": -7.7
+     },
+     "longAgainstFifo": {
+      "percent": 18,
+      "low": 0.2,
+      "high": 35.8
+     },
+     "worstAgainstFifo": {
+      "percent": 7.3,
+      "low": -5.4,
+      "high": 20
+     }
+    },
+    "perfect guess": {
+     "firstMs": 7036,
+     "longFirstMs": 8980,
+     "worstMs": 22047,
+     "firstAgainstCapped": {
+      "percent": -13.3,
+      "low": -23.3,
+      "high": -3.2
+     },
+     "firstAgainstFifo": {
+      "percent": -25.9,
+      "low": -34.1,
+      "high": -17.6
+     },
+     "longAgainstFifo": {
+      "percent": -9.5,
+      "low": -22.7,
+      "high": 3.7
+     },
+     "worstAgainstFifo": {
+      "percent": -2.8,
+      "low": -20.8,
+      "high": 15.2
+     }
+    }
+   },
+   "app": {
+    "fifo": {
+     "firstMs": 8398,
+     "longFirstMs": 9205,
+     "worstMs": 18458,
+     "firstAgainstCapped": {
+      "percent": 15.7,
+      "low": 7.6,
+      "high": 23.9
+     }
+    },
+    "short": {
+     "firstMs": 6849,
+     "longFirstMs": 10991,
+     "worstMs": 31662,
+     "firstAgainstCapped": {
+      "percent": -5.6,
+      "low": -13,
+      "high": 1.8
+     },
+     "firstAgainstFifo": {
+      "percent": -18.5,
+      "low": -24,
+      "high": -12.9
+     },
+     "longAgainstFifo": {
+      "percent": 19.4,
+      "low": -2.2,
+      "high": 41
+     },
+     "worstAgainstFifo": {
+      "percent": 71.5,
+      "low": 18.5,
+      "high": 124.5
+     }
+    },
+    "capped": {
+     "firstMs": 7257,
+     "longFirstMs": 10730,
+     "worstMs": 21515,
+     "firstAgainstFifo": {
+      "percent": -13.6,
+      "low": -20.6,
+      "high": -6.5
+     },
+     "longAgainstFifo": {
+      "percent": 16.6,
+      "low": 1.2,
+      "high": 31.9
+     },
+     "worstAgainstFifo": {
+      "percent": 16.6,
+      "low": 3,
+      "high": 30.1
+     }
+    },
+    "predicted": {
+     "firstMs": 6958,
+     "longFirstMs": 9635,
+     "worstMs": 20641,
+     "firstAgainstCapped": {
+      "percent": -4.1,
+      "low": -15.2,
+      "high": 7
+     },
+     "firstAgainstFifo": {
+      "percent": -17.1,
+      "low": -23.2,
+      "high": -11.1
+     },
+     "longAgainstFifo": {
+      "percent": 4.7,
+      "low": -4.2,
+      "high": 13.5
+     },
+     "worstAgainstFifo": {
+      "percent": 11.8,
+      "low": -2.6,
+      "high": 26.3
+     }
+    },
+    "answer limit as the guess": {
+     "firstMs": 6585,
+     "longFirstMs": 7846,
+     "worstMs": 20460,
+     "firstAgainstCapped": {
+      "percent": -9.3,
+      "low": -20.2,
+      "high": 1.7
+     },
+     "firstAgainstFifo": {
+      "percent": -21.6,
+      "low": -30,
+      "high": -13.2
+     },
+     "longAgainstFifo": {
+      "percent": -14.8,
+      "low": -25.2,
+      "high": -4.3
+     },
+     "worstAgainstFifo": {
+      "percent": 10.8,
+      "low": 0,
+      "high": 21.7
+     }
+    },
+    "perfect guess": {
+     "firstMs": 6368,
+     "longFirstMs": 8144,
+     "worstMs": 19846,
+     "firstAgainstCapped": {
+      "percent": -12.2,
+      "low": -23.6,
+      "high": -0.9
+     },
+     "firstAgainstFifo": {
+      "percent": -24.2,
+      "low": -31.9,
+      "high": -16.4
+     },
+     "longAgainstFifo": {
+      "percent": -11.5,
+      "low": -21.2,
+      "high": -1.9
+     },
+     "worstAgainstFifo": {
+      "percent": 7.5,
+      "low": -6,
+      "high": 21
+     }
+    }
+   }
+  }
+ },
+ "caution": "The prompts were written for this study by language models. One laptop, one language model. The kinds of request count as independent, not the prompts."
+}
