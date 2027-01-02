@@ -1,0 +1,77 @@
+{
+ "format": 1,
+ "at": "2027-01-02T14:41:31.564Z",
+ "candidate": "prompt-ridge-v1",
+ "champion": "prompt-constant-v1",
+ "verdict": "inconclusive",
+ "reasons": [
+  "Order of the work, above ordering by prompt length: +0.0586 [−0.0165, +0.141], needed at least +0.05.",
+  "First text against the same rule without a prediction: −4.9% [−12.6%, +2.7%], needed at least −5% with the whole interval below 0."
+ ],
+ "checks": [
+  {
+   "id": "P1",
+   "source": "measured lengths",
+   "result": "not shown",
+   "sentence": "Order of the work, above ordering by prompt length: +0.0586 [−0.0165, +0.141], needed at least +0.05."
+  },
+  {
+   "id": "P2",
+   "source": "measured lengths",
+   "result": "pass",
+   "sentence": "The 80% interval held for 78% of the answers, allowed 70 to 90%."
+  },
+  {
+   "id": "P3",
+   "source": "measured cost",
+   "result": "pass",
+   "sentence": "99 of 100 predictions took at most 0.0425 ms, allowed 2 ms."
+  },
+  {
+   "id": "S1",
+   "source": "real model",
+   "result": "not shown",
+   "sentence": "First text against the same rule without a prediction: −4.9% [−12.6%, +2.7%], needed at least −5% with the whole interval below 0."
+  },
+  {
+   "id": "S2",
+   "source": "real model",
+   "result": "pass",
+   "sentence": "First text against arrival order: −15.7% [−27.7%, −3.7%]."
+  },
+  {
+   "id": "H1",
+   "source": "real model",
+   "result": "pass",
+   "sentence": "First text of long prompts against arrival order: +6.7% [−9.7%, +23.1%], allowed +10% and at most +25% at the upper end."
+  },
+  {
+   "id": "H2",
+   "source": "real model",
+   "result": "pass",
+   "sentence": "Longest wait against arrival order: +3.5% [−16.4%, +23.3%], the same limits."
+  },
+  {
+   "id": "C1",
+   "source": "real model",
+   "result": "pass",
+   "sentence": "192 requests finished, 192 in arrival order. Time to finish everything: +3%, allowed +5%."
+  }
+ ],
+ "evidence": {
+  "predictor": {
+   "file": "ml/length/results/test.json",
+   "sha256": "b27d208b3e225690665ce9dc39ad5995387ef4e722a4d47ae9e676cc27d462ca"
+  },
+  "value": {
+   "file": "research/results/length-value.json",
+   "sha256": "7ab8033ee62e287a31ed4f475700f383b556d1fafff596448fa2a0d4818deb64"
+  }
+ },
+ "evaluationsBefore": 2,
+ "inputs": {
+  "policySha256": "8fdc3b36b39fa0984bcd7d9033c065bf5f876043f3459ac3dd008736e8676196",
+  "championManifestSha256": "fc5ff3ca0724d6164ec77548bf9f47ca931e375d5329210bffce85023cafba6f",
+  "candidateManifestSha256": "e2b223c9414a405fadff6d917f253dbef19eca69069327dc72633bf6e8473f9b"
+ }
+}
