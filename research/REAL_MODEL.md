@@ -179,6 +179,13 @@ Against arrival order, mean of the differences per trial with 95% interval, in s
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | Shortest prompt first | −0.0 [−0.2, 0.1] | −4 | −0.0 [−0.2, 0.1] | −0.1 [−0.2, 0.1] | +0.7 [−1.4, 2.9] | 21 / 9 / 98 | **undecided** | same |
 
+Rule or machine? The same 4 bursts of 24 requests with one worker and with four:
+
+| Rule | First text s, 1 worker | 4 workers | Difference [95%] | Finished s, 1 worker | 4 workers | Whole burst s, 1 worker | 4 workers |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Arrival order | 40.0 | 17.8 | −22.2 [−30.6, −13.8] | 42.6 | 23.7 | 81 | 44 |
+| Shortest prompt first | 31.2 | 12.5 | −18.6 [−24.6, −12.7] | 33.7 | 18.3 | 80 | 43 |
+
 **Overload.** Every rule is better than arrival order in the mean, also without the uneven trials. Short prompts gain 5.8 s with shortest prompt first. Long prompts lose 0.7 s in the mean, but that interval includes zero. All trials point the same way, those on mains power and those on battery. How much is saved differs a lot between trials. The draw of prompts is one reason, the power state may be another, and the two cannot be separated here.
 
 **Busy.** All three differences point towards sooner, and all three intervals include zero. That is undecided. It is not evidence that the rules do nothing.
@@ -187,7 +194,7 @@ Against arrival order, mean of the differences per trial with 95% interval, in s
 
 **Light.** The queue is almost always empty, so there is nothing to reorder.
 
-The side study that separates the rule from the number of workers is **not finished**. The battery guard stopped it after one run for each number of workers. Those runs are set aside and not used, so research question 4 is open.
+In the side study, 24 requests came at once. Serving four at a time instead of one brought the first text 22.2 s sooner in arrival order [13.8, 30.6]. The rule brought it 8.8 s sooner with one place [6.3, 11.4] and 5.3 s with four [3.5, 7.1]. **So the number of places mattered more than the rule:** one place with the better rule was still 13.3 s [6.5, 20.2] later than four places in arrival order. Both together were best. Four places are four requests in one model server on the same laptop, not four machines. The whole burst ended after 44 s instead of 81 s, because the model works on several requests in one step. 1 of the 4 trials with four places was uneven. Without it the rule is still sooner. All runs with one place were made first and those with four afterwards, so a slow change of the machine in between cannot be excluded. It would have to be very large to explain this difference.
 
 **Power.** The charger was unplugged during the study. The later trials ran on battery, where writing was faster, probably because macOS does its background work on mains power. Rules are compared inside one trial, and only one trial contains both states.
 
@@ -264,7 +271,7 @@ The credit for waiting was chosen in the simulator so that the longest wait shou
 
 ## 17. Failure analysis
 
-Real answers asked for and recorded one by one: **3,148**, finished 3,148, not finished 0. Set aside after an interruption: 48. Another 682 were asked by hardware tests, calibrations and warm-ups, which store summaries only.
+Real answers asked for and recorded one by one: **3,532**, finished 3,532, not finished 0. Set aside after an interruption: 48. Another 702 were asked by hardware tests, calibrations and warm-ups, which store summaries only.
 Every recorded request finished. 47% of the answers in the main study stopped at the token limit that we had set, so many of them end in the middle of a thought. This is the same for every rule and keeps the work fixed, but it is not how people use a model. It also says nothing about failures of the system, because nothing was broken on purpose in this study. Three things went wrong around it:
 
 - The first attempt at the main study stood still for almost a day without serving one request, because of a mistake in the script that starts it. Nothing had been measured yet. The script was repaired, and the study started from the beginning.
@@ -301,12 +308,12 @@ The raw records of every request are in `real/data/`, without any prompt or answ
 1. **Yes, under overload.** Shortest prompt first lowers the mean time to the first word by 2.6 s [1.1, 4.0], or 32%. At busy load the same question stays undecided.
 2. **A few requests pay with a much longer wait, and a limit avoids most of that.** If one rule has to be chosen for a small machine, we would take shortest first, limit 3: it keeps 69% of the gain, and its longest wait is 16.1 s [7.3, 24.9] shorter than with shortest prompt first. This is a judgement made after seeing the results. No rule for choosing had been written down.
 3. **No difference could be shown when the machine is mostly idle.** Arrival order is fine there, and simpler.
-4. Whether the rule or the number of workers matters more is **open**, because the side study is not finished.
+4. In the side study, 24 requests came at once. Serving four at a time instead of one brought the first text 22.2 s sooner in arrival order [13.8, 30.6]. The rule brought it 8.8 s sooner with one place [6.3, 11.4] and 5.3 s with four [3.5, 7.1]. **So the number of places mattered more than the rule:** one place with the better rule was still 13.3 s [6.5, 20.2] later than four places in arrival order. Both together were best. Four places are four requests in one model server on the same laptop, not four machines. The whole burst ended after 44 s instead of 81 s, because the model works on several requests in one step. 1 of the 4 trials with four places was uneven. Without it the rule is still sooner. All runs with one place were made first and those with four afterwards, so a slow change of the machine in between cannot be excluded. It would have to be very large to explain this difference.
 5. **The calibrated simulator gets the direction of clear differences right and the times only roughly.** Its mean absolute error is 20% of the measured mean, against 84% for the original simulation with assumed speeds. On the validation prompts it had been 13%, so its accuracy did not carry over fully.
 
 ## 22. Future work
 
-- Finish the side study with one and four workers.
+- Repeat the side study with one and four places alternating.
 - Repeat busy and burst with more trials and in one power state, because they are undecided, not answered.
 - **Predict the length of the answer.** From the words of the request, two requests can be put in the right order of work in 85% of the pairs, against 73% from prompt length alone, which is what the rules use today. In the simulator this brings little under overload (4.91 s to 4.85 s, and 4.69 s with perfect knowledge), so it is not the most urgent step.
 - Measure with the prompt cache on and with conversations, where the order changes the cost of reading.

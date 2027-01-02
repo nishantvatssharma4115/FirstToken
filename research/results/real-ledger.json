@@ -33,6 +33,21 @@
    "otherwiseNotFinished": 0
   },
   {
+   "file": "real/data/side-1-worker.jsonl",
+   "usedInResults": true,
+   "runs": 8,
+   "sessions": 1,
+   "attempted": 192,
+   "done": 192,
+   "failed": 0,
+   "cancelled": 0,
+   "refused": 0,
+   "cutOffAtTheLimit": 100,
+   "answerTokens": 35458,
+   "promptTokens": 134564,
+   "otherwiseNotFinished": 0
+  },
+  {
    "file": "real/data/side-1-worker.set-aside.jsonl",
    "usedInResults": false,
    "runs": 1,
@@ -45,6 +60,21 @@
    "cutOffAtTheLimit": 12,
    "answerTokens": 4640,
    "promptTokens": 14829,
+   "otherwiseNotFinished": 0
+  },
+  {
+   "file": "real/data/side-4-workers.jsonl",
+   "usedInResults": true,
+   "runs": 8,
+   "sessions": 1,
+   "attempted": 192,
+   "done": 192,
+   "failed": 0,
+   "cancelled": 0,
+   "refused": 0,
+   "cutOffAtTheLimit": 96,
+   "answerTokens": 34993,
+   "promptTokens": 134564,
    "otherwiseNotFinished": 0
   },
   {
@@ -137,7 +167,7 @@
   },
   {
    "what": "warm-ups of the experiments, thrown away",
-   "attempted": 20,
+   "attempted": 40,
    "finished": "no count was kept",
    "how": {
     "perSession": 10
@@ -145,13 +175,13 @@
   }
  ],
  "totals": {
-  "recordedAttempted": 3148,
-  "recordedDone": 3148,
+  "recordedAttempted": 3532,
+  "recordedDone": 3532,
   "recordedNotDone": 0,
-  "inResults": 3100,
+  "inResults": 3484,
   "setAsideAfterInterruption": 48,
-  "derivedAttempted": 682,
-  "answerTokensRecorded": 570702
+  "derivedAttempted": 702,
+  "answerTokensRecorded": 641153
  },
  "notCounted": "Requests sent by hand: the first probe of the model server, 17 requests to measure how long a cancelled request goes on (15 of them cancelled on purpose), and the trials in the browser (16 on 2 January, 1 cancelled on purpose). Until 2 January the runner kept the runs of an unfinished trial in memory, so a crash would have lost them uncounted. No crash is known."
 }

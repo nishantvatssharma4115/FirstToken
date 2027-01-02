@@ -4,7 +4,7 @@ Open work, most valuable first. Finished work is in [DEVELOPMENT_LOG.md](DEVELOP
 
 | # | Item | Why it matters |
 |---|---|---|
-| 1 | Finish the side study with one and four workers | Research question 4 is open. Needs the charger and about 20 minutes. In `../FirstToken-measure`: `node real/run.mjs --plan real/plans/side-1-worker.json`, then `side-4-workers.json` |
+| 1 | Repeat the study of one place against four with both alternating, and with steady demand | It is decided for a burst of 24 requests: the places matter more than the rule. The two blocks ran one after the other |
 | 2 | More trials at busy load and for "everybody at once", in one power state | Both are undecided, not answered |
 | 3 | Choose the default rule with a stated limit on harm | On the real model, a limit of 3 kept 69% of the gain and avoided most of the longer wait. In the simulation on the Azure trace it gave back almost all of the gain. The two disagree, so the limit belongs to the workload |
 | 4 | Measure with the prompt cache on and with conversations | The order then changes the cost of reading, and no rule here knows that |

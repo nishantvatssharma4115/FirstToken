@@ -77,7 +77,7 @@ On the real model:
 2,816 real requests, four levels of demand, an 8 GB Apple M3 and a model with 1.5 billion parameters. Intervals are over trials.
 
 - **More demand than the machine can serve (1.3 times):** every rule brings the first word sooner than arrival order, which needs 8.0 s in the mean. Shortest first saves 2.6 s [1.1, 4.0], a credit for waiting 2.4 s [1.0, 3.9], a limit of three overtakes 1.8 s [0.5, 3.0].
-- **Who pays:** with shortest first, the longest wait in a run grows by 17.0 s [9.5, 24.4]. With the limit of three, the longest wait is 16.1 s [7.3, 24.9] shorter than that, and 69% of the gain remains. For a small machine we would take the limit.
+- **Who pays:** with shortest first, the longest wait in a run grows by 17.0 s [9.5, 24.4]. With the limit of three, the longest wait is 16.1 s [7.3, 24.9] shorter than that, and 69% of the gain remains. For a small machine we would take the limit. A side study with 24 requests at once: the first text came after 40.0 s in arrival order with one place, 31.2 s with shortest first, 17.8 s with four places, and 12.5 s with both. So serving several at once helps more than the rule, and both together are best.
 - **Busy (0.9), everybody at once, and light load:** undecided. The first has intervals that include zero, the second has uneven trials, and in the third there is almost nothing to reorder.
 - **The simulator, calibrated on other prompts,** got the direction right in 10 of 10 clear cases, but 4 of 14 means were more than 15% off. That misses the accuracy written down beforehand.
 

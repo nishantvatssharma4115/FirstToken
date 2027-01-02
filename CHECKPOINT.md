@@ -17,7 +17,7 @@ State on 2 January 2027. All parts are integrated and tested. GitHub shows the s
 | Six experiments and their report | `research/` | Done, reproducible |
 | Simulator compared with the live server | `validation/` | Done, synthetic worker only |
 | Gateway: slots, retries, breaker, stored experiments, metrics, idempotency keys | `queue.js`, `gateway.js`, `runtime/` | Done |
-| Real model with llama.cpp: adapter, hardware test, calibration, study, pages | `llama-worker.js`, `real/`, `research/REAL_MODEL.md` | Done, except for the side study with one worker |
+| Real model with llama.cpp: adapter, hardware test, calibration, study, pages | `llama-worker.js`, `real/`, `research/REAL_MODEL.md` | Done |
 | Worker fleet: one coordinator, several worker processes, leases, durable queue, launcher, failure lab | `fleet/`, `docs/FLEET.md` | Done on one computer with synthetic workers |
 | Ollama adapter | `ollama-worker.js` | Tested against a synthetic server, never with a real model |
 | Six estimators, release gate, registry, rollback | `ml/`, `mlops/` | Done. The constant stays, five challengers refused |

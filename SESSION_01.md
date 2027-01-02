@@ -43,12 +43,7 @@ Goal: find out whether the scheduling results, so far simulated, survive a real 
 
 ## What is left
 
-Only the two side studies, when the charger is connected. They run from the frozen copy `../FirstToken-measure` (commit `5a7ce40`), so this folder may change: 
-
-1. There: `node real/run.mjs --plan real/plans/side-1-worker.json`, then `side-4-workers.json`. Nothing heavy beside it. Whole trials are kept if it stops.
-2. Copy the two new files from its `real/data/` to this folder.
-3. Here: `node real/analyze.mjs --plan real/plans/side-1-worker.json --out real-side-1 --save`, the same for `side-4-workers` with `--out real-side-4`, `node real/ledger.mjs --save`, `node research/real-report.mjs`.
-4. Correct the places that call it unfinished: final report (points 6, 13, 15), KNOWN_LIMITATIONS, ACTIVE_BACKLOG, docs/LEARN_REAL_MODEL.md. Remove the copy with `git worktree remove ../FirstToken-measure`.
+Nothing. The two side studies ran on 2 January 2027, 12:48 to 13:05, on mains power, from a frozen copy of the measured code (commit `5a7ce40`), 16 of 16 runs. Result: [research/REAL_MODEL.md](research/REAL_MODEL.md), conclusion 4.
 
 The open points of the code review of 1 January are all done: journal and lock for the runner, unknown worker kinds refused, cancellation measured and repaired, ledger note.
 

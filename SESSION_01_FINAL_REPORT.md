@@ -36,11 +36,13 @@ Recorded one by one (**measured**, [real-ledger.json](research/results/real-ledg
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | lengths.jsonl | yes | 3 | 92 | 92 | 0 | 0 | 44 |
 | main-4-workers.jsonl | yes | 88 | 2816 | 2816 | 0 | 0 | 1324 |
+| side-1-worker.jsonl | yes | 8 | 192 | 192 | 0 | 0 | 100 |
 | side-1-worker.set-aside.jsonl | no, set aside | 1 | 24 | 24 | 0 | 0 | 12 |
+| side-4-workers.jsonl | yes | 8 | 192 | 192 | 0 | 0 | 96 |
 | side-4-workers.set-aside.jsonl | no, set aside | 1 | 24 | 24 | 0 | 0 | 12 |
 | validation-4-workers.jsonl | yes | 8 | 192 | 192 | 0 | 0 | 92 |
 
-**3,148 attempted, 3,148 finished, 0 failed.** 48 of them belong to two trials that were interrupted by the battery guard. They are kept but not used. In the main study all 88 planned runs exist exactly once.
+**3,532 attempted, 3,532 finished, 0 failed.** 48 of them belong to two trials that were interrupted by the battery guard. They are kept but not used. In the main study all 88 planned runs exist exactly once.
 
 From tests that store only summaries, so the number follows from the program:
 
@@ -51,7 +53,7 @@ From tests that store only summaries, so the number follows from the program:
 | calibration, rehearsal on a busy machine, never saved | 74 | the 32 alone finished; for the rest no count was kept |
 | calibration during which the computer slept, thrown away | 74 | the 32 alone finished; for the rest no count was kept |
 | calibration in use | 74 | the 32 alone finished; for the rest no count was kept |
-| warm-ups of the experiments, thrown away | 20 | no count was kept |
+| warm-ups of the experiments, thrown away | 40 | no count was kept |
 
 Not counted: requests sent by hand, listed in the file. "Cut at the answer limit" means that the answer reached the length that was asked for. The limits were set on purpose, to keep the work the same. So 47% of the answers in the main study end at their limit.
 
@@ -97,6 +99,8 @@ Intervals are 95%, over trials. A negative number means sooner than arrival orde
 | Everybody at once | Shortest first, credit for waiting | 4 | 20.31 | −5.38 [−8.78, −1.98] | +3.5 [−3.2, 10.3] | −14.3 [−18.4, −10.1] | undecided |
 | Light | Arrival order | 4 | 1.18 |  |  |  | reference |
 | Light | Shortest prompt first | 4 | 1.14 | −0.04 [−0.20, 0.11] | −0.0 [−0.2, 0.1] | −0.1 [−0.2, 0.1] | undecided |
+
+A side study with 24 requests at once: the first text came after 40.0 s in arrival order with one place, 31.2 s with shortest first, 17.8 s with four places, and 12.5 s with both. So serving several at once helps more than the rule, and both together are best. 4 trials, all clear, but the runs with one place were all made before those with four.
 
 Two comparisons were the main ones, fixed in advance: shortest first against arrival order under overload (**sooner**) and at busy load (**undecided**). "Everybody at once" looks clear for two rules, but 3 of its 4 trials were uneven, which means that the machine wrote more than 25% slower for one rule than for another. By a rule added while the first trial was running, before any comparison had been looked at, such a result has to survive without those trials. It cannot, so it counts as undecided.
 
@@ -198,18 +202,18 @@ Known and left: requests that arrive while the model still loads use up their re
 |---|---|
 | Level 1, ready for inference | Met |
 | Level 2, real inference through the whole system | Met |
-| Level 3, empirical validation | **Partly.** The main study is complete. The simulator misses its criterion, which is a result and not a gap. The study of one worker against four is missing: 8 runs each, about 20 minutes, needs the charger |
+| Level 3, empirical validation | Measured completely, with one goal missed. The main study is complete. The simulator misses its criterion, which is a result and not a gap. The study of one place against four was finished on 2 January, 13:05 |
 | Level 4, portfolio quality | Met as far as it can be judged from inside. Nobody outside has used or read it |
 | Changes on GitHub | Not done, because you withdrew the permission |
 
 ## 14. Ready for Session 2?
 
-Yes. The baseline is verified, and the branch `session-2` has passed the same complete check on its own. The remaining side studies run from a frozen copy of the measured code (`../FirstToken-measure`, commit `5a7ce40`), so merging cannot change them.
+Yes. The baseline is verified, and the branch `session-2` has passed the same complete check on its own. The side studies were made afterwards from a frozen copy of the measured code (commit `5a7ce40`), so merging could not change them.
 
 ## 15. What Session 2 should do first
 
 1. Merge the worker processes and repeat the complete check.
 2. Measure what the separation costs compared with one process, and how long recovery takes.
 3. Compare the routing rules, clearly marked as synthetic.
-4. Finish the side study when the charger is connected.
+4. Repeat the side study with one and four places alternating, because the two blocks ran one after the other.
 5. Later, in Session 3: more trials at busy load in one power state, the prompt cache, and a second machine.

@@ -34,6 +34,8 @@ Its first run failed, and rightly so: the container's own settings stopped the s
 | Everybody at once | Undecided, because 3 of 4 trials were uneven |
 | Light, 0.5 | Undecided, the difference is 0.04 s |
 
+One place against four, 24 requests at once, 4 trials, 384 requests: first text after 40.0 s in arrival order with one place, 31.2 s with shortest first, 17.8 s with four places, 12.5 s with both. The number of places matters more than the rule.
+
 Under overload the longest wait in a run rises by 17.0 s [9.5, 24.4] with shortest first. With the limit of 3 the change is 0.9 s [-1.4, 3.1], and it is 16.1 s [7.3, 24.9] shorter than with shortest first. Everything else: [SESSION_01_FINAL_REPORT.md](SESSION_01_FINAL_REPORT.md) and [research/REAL_MODEL.md](research/REAL_MODEL.md).
 
 A cancelled request, measured on the real server: about 20 ms until the model stops while it writes, up to 3.7 s while it reads. The place is held for that long (`test/llama-worker.test.mjs`, and seen with the real model).

@@ -507,7 +507,7 @@ The second row is the most instructive. The result looked good, and the rule aga
 
 So the test is **failed**, although every clear difference had the right direction. The simulator can tell which rule to try. It cannot promise a time. On the validation prompts it had been closer, 13% mean error against 20% here. Only new data showed the difference, and that is why chapter 16 keeps them apart.
 
-**What is still open.** Whether the rule or the number of workers matters more. The battery ran low and stopped that side study.
+**Rule or machine?** A side study answers this for a burst of 24 requests, 4 trials. In arrival order and one at a time, the first text came after 40.0 s in the mean. The rule alone brought it to 31.2 s. Four at a time alone brought it to 17.8 s. Both together brought it to 12.5 s. So serve several at once first, and then choose the rule. Four at a time still means one model on one laptop: it works on four requests in the same step. One weakness: all runs with one place were made first. A better plan would alternate them, as the main study alternates the rules.
 
 **Three sentences that you can defend:**
 

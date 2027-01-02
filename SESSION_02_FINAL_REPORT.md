@@ -230,9 +230,9 @@ Answers to the first five are in [docs/INTERVIEW.md](docs/INTERVIEW.md), 26 to 3
 
 ## 19. Priorities for Session 3
 
-1. **Finish the side study of Session 1**: one worker against four with the real model. About 20 minutes with the charger. Until then, question 4 of the study is open.
-2. **A real model in the fleet, measured**: two worker processes sharing one model server, and one of them killed.
-3. **More trials in one power state** for busy load and for everybody at once.
+1. **A real model in the fleet, measured**: two worker processes sharing one model server, and one of them killed.
+2. **More trials in one power state** for busy load and for everybody at once.
+3. **Repeat "one place against four"** with both alternating. It was measured on 2 January and decided for a burst of 24 requests: the number of places matters more than the rule.
 4. **Two computers.** Encrypted connections, one secret per worker, backend names that include the computer, and a test with lost and delayed messages.
 5. **Start Prometheus and Grafana** with the alerts that exist only on paper.
 6. **Storing prompts when the person asks for it**, so that such requests survive a crash. Designed, left out.

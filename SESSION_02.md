@@ -11,9 +11,8 @@ Done on one computer with synthetic workers, and measured. In `main`, local only
 
 Open:
 
-1. With the charger connected: the side study of Session 1, steps in [SESSION_01.md](SESSION_01.md).
-2. A real model in a worker process.
-3. The fleet pages with the keyboard alone.
+1. A real model in a worker process.
+2. The fleet pages with the keyboard alone.
 
 ## State
 

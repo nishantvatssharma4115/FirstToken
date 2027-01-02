@@ -1,0 +1,911 @@
+{
+ "kind": "real model",
+ "what": "Scheduling rules compared on real answers from a local language model",
+ "environment": {
+  "date": "2027-01-02",
+  "chip": "Apple M3",
+  "cores": 8,
+  "memoryGB": 8,
+  "macos": "27.3.1",
+  "node": "v22.18.0",
+  "power": "mains",
+  "lowPowerMode": false,
+  "runtime": "llama.cpp",
+  "runtimeVersion": "0.7.0 (build 11669, commit 620d2225c)",
+  "model": {
+   "name": "Qwen2.5-1.5B-Instruct",
+   "quantization": "Q4_K_M",
+   "repository": "Qwen/Qwen2.5-1.5B-Instruct-GGUF",
+   "revision": "91cad51170dc346986eccefdc2dd33a9da36ead9",
+   "file": "qwen2.5-1.5b-instruct-q4_k_m.gguf",
+   "sha256": "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e",
+   "bytes": 1117320736,
+   "licence": "apache-2.0"
+  },
+  "serverOptions": [
+   "--host",
+   "127.0.0.1",
+   "--alias",
+   "qwen2.5-1.5b-instruct-q4_k_m",
+   "--parallel",
+   "4",
+   "--ctx-size",
+   "16384",
+   "--no-kv-unified",
+   "--gpu-layers",
+   "99",
+   "--cache-ram",
+   "0",
+   "--no-cache-prompt",
+   "--metrics",
+   "--offline",
+   "--no-ui",
+   "--log-disable"
+  ]
+ },
+ "runsByPower": {
+  "mains": 8
+ },
+ "workload": {
+  "name": "evaluation",
+  "version": "1.0.0",
+  "sha256": "b6778b6530ca5c18d123d8e103d8d637579aba86be35fc277ad6f1a77e7c60df"
+ },
+ "planHash": "998e6a0e9a3a",
+ "workers": 4,
+ "goalMs": 10000,
+ "longPromptTokens": 400,
+ "conditions": [
+  {
+   "id": "burst",
+   "label": "24 requests at once, 4 workers",
+   "load": null,
+   "loadReached": null,
+   "pattern": "burst",
+   "trials": 4,
+   "requestsPerRun": 24,
+   "policies": {
+    "fifo": {
+     "label": "Arrival order",
+     "requests": 96,
+     "done": 96,
+     "refused": 0,
+     "firstMeanMs": 17835,
+     "firstMedianMs": 19192.5,
+     "firstP90Ms": 32914.8,
+     "worstMs": 35357.2,
+     "onTimeRate": 0.281,
+     "longFirstMeanMs": 18755.8,
+     "shortFirstMeanMs": 16914.1,
+     "totalMeanMs": 23658.2,
+     "maxPassed": 0,
+     "jain": 0.586,
+     "slowdownMean": 24.9,
+     "answerTokens": 4376.3,
+     "tookMs": 43968,
+     "perTrialFirstMeanMs": [
+      16401,
+      20051,
+      16317,
+      18571
+     ],
+     "perTrialWorstMs": [
+      34235,
+      39091,
+      33157,
+      34945
+     ]
+    },
+    "short": {
+     "label": "Shortest prompt first",
+     "requests": 96,
+     "done": 96,
+     "refused": 0,
+     "firstMeanMs": 12544.5,
+     "firstMedianMs": 9333.7,
+     "firstP90Ms": 29824.8,
+     "worstMs": 36625.4,
+     "onTimeRate": 0.521,
+     "longFirstMeanMs": 20895.6,
+     "shortFirstMeanMs": 4193.3,
+     "totalMeanMs": 18279.6,
+     "maxPassed": 19,
+     "jain": 0.629,
+     "slowdownMean": 7.542,
+     "answerTokens": 4372,
+     "tookMs": 42767.8,
+     "perTrialFirstMeanMs": [
+      11820,
+      13584,
+      12214,
+      12559
+     ],
+     "perTrialWorstMs": [
+      36374,
+      39920,
+      33178,
+      37029
+     ]
+    }
+   },
+   "versusFifo": {
+    "short": {
+     "firstMeanMs": {
+      "difference": -5290.5,
+      "low": -7084.8,
+      "high": -3496.2,
+      "trials": 4,
+      "percent": -29.7
+     },
+     "firstMedianMs": {
+      "difference": -9858.8,
+      "low": -14205,
+      "high": -5512.5,
+      "trials": 4,
+      "percent": -51.4
+     },
+     "longFirstMeanMs": {
+      "difference": 2139.8,
+      "low": 314.7,
+      "high": 3964.9,
+      "trials": 4,
+      "percent": 11.4
+     },
+     "shortFirstMeanMs": {
+      "difference": -12720.8,
+      "low": -16931.9,
+      "high": -8509.6,
+      "trials": 4,
+      "percent": -75.2
+     },
+     "worstMs": {
+      "difference": 1268.2,
+      "low": -367.6,
+      "high": 2904,
+      "trials": 4,
+      "percent": 3.587
+     },
+     "totalMeanMs": {
+      "difference": -5378.6,
+      "low": -7258.3,
+      "high": -3498.8,
+      "trials": 4,
+      "percent": -22.7
+     },
+     "onTimeRate": {
+      "difference": 0.24,
+      "low": 0.126,
+      "high": 0.353,
+      "trials": 4,
+      "percent": 85.2
+     },
+     "jain": {
+      "difference": 0.043,
+      "low": -0.004,
+      "high": 0.091,
+      "trials": 4,
+      "percent": 7.412
+     },
+     "answerTokens": {
+      "difference": -4.25,
+      "low": -17.8,
+      "high": 9.274,
+      "trials": 4,
+      "percent": -0.097
+     },
+     "tookMs": {
+      "difference": -1200.3,
+      "low": -4002.8,
+      "high": 1602.3,
+      "trials": 4,
+      "percent": -2.73
+     },
+     "verdict": "sooner",
+     "better": 55,
+     "worse": 24,
+     "same": 17,
+     "trialsWithSoonerMean": 4,
+     "conclusion": "sooner"
+    }
+   },
+   "machine": {
+    "gpuPercent": 96.2,
+    "cpuCores": 0.064,
+    "memoryFreeMinPercent": 35,
+    "largestSwapChangeMB": 40
+   },
+   "example": {
+    "trial": 0,
+    "note": "the first trial, not a chosen one",
+    "runs": {
+     "fifo": [
+      {
+       "id": "eval-049",
+       "category": "code_explanation",
+       "promptTokens": 126,
+       "answerTokens": 377,
+       "at": 1.1,
+       "wait": 0.05,
+       "first": 149.4,
+       "end": 13401.8,
+       "order": 1,
+       "passed": 0,
+       "state": "done"
+      },
+      {
+       "id": "eval-035",
+       "category": "math",
+       "promptTokens": 93,
+       "answerTokens": 320,
+       "at": 21.5,
+       "wait": 0.02,
+       "first": 411.9,
+       "end": 7407.1,
+       "order": 2,
+       "passed": 0,
+       "state": "done"
+      },
+      {
+       "id": "eval-018",
+       "category": "code_generation",
+       "promptTokens": 62,
+       "answerTokens": 25,
+       "at": 43,
+       "wait": 0.02,
+       "first": 391.4,
+       "end": 852.2,
+       "order": 3,
+       "passed": 0,
+       "state": "done"
+      },
+      {
+       "id": "eval-050",
+       "category": "explanation",
+       "promptTokens": 64,
+       "answerTokens": 320,
+       "at": 64.2,
+       "wait": 0.04,
+       "first": 370.4,
+       "end": 7364.6,
+       "order": 4,
+       "passed": 0,
+       "state": "done"
+      },
+      {
+       "id": "eval-077",
+       "category": "summarization",
+       "promptTokens": 884,
+       "answerTokens": 384,
+       "at": 82.9,
+       "wait": 807.7,
+       "first": 1809.2,
+       "end": 14220.6,
+       "order": 5,
+       "passed": 0,
+       "state": "done"
+      },
+      {
+       "id": "eval-096",
+       "category": "factual",
+       "promptTokens": 1104,
+       "answerTokens": 291,
+       "at": 104.8,
+       "wait": 7315.6,
+       "first": 11026.8,
+       "end": 20738.8,
+       "order": 6,
+       "passed": 0,
+       "state": "done"
+      },
+      {
+       "id": "eval-069",
+       "category": "long_context",
+       "promptTokens": 2228,
+       "answerTokens": 48,
+       "at": 125.5,
+       "wait": 7297.6,
+       "first": 11005.9,
+       "end": 11951,
+       "order": 7,
+       "passed": 0,
+       "state": "done"
+      },
+      {
+       "id": "eval-064",
+       "category": "code_explanation",
+       "promptTokens": 1129,
+       "answerTokens": 19,
+       "at": 146.9,
+       "wait": 11924.9,
+       "first": 13176,
+       "end": 13666.8,
+       "order": 8,
+       "passed": 0,
+       "state": "done"
+      },
+      {
+       "id": "eval-033",
+       "category": "debugging",
+       "promptTokens": 102,
+       "answerTokens": 384,
+       "at": 167.1,
+       "wait": 13233.7,
+       "first": 13411,
+       "end": 24797.8,
+       "order": 9,
+       "passed": 0,
+       "state": "done"
+      },
+      {
+       "id": "eval-046",
+       "category": "multi_step",
+       "promptTokens": 79,
+       "answerTokens": 384,
+       "at": 188.8,
+       "wait": 13623.3,
+       "first": 13769,
+       "end": 26327,
+       "order": 10,
+       "passed": 0,
+       "state": "done"
+      },
+      {
+       "id": "eval-001",
+       "category": "factual",
+       "promptTokens": 42,
+       "answerTokens": 3,
+       "at": 209.9,
+       "wait": 14091.5,
+       "first": 14233.9,
+       "end": 14272.5,
+       "order": 11,
+       "passed": 0,
+       "state": "done"
+      },
+      {
+       "id": "eval-012",
+       "category": "json",
+       "promptTokens": 93,
+       "answerTokens": 47,
+       "at": 230.6,
+       "wait": 14249.3,
+       "first": 14426.6,
+       "end": 15292.9,
+       "order": 12,
+       "passed": 0,
+       "state": "done"
+      },
+      {
+       "id": "eval-060",
+       "category": "json",
+       "promptTokens": 1083,
+       "answerTokens": 43,
+       "at": 249.5,
+       "wait": 15268.2,
+       "first": 16484.3,
+       "end": 17293.5,
+       "order": 13,
+       "passed": 0,
+       "state": "done"
+      },
+      {
+       "id": "eval-011",
+       "category": "json",
+       "promptTokens": 61,
+       "answerTokens": 26,
+       "at": 271.2,
+       "wait": 17269.8,
+       "first": 17413.2,
+       "end": 17886.4,
+       "order": 14,
+       "passed": 0,
+       "state": "done"
+      },
+      {
+       "id": "eval-053",
+       "category": "extraction",
+       "promptTokens": 1045,
+       "answerTokens": 96,
+       "at": 292.7,
+       "wait": 17859.4,
+       "first": 19043.2,
+       "end": 22046.8,
+       "order": 15,
+       "passed": 0,
+       "state": "done"
+      },
+      {
+       "id": "eval-081",
+       "category": "math",
+       "promptTokens": 1077,
+       "answerTokens": 251,
+       "at": 313.7,
+       "wait": 20524.1,
+       "first": 21736.5,
+       "end": 29063.9,
+       "order": 16,
+       "passed": 0,
+       "state": "done"
+      },
+      {
+       "id": "eval-027",
+       "category": "factual",
+       "promptTokens": 78,
+       "answerTokens": 320,
+       "at": 334.4,
+       "wait": 22003,
+       "first": 22179.2,
+       "end": 33194,
+       "order": 17,
+       "passed": 0,
+       "state": "done"
+      },
+      {
+       "id": "eval-091",
+       "category": "debugging",
+       "promptTokens": 1194,
+       "answerTokens": 384,
+       "at": 356,
+       "wait": 24602.9,
+       "first": 25926.5,
+       "end": 40116,
+       "order": 18,
+       "passed": 0,
+       "state": "done"
+      },
+      {
+       "id": "eval-013",
+       "category": "summarization",
+       "promptTokens": 73,
+       "answerTokens": 18,
+       "at": 375,
+       "wait": 26139.4,
+       "first": 26284.3,
+       "end": 26612.3,
+       "order": 19,
+       "passed": 0,
+       "state": "done"
+      },
+      {
+       "id": "eval-003",
+       "category": "math",
+       "promptTokens": 46,
+       "answerTokens": 3,
+       "at": 396.8,
+       "wait": 26588.7,
+       "first": 26701,
+       "end": 26740.5,
+       "order": 20,
+       "passed": 0,
+       "state": "done"
+      },
+      {
+       "id": "eval-067",
+       "category": "summarization",
+       "promptTokens": 878,
+       "answerTokens": 77,
+       "at": 418.1,
+       "wait": 26707.9,
+       "first": 27685.6,
+       "end": 30374.9,
+       "order": 21,
+       "passed": 0,
+       "state": "done"
+      },
+      {
+       "id": "eval-086",
+       "category": "rewriting",
+       "promptTokens": 1092,
+       "answerTokens": 384,
+       "at": 437.5,
+       "wait": 28935.9,
+       "first": 30178.5,
+       "end": 42889.3,
+       "order": 22,
+       "passed": 0,
+       "state": "done"
+      },
+      {
+       "id": "eval-093",
+       "category": "code_generation",
+       "promptTokens": 1145,
+       "answerTokens": 384,
+       "at": 458,
+       "wait": 30332.3,
+       "first": 31586.3,
+       "end": 43014,
+       "order": 23,
+       "passed": 0,
+       "state": "done"
+      },
+      {
+       "id": "eval-072",
+       "category": "multi_step",
+       "promptTokens": 1051,
+       "answerTokens": 48,
+       "at": 479.7,
+       "wait": 33045.8,
+       "first": 34234.8,
+       "end": 35176.4,
+       "order": 24,
+       "passed": 0,
+       "state": "done"
+      }
+     ],
+     "short": [
+      {
+       "id": "eval-049",
+       "category": "code_explanation",
+       "promptTokens": 126,
+       "answerTokens": 377,
+       "at": 0.2,
+       "wait": 0.1,
+       "first": 145.6,
+       "end": 8414,
+       "order": 1,
+       "passed": 0,
+       "state": "done"
+      },
+      {
+       "id": "eval-035",
+       "category": "math",
+       "promptTokens": 93,
+       "answerTokens": 320,
+       "at": 21.6,
+       "wait": 0.03,
+       "first": 412.9,
+       "end": 6973.1,
+       "order": 2,
+       "passed": 0,
+       "state": "done"
+      },
+      {
+       "id": "eval-018",
+       "category": "code_generation",
+       "promptTokens": 62,
+       "answerTokens": 25,
+       "at": 42.7,
+       "wait": 0.03,
+       "first": 392.2,
+       "end": 894.1,
+       "order": 3,
+       "passed": 0,
+       "state": "done"
+      },
+      {
+       "id": "eval-050",
+       "category": "explanation",
+       "promptTokens": 64,
+       "answerTokens": 320,
+       "at": 63.8,
+       "wait": 0.03,
+       "first": 371.4,
+       "end": 6931.2,
+       "order": 4,
+       "passed": 0,
+       "state": "done"
+      },
+      {
+       "id": "eval-077",
+       "category": "summarization",
+       "promptTokens": 884,
+       "answerTokens": 384,
+       "at": 84.4,
+       "wait": 9706.3,
+       "first": 10704,
+       "end": 24984.7,
+       "order": 14,
+       "passed": 9,
+       "state": "done"
+      },
+      {
+       "id": "eval-096",
+       "category": "factual",
+       "promptTokens": 1104,
+       "answerTokens": 291,
+       "at": 105.2,
+       "wait": 23147.6,
+       "first": 24369.5,
+       "end": 33888.6,
+       "order": 20,
+       "passed": 14,
+       "state": "done"
+      },
+      {
+       "id": "eval-069",
+       "category": "long_context",
+       "promptTokens": 2228,
+       "answerTokens": 48,
+       "at": 125.8,
+       "wait": 33861.5,
+       "first": 36374.2,
+       "end": 37359.5,
+       "order": 24,
+       "passed": 17,
+       "state": "done"
+      },
+      {
+       "id": "eval-064",
+       "category": "code_explanation",
+       "promptTokens": 1129,
+       "answerTokens": 19,
+       "at": 144.9,
+       "wait": 24918.3,
+       "first": 26196.2,
+       "end": 26553.2,
+       "order": 21,
+       "passed": 14,
+       "state": "done"
+      },
+      {
+       "id": "eval-033",
+       "category": "debugging",
+       "promptTokens": 102,
+       "answerTokens": 384,
+       "at": 166,
+       "wait": 7960.3,
+       "first": 8135.8,
+       "end": 23092.9,
+       "order": 12,
+       "passed": 7,
+       "state": "done"
+      },
+      {
+       "id": "eval-046",
+       "category": "multi_step",
+       "promptTokens": 79,
+       "answerTokens": 384,
+       "at": 188.5,
+       "wait": 6804.1,
+       "first": 7081.3,
+       "end": 19757.1,
+       "order": 10,
+       "passed": 5,
+       "state": "done"
+      },
+      {
+       "id": "eval-001",
+       "category": "factual",
+       "promptTokens": 42,
+       "answerTokens": 3,
+       "at": 209.2,
+       "wait": 726,
+       "first": 867,
+       "end": 909,
+       "order": 5,
+       "passed": 0,
+       "state": "done"
+      },
+      {
+       "id": "eval-012",
+       "category": "json",
+       "promptTokens": 93,
+       "answerTokens": 47,
+       "at": 230.5,
+       "wait": 6762.6,
+       "first": 7039.7,
+       "end": 7897.8,
+       "order": 11,
+       "passed": 4,
+       "state": "done"
+      },
+      {
+       "id": "eval-060",
+       "category": "json",
+       "promptTokens": 1083,
+       "answerTokens": 43,
+       "at": 250.8,
+       "wait": 19689.4,
+       "first": 20904.9,
+       "end": 21725.4,
+       "order": 18,
+       "passed": 8,
+       "state": "done"
+      },
+      {
+       "id": "eval-011",
+       "category": "json",
+       "promptTokens": 61,
+       "answerTokens": 26,
+       "at": 270.9,
+       "wait": 1021.4,
+       "first": 1159.1,
+       "end": 1621.3,
+       "order": 7,
+       "passed": 1,
+       "state": "done"
+      },
+      {
+       "id": "eval-053",
+       "category": "extraction",
+       "promptTokens": 1045,
+       "answerTokens": 96,
+       "at": 292.4,
+       "wait": 11479.6,
+       "first": 12631.8,
+       "end": 14448.1,
+       "order": 15,
+       "passed": 4,
+       "state": "done"
+      },
+      {
+       "id": "eval-081",
+       "category": "math",
+       "promptTokens": 1077,
+       "answerTokens": 251,
+       "at": 313.6,
+       "wait": 16468.1,
+       "first": 17651.1,
+       "end": 28551.3,
+       "order": 17,
+       "passed": 5,
+       "state": "done"
+      },
+      {
+       "id": "eval-027",
+       "category": "factual",
+       "promptTokens": 78,
+       "answerTokens": 320,
+       "at": 334.5,
+       "wait": 2039,
+       "first": 2209.5,
+       "end": 9460.4,
+       "order": 9,
+       "passed": 2,
+       "state": "done"
+      },
+      {
+       "id": "eval-091",
+       "category": "debugging",
+       "promptTokens": 1194,
+       "answerTokens": 384,
+       "at": 356,
+       "wait": 28503.1,
+       "first": 29824.8,
+       "end": 40201.8,
+       "order": 23,
+       "passed": 6,
+       "state": "done"
+      },
+      {
+       "id": "eval-013",
+       "category": "summarization",
+       "promptTokens": 73,
+       "answerTokens": 18,
+       "at": 374,
+       "wait": 1516.8,
+       "first": 1686.5,
+       "end": 2001.4,
+       "order": 8,
+       "passed": 1,
+       "state": "done"
+      },
+      {
+       "id": "eval-003",
+       "category": "math",
+       "promptTokens": 46,
+       "answerTokens": 3,
+       "at": 396.9,
+       "wait": 719.7,
+       "first": 859.1,
+       "end": 897.2,
+       "order": 6,
+       "passed": 0,
+       "state": "done"
+      },
+      {
+       "id": "eval-067",
+       "category": "summarization",
+       "promptTokens": 878,
+       "answerTokens": 77,
+       "at": 418.1,
+       "wait": 7989.9,
+       "first": 8961.3,
+       "end": 11359.6,
+       "order": 13,
+       "passed": 0,
+       "state": "done"
+      },
+      {
+       "id": "eval-086",
+       "category": "rewriting",
+       "promptTokens": 1092,
+       "answerTokens": 384,
+       "at": 436.6,
+       "wait": 21531.8,
+       "first": 22781.3,
+       "end": 37805.1,
+       "order": 19,
+       "passed": 1,
+       "state": "done"
+      },
+      {
+       "id": "eval-093",
+       "category": "code_generation",
+       "promptTokens": 1145,
+       "answerTokens": 384,
+       "at": 457.1,
+       "wait": 26236.3,
+       "first": 27515.6,
+       "end": 39413.9,
+       "order": 22,
+       "passed": 1,
+       "state": "done"
+      },
+      {
+       "id": "eval-072",
+       "category": "multi_step",
+       "promptTokens": 1051,
+       "answerTokens": 48,
+       "at": 479,
+       "wait": 14256.6,
+       "first": 15408.9,
+       "end": 16308.4,
+       "order": 16,
+       "passed": 0,
+       "state": "done"
+      }
+     ]
+    }
+   }
+  }
+ ],
+ "problems": [
+  "the speeds were calibrated on battery power, the runs were made on mains. This touches load, slowdown and the simulator, not the comparison of rules"
+ ],
+ "drift": {
+  "what": "median ms per written token, pauses while other prompts are read included, in the conditions that ran every rule",
+  "byPolicy": {
+   "fifo": 29.6,
+   "short": 26.9
+  },
+  "byPosition": {
+   "0": 29.2,
+   "1": 27.5
+  }
+ },
+ "sameAnswers": {
+  "share": 0.958,
+  "pairs": 96,
+  "meanLengthDifference": -0.177,
+  "note": "Share of requests whose answer was identical, character by character, to the one under arrival order."
+ },
+ "sensitivity": {
+  "what": "The same comparison without trials in which the machine wrote more than 25% slower for one rule than for another",
+  "uneven": [
+   {
+    "key": "burst/0",
+    "ratio": 1.332,
+    "msPerToken": {
+     "fifo": 29.7,
+     "short": 22.3
+    }
+   }
+  ],
+  "conditions": [
+   {
+    "id": "burst",
+    "trials": 3,
+    "versusFifo": {
+     "short": {
+      "firstMeanMs": {
+       "difference": -5526.9,
+       "low": -8642.2,
+       "high": -2411.5,
+       "trials": 3,
+       "percent": -30.2
+      },
+      "longFirstMeanMs": {
+       "difference": 2591.1,
+       "low": 437.2,
+       "high": 4745.1,
+       "trials": 3,
+       "percent": 14.2
+      },
+      "verdict": "sooner"
+     }
+    }
+   }
+  ]
+ }
+}

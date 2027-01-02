@@ -6,7 +6,7 @@ What this project does not do, has not checked, or cannot claim.
 
 - **One real model on one laptop, nothing else.** Qwen2.5-1.5B with llama.cpp on an Apple M3 with 8 GB. No other model, machine or runtime. The Ollama adapter has still only met a synthetic server.
 - **The quality of the answers** was not judged.
-- **One worker against four:** the study that separates the effect of the rule from the number of workers is not finished (8 runs each are missing).
+- **One place against four** was measured with 4 bursts of 24 requests. All runs with one place came first, so a slow change of the machine in between cannot be excluded.
 - **The container has only run on GitHub's test machine**, which builds it, starts it and asks for its health. Nobody has used it for longer. `ops/compose.yaml` has never been started.
 - **Prometheus and Grafana have never scraped or displayed this service.** The metrics text format is covered by tests.
 
