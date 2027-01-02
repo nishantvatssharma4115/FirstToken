@@ -1,0 +1,50 @@
+{
+ "what": "Cross-validated pair order, equal limit, only pairs inside one fold. Across folds two different fitted models are compared, which pushes every model down",
+ "models": {
+  "constant": {
+   "pairOrder": 0.6446,
+   "byPromptLength": 0.6446,
+   "aboveLength": 0.0,
+   "aboveLengthCi": [
+    0.0,
+    0.0
+   ]
+  },
+  "prompt length": {
+   "pairOrder": 0.6446,
+   "byPromptLength": 0.6446,
+   "aboveLength": 0.0,
+   "aboveLengthCi": [
+    0.0,
+    0.0
+   ]
+  },
+  "words and length, ridge": {
+   "pairOrder": 0.6966,
+   "byPromptLength": 0.6446,
+   "aboveLength": 0.0519,
+   "aboveLengthCi": [
+    -0.0392,
+    0.1563
+   ]
+  },
+  "hashed words and length, ridge": {
+   "pairOrder": 0.6334,
+   "byPromptLength": 0.6446,
+   "aboveLength": -0.0112,
+   "aboveLengthCi": [
+    -0.0774,
+    0.0631
+   ]
+  },
+  "words and length, trees": {
+   "pairOrder": 0.6707,
+   "byPromptLength": 0.6446,
+   "aboveLength": 0.0261,
+   "aboveLengthCi": [
+    -0.0562,
+    0.1212
+   ]
+  }
+ }
+}

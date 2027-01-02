@@ -164,7 +164,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const {lowPowerMode} = await powerState();
     if (lowPowerMode !== cal.environment.lowPowerMode) throw new Error('Low Power Mode is not as it was during calibration. Calibrate again.');
     const sys = await startSystem({slots: plan.slots, workers: plan.workers, rates: cal.rates, env: plan.lengthModel ? {FIRSTTOKEN_LENGTH_MODEL: plan.lengthModel} : {}}), sampler = createSampler({pid: sys.server.pid}).start(), pauses = watchPauses(), env = await environment({server: sys.server, model: sys.model}), session = Date.now().toString(36);
-    let stop = false; process.on('SIGINT', () => { stop = true; console.log('stopping after this run'); }); process.on('SIGTERM', () => { stop = true; });
+    let stop = false; process.on('SIGINT', () => { stop = true; console.log('stopping after this run'); }); for (const s of ['SIGTERM', 'SIGHUP']) process.on(s, () => { stop = true; });
     try {
       const rates = (await call(sys.port, 'GET', '/v1/models')).json.rates;
       if (rates?.inputRate !== cal.rates.inputRate) throw new Error('the gateway does not use the calibrated speeds, so rules that weigh them would decide wrongly');

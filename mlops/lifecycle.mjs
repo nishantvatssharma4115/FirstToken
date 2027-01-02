@@ -28,6 +28,9 @@ export function createLifecycle({root = ROOT, now = () => new Date(), line = nul
     return JSON.parse(bytes);
   };
 
+  // A line judges by files that were measured elsewhere. If one of them is different now, the verdict is about something else.
+  const evidenceProblems = e => !line ? [] : Object.values(readEvaluation(e).evidence).filter(x => { let now = null; try { now = sha256(fs.readFileSync(path.join(root, x.file))); } catch { /* missing */ } return now !== x.sha256; }).map(x => `${x.file} is not what it was at the evaluation. Evaluate again`);
+
   // Everything that would make an old evaluation meaningless today.
   function evaluationProblems(reg, m) {
     const e = m.evaluation;
@@ -36,7 +39,8 @@ export function createLifecycle({root = ROOT, now = () => new Date(), line = nul
     if (e.verdict !== 'pass') p.push(`its evaluation did not pass (${e.verdict})`);
     if (e.champion !== reg.champion) p.push(`it was compared with ${e.champion}, but the champion is now ${reg.champion}`);
     if (e.manifestSha256 !== m.manifestSha256) p.push('the artifact is not the one that was evaluated');
-    if (e.policySha256 !== sha256(policyText())) p.push('mlops/policy.json has changed since the evaluation');
+    if (e.policySha256 !== sha256(policyText())) p.push(`${dir}/policy.json has changed since the evaluation`);
+    try { p.push(...evidenceProblems(e)); } catch (x) { p.push(x.refused ? x.message : `${e.file} cannot be read`); }
     return p;
   }
   const scheduling = e => Object.fromEntries(e.checks.filter(c => LABELS[c.id])
@@ -166,6 +170,7 @@ export function createLifecycle({root = ROOT, now = () => new Date(), line = nul
         try {
           const e = readEvaluation(m.evaluation);
           if (e.verdict !== m.evaluation.verdict || e.candidate !== m.id) problems.push('the registry and the evaluation file disagree');
+          problems.push(...evidenceProblems(m.evaluation));
         } catch (e) { problems.push(e.refused ? e.message : `${m.evaluation.file} cannot be read`); }
         add(`evaluation ${m.id}`, problems);
       }

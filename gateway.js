@@ -48,7 +48,7 @@ function createGateway(opts = {}) {
   // fleet: fleet/coordinator.js, for worker processes of their own (docs/FLEET.md). onFatal(error): the job store has failed, the process must end
   const history = createHistory({file: historyFile}); // opt-in: disabled without a file
   const streams = createStreams(), metrics = createMetrics({version: VERSION}), store = openStore(dbFile);
-  const champion = loadChampion(modelRoot), live = lengthModel ? loadLengthModel(modelRoot ?? __dirname, lengthModel, {servedModel: worker.mock === false ? worker.modelId ?? null : null}) : champion, idempotency = createIdempotency({store: fleet?.store ?? null});
+  const champion = loadChampion(modelRoot), live = lengthModel ? loadLengthModel(modelRoot ?? __dirname, lengthModel, {servedModel: () => worker.mock === false ? worker.modelId ?? null : null}) : champion, idempotency = createIdempotency({store: fleet?.store ?? null});
   const fleetOptions = fleet && {...fleet.queueOptions, fatal(error, open) {
     fleet.halt(error);
     for (const id of open) streams.output('end', id, {state: 'open', error: 'store_unavailable'});

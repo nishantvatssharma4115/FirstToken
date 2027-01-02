@@ -4,6 +4,7 @@
 //   node real/length-collect.mjs train --check     24 prompts again with their own smaller limits: is the served length min(full, limit)?
 // Stored: ids, counts, times. Never the prompt and never the answer.
 import fs from 'node:fs';
+import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {startSystem, runOnce, onlyOne} from './run.mjs';
 import {readWorkload, rng, shuffle} from './client.mjs';
@@ -17,14 +18,15 @@ export const readLengths = (split, check) => { const f = lengthsFile(split, chec
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const split = process.argv[2], check = process.argv.includes('--check');
   if (!['train', 'test'].includes(split)) throw new Error('train or test');
-  if (split === 'test' && !fs.existsSync(here('ml/length/frozen.json'))) throw new Error('the predictor is not frozen yet, so the test answers must not exist');
+  const committed = f => { try { return execFileSync('git', ['show', 'HEAD:' + f], {cwd: here('.'), stdio: ['ignore', 'pipe', 'ignore']}).equals(fs.readFileSync(here(f))); } catch { return false; } };
+  if (split === 'test' && !(committed('ml/length/frozen.json') && committed(`ml/length/artifacts/${JSON.parse(fs.readFileSync(here('ml/length/frozen.json'))).model}/manifest.json`))) throw new Error('the predictor is not frozen yet, so the test answers must not exist');
   const have = new Set(readLengths(split, check).map(r => r.id)), rows = readWorkload('length/' + split);
   // For the check: prompts whose smaller limit is real, and that differ in kind.
   const wanted = check ? shuffle(rows, rng(11)).filter(r => r.lotLimit < LIMIT).slice(0, 24).map(r => ({...r, maxTokens: r.lotLimit})) : rows.map(r => ({...r, maxTokens: LIMIT}));
   const todo = wanted.filter(r => !have.has(r.id)); console.log(`${split}: ${wanted.length - todo.length} of ${wanted.length} done`);
   if (todo.length) {
     const letGo = onlyOne(here('.firsttoken/measuring')), power = await powerState(), sys = await startSystem({slots: 4, workers: 4}), pauses = watchPauses();
-    let stop = false; for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => { stop = true; console.log('stopping after this batch'); });
+    let stop = false; for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(s, () => { stop = true; console.log('stopping after this batch'); });
     try {
       for (let i = 0; i < todo.length && !stop; i += BATCH) {
         if (await batteryLow()) { console.log('The battery is below 20%. Run the same command again later.'); break; }

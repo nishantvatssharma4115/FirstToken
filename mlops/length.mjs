@@ -23,15 +23,20 @@ export function judge({id, manifestSha256, policy, predictor, value}) {
     add('P2', 'measured lengths', P2.value >= P.coverage80[0] && P2.value <= P.coverage80[1] ? 'pass' : 'fail', `The 80% interval held for ${Math.round(100 * P2.value)}% of the answers, allowed ${P.coverage80.map(v => 100 * v).join(' to ')}%.`);
   }
   if (!value || value.model !== id || value.manifestSha256 !== manifestSha256) add('evidence', 'scheduling', 'missing', 'There is no measurement of exactly this model in the scheduler.');
+  else if (value.plan?.split !== 'test' || !['P3', 'S1', 'S2', 'H1', 'H2', 'C1'].every(k => value.gates?.[k])) add('evidence', 'scheduling', 'missing', 'The measurement was not made with the test prompts, or its main condition has no complete trial.');
+  else if (!(value.gates.trials >= value.gates.plannedTrials)) add('evidence', 'scheduling', 'missing', `${value.gates.trials} of ${value.gates.plannedTrials} planned trials are complete.`);
   else {
-    const g = value.gates, pct = v => s(Math.round(1000 * v) / 10) + '%', ci = c => `[${c.map(pct).join(', ')}]`;
+    const open = (value.problems ?? []).filter(p => p.startsWith(value.mainCondition ?? '')); // what happened in the other condition decides nothing
+    if (open.length) add('complete', 'real model', 'not shown', `The measurement has open problems: ${open.join('; ')}.`);
+    const g = value.gates, pct = v => v === null ? 'unknown' : s(Math.round(1000 * v) / 10) + '%', ci = c => `[${c.map(pct).join(', ')}]`;
     add('P3', 'measured cost', g.P3.p99Ms <= P.maxLatencyP99Ms ? 'pass' : 'fail', `99 of 100 predictions took at most ${g.P3.p99Ms} ms, allowed ${P.maxLatencyP99Ms} ms.`);
-    const less = (x, gain) => x.ci[1] < 0 && x.mean <= -gain ? 'pass' : x.ci[0] >= 0 ? 'fail' : 'not shown', harm = x => x.mean <= V.maxHarm && x.ci[1] <= V.maxHarmUpper ? 'pass' : x.ci[0] > V.maxHarm ? 'fail' : 'not shown';
+    const real = x => [x.mean, ...x.ci].every(Number.isFinite), ask = f => (x, ...more) => real(x) ? f(x, ...more) : 'not shown'; // null <= 0.1 is true in JavaScript
+    const less = ask((x, gain) => x.ci[1] < 0 && x.mean <= -gain ? 'pass' : x.ci[0] >= 0 ? 'fail' : 'not shown'), harm = ask(x => x.mean <= V.maxHarm && x.ci[1] <= V.maxHarmUpper ? 'pass' : x.ci[0] > V.maxHarm ? 'fail' : 'not shown');
     add('S1', 'real model', less(g.S1, V.minGain), `First text against the same rule without a prediction: ${pct(g.S1.mean)} ${ci(g.S1.ci)}, needed at least −${100 * V.minGain}% with the whole interval below 0.`);
     add('S2', 'real model', less(g.S2, 0), `First text against arrival order: ${pct(g.S2.mean)} ${ci(g.S2.ci)}.`);
     add('H1', 'real model', harm(g.H1), `First text of long prompts against arrival order: ${pct(g.H1.mean)} ${ci(g.H1.ci)}, allowed +${100 * V.maxHarm}% and at most +${100 * V.maxHarmUpper}% at the upper end.`);
     add('H2', 'real model', harm(g.H2), `Longest wait against arrival order: ${pct(g.H2.mean)} ${ci(g.H2.ci)}, the same limits.`);
-    add('C1', 'real model', g.C1.finished >= g.C1.finishedReference && g.C1.totalTime <= V.maxTotalTime ? 'pass' : 'fail', `${g.C1.finished} requests finished, ${g.C1.finishedReference} in arrival order. Time to finish everything: ${pct(g.C1.totalTime)}, allowed +${100 * V.maxTotalTime}%.`);
+    add('C1', 'real model', !Number.isFinite(g.C1.totalTime) ? 'not shown' : g.C1.finished >= g.C1.finishedReference && g.C1.totalTime <= V.maxTotalTime ? 'pass' : 'fail', `${g.C1.finished} requests finished, ${g.C1.finishedReference} in arrival order. Time to finish everything: ${pct(g.C1.totalTime)}, allowed +${100 * V.maxTotalTime}%.`);
   }
   const verdict = checks.every(c => c.result === 'pass') ? 'pass' : checks.some(c => c.result === 'fail') ? 'fail' : 'inconclusive';
   return {verdict, checks, reasons: checks.filter(c => c.result !== 'pass').map(c => c.sentence)};

@@ -88,9 +88,9 @@ def cross(d, name, kind, seed, other=None):
 # ------------------------------------------------------------------ measures
 class Order:
     """Pair order, summed per pair of families, so that whole families can be resampled."""
-    def __init__(s, d, kind):
+    def __init__(s, d, kind, mask=None):                         # mask: only these pairs
         w = d.ms(d.served(kind)); s.index = np.searchsorted(d.names, d.family); diff = w[:, None] - w[None, :]
-        s.sign = np.where(np.abs(diff) >= GAP_MS, np.sign(diff), 0) * np.triu(np.ones_like(diff), 1); s.n = len(d.names); s.total = s._sum(np.abs(s.sign))
+        s.sign = np.where(np.abs(diff) >= GAP_MS, np.sign(diff), 0) * np.triu(np.ones_like(diff), 1) * (1 if mask is None else mask); s.n = len(d.names); s.total = s._sum(np.abs(s.sign))
     def _sum(s, M):
         F = np.zeros((s.n, len(s.index))); F[s.index, np.arange(len(s.index))] = 1; return F @ M @ F.T
     def right(s, score):
@@ -144,6 +144,18 @@ def select():
     save(OUT / 'selection.json', {'what': 'Cross-validation with whole families held out, training set only', 'data': describe(d), 'folds': FOLDS, 'repeats': REPEATS, 'bootstrap': BOOT, 'byLimit': limits, 'limitShift': moved, 'neuralNetwork': network, 'hyperparameters': picked, 'chosen': chosen})
     for k, v in limits.items(): print('\n' + k); [print(f"  {n:42} {x['pairOrder']:.3f} {x['pairOrderCi']}  above length {x.get('aboveLength', 0):+.3f} {x.get('aboveLengthCi', '')}  rho {x.get('rankCorrelation')}  mae {x.get('meanAbsoluteTokens')}  x{x.get('medianErrorFactor')}") for n, x in v.items()]
     print(json.dumps(moved, indent=0)[:1500]); print(network, '\nchosen:', chosen); print(describe(d))
+
+def within():
+    """Pairs of prompts from one fold only, so that both were judged by the same fitted model. Added after the review, decides nothing."""
+    d = Data(export('train')); w = boot(d); out = {}
+    for name in ('constant', 'prompt length', 'words and length, ridge', 'hashed words and length, ridge', 'words and length, trees'):
+        total = right = base = 0.
+        for s in range(1, REPEATS + 1):
+            where = np.argmax(np.array(folds(d.family, FOLDS, s)), axis=0); o = Order(d, 'equal', where[:, None] == where[None, :])
+            total = total + o.total; right = right + o.right(d.ms(np.minimum(cross(d, name, 'equal', s)[0], d.limit['equal']))); base = base + o.right(d.input)
+        o.total = total; v = o.value(right) - o.value(base); b = [o.value(right, x) - o.value(base, x) for x in w]
+        out[name] = {'pairOrder': round(o.value(right), 4), 'byPromptLength': round(o.value(base), 4), 'aboveLength': round(v, 4), 'aboveLengthCi': ci(b)}; print(name, out[name])
+    save(OUT / 'selection-within-folds.json', {'what': 'Cross-validated pair order, equal limit, only pairs inside one fold. Across folds two different fitted models are compared, which pushes every model down', 'models': out})
 
 def tree_json(p, shift=0.):
     v, leaf = p.nodes, p.nodes['is_leaf'].astype(bool); pick = lambda name, blank: np.where(leaf, blank, v[name].astype(float)).tolist()
@@ -205,9 +217,12 @@ def test():
     main = by['equal']['table']['FROZEN ' + frozen['model']]; cov = by['equal']['coverage80']
     gates = {'P1': {'what': 'pair order at least 0.05 above prompt length, interval above 0', 'value': main['aboveLength'], 'ci': main['aboveLengthCi'], 'passed': bool(main['aboveLength'] >= .05 and main['aboveLengthCi'][0] > 0)},
              'P2': {'what': 'the 80% interval holds for 70% to 90%', 'value': cov, 'ci': by['equal']['coverage80Ci'], 'passed': bool(.7 <= cov <= .9)}}
-    o2 = Order(d, 'equal'); fam = [{'family': f, 'meanFull': round(float(d.full[d.family == f].mean())), 'meanPredicted': round(float(np.mean([x['predicted']['equal']['p50'] for x in d.rows if x['family'] == f]))), 'meanInput': round(float(d.input[d.family == f].mean()))} for f in d.names]
-    save(OUT / 'test.json', {'what': 'The frozen predictor on prompts of other families by another author', 'frozen': frozen, 'data': describe(d), 'bootstrap': BOOT, 'byLimit': by, 'withoutSharedPhrases': {'prompts': len(keep), 'pairOrder': round(o.value(o.right(e.ms(p))), 4), 'byPromptLength': round(o.value(o.right(e.input)), 4)}, 'gates': gates, 'families': fam})
+    fell = {}
+    for x in d.rows:
+        if x['reason']: fell[x['reason']] = fell.get(x['reason'], 0) + 1
+    fam = [{'family': f, 'meanFull': round(float(d.full[d.family == f].mean())), 'meanPredicted': round(float(np.mean([x['predicted']['equal']['p50'] for x in d.rows if x['family'] == f]))), 'meanInput': round(float(d.input[d.family == f].mean()))} for f in d.names]
+    save(OUT / 'test.json', {'what': 'The frozen predictor on prompts of other families by another author', 'frozen': frozen, 'data': describe(d), 'bootstrap': BOOT, 'gatewayWouldNotUseTheModel': {'note': 'The gates judge the model itself. For this many prompts the gateway would use the fixed length instead', 'prompts': sum(fell.values()), 'reasons': fell}, 'byLimit': by, 'withoutSharedPhrases': {'prompts': len(keep), 'pairOrder': round(o.value(o.right(e.ms(p))), 4), 'byPromptLength': round(o.value(o.right(e.input)), 4)}, 'gates': gates, 'families': fam})
     for k, v in by.items(): print('\n' + k, 'coverage', v['coverage80'], v['coverage80Ci']); [print(f"  {n:42} {x['pairOrder']:.3f} {x['pairOrderCi']}  above length {x.get('aboveLength', 0):+.3f} {x.get('aboveLengthCi', '')}  rho {x.get('rankCorrelation')}  mae {x.get('meanAbsoluteTokens')}  x{x.get('medianErrorFactor')}") for n, x in v['table'].items()]
     print(json.dumps(gates, indent=1)); print(describe(d))
 
-if __name__ == '__main__': {'select': select, 'freeze': freeze, 'test': test}[sys.argv[1]]()
+if __name__ == '__main__': {'select': select, 'within': within, 'freeze': freeze, 'test': test}[sys.argv[1]]()

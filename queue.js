@@ -502,7 +502,7 @@ function createQueue(opts = {}) {
   }
   // Only an estimator that says readsPrompt gets the prompt and the answer limit. The prompt is not kept here, and after a restart there is none.
   function admit(j, t, wait = false, prompt = null) {
-    const p = advise(e => e.predict({id: j.id, arrival: j.arrivedAt, inputTokens: j.inputTokens, ...(e.readsPrompt ? {prompt, maxTokens: j.maxTokens} : {})})), most = v => Math.min(v, j.maxTokens ?? Infinity); // never longer than allowed
+    const p = advise(e => e.predict({id: j.id, arrival: j.arrivedAt, inputTokens: j.inputTokens, ...(e.readsPrompt ? {prompt, maxTokens: j.maxTokens, model: j.ask.model ?? null} : {})})), most = v => p.source === 'fallback' ? v : Math.min(v, j.maxTokens ?? Infinity); // never longer than allowed. Without a prediction everybody keeps the same length, or the limits would set the order
     if (p && Number.isFinite(p.p50)) Object.assign(j.ticket, {predictedOutput: most(p.p50), predictedLow: most(p.low), predictedHigh: most(p.high)});
     if (p?.source) j.predictedBy = p.reason ? `${p.source}:${p.reason}` : p.source;
     j.ask.predictedOutput = j.ticket.predictedOutput ?? null;

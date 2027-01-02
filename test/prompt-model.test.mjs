@@ -62,7 +62,8 @@ test('every way of going wrong gives the same fixed length, with its reason', ()
   assert.equal(at({}).source, 'model');
   assert.deepEqual([at({}, ask(null)).reason, at({}, ask('')).reason], ['no_prompt', 'no_prompt']);
   assert.equal(at({}, ask('hello', {inputTokens: 5000})).reason, 'unusual_prompt', 'far longer than anything in training');
-  assert.equal(at({}, ask('hello'), made(), {serving: {fallbackTokens: 80, inputTokens: [1, 2000], maxDistance: 0.01}}).reason, 'unusual_prompt');
+  const strict = {serving: {fallbackTokens: 80, inputTokens: [1, 2000], maxDistance: 0.01}}; assert.equal(at({}, ask('write'), made(), strict).reason, 'unusual_prompt');
+  assert.equal(at({}, ask('hello', {maxTokens: 9}), made(), strict).source, 'model', 'signs that the model does not look at, such as the limit, do not make a prompt unusual');
   assert.equal(at({maxTokens: 5}).reason, 'bad_value');
   assert.equal(at({hooks: {promptFeatures() { throw new Error('broken'); }}}).reason, 'error');
   assert.equal(at({hooks: {promptFeatures: () => Array(N).fill(NaN)}}).reason, 'error');
@@ -90,10 +91,27 @@ test('drift: wrong intervals pause the model until somebody resumes it; a cut an
   assert.ok(psiCounts(count(a), count(a)).index < 1e-9 && Math.abs(psiCounts(count(a), count(b)).index - psi(a, b).index) < 0.05, 'the index from counts is the index from values');
 });
 
+test('drift: a good model is not paused because answer limits are tight', () => {
+  // True lengths come from the model's own interval, so about 80% are inside. With a limit just above the lower end only short misses can be seen.
+  let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  for (const room of [1.2, 2, 4, null]) {
+    const e = estimator(); let seen = null;
+    for (let i = 0; i < 1500; i++) { const id = 'j' + i, probe = e.predict(ask('hello', {id: 'x' + i})); e.drop('x' + i); const limit = room === null ? null : Math.round(probe.low * room); e.predict(ask('hello', {id, maxTokens: limit}));
+      const q = r(), full = Math.max(1, Math.round(q < 0.1 ? probe.low * 0.6 : q > 0.9 ? probe.high * 1.5 : probe.low + (probe.high - probe.low) * r())); limit !== null && full >= limit ? e.cut(id, 0, limit) : e.finish(id, 0, full); }
+    seen = e.status(); assert.equal(seen.pausedBecause, null, 'room ' + room); if (seen.watched.insideInterval !== null) assert.ok(seen.watched.insideInterval > 0.7, `${room}: ${seen.watched.insideInterval}`);
+  }
+});
+
+test('a model is only used for the language model it learned from, also when that changes while the gateway runs', () => {
+  let runs = null; const e = estimator({hooks: {running: () => runs}}), by = o => { const p = e.predict(ask('hello', o)); return p.reason ?? p.source; };
+  assert.equal(by(), 'model', 'nobody has said what runs'); runs = 'fake-model'; assert.equal(by(), 'model'); runs = 'other'; assert.equal(by(), 'other_model'); runs = 'fake-model, other'; assert.equal(by(), 'other_model');
+  assert.equal(by({model: 'fake-model'}), 'model'); runs = 'fake-model'; assert.equal(by({model: 'other'}), 'other_model');
+});
+
 test('loading: a missing, changed, foreign or incompatible model is refused and says why', t => {
   const {root} = project(t), load = (id = 'made-v1', o) => loadLengthModel(root, id, o).info, file = path.join(root, 'ml/length/artifacts/made-v1/manifest.json');
   assert.deepEqual([load().source, load().status, load('champion').id], ['registry', 'champion', 'made-v1']);
-  assert.match(load('nobody').reason, /not registered/); assert.match(load('../made-v1').reason, /not registered/); assert.match(load('made-v1', {servedModel: 'other'}).reason, /made for fake-model, and other is running/); assert.equal(load('made-v1', {servedModel: 'fake-model'}).source, 'registry');
+  assert.match(load('nobody').reason, /not registered/); assert.match(load('../made-v1').reason, /not registered/); assert.match(load('made-v1', {servedModel: () => 'other'}).reason, /made for fake-model, and other is running/); assert.equal(load('made-v1', {servedModel: () => 'fake-model'}).source, 'registry');
   const good = fs.readFileSync(file); fs.writeFileSync(file, good.toString().replace('"fallbackTokens":80', '"fallbackTokens":9')); assert.match(load().reason, /changed since/); fs.rmSync(file); assert.match(load().reason, /manifest\.json is missing/);
   assert.equal(loadLengthModel(root, 'made-v1').create(), null); assert.match(loadLengthModel(path.join(root, 'none'), 'x').info.reason, /cannot be read/);
   const other = {...made('wrong-v1'), featureVersion: 'f2'}; const p = project(t, [made()]); const dir = path.join(p.root, 'ml/length/artifacts/wrong-v1'); fs.mkdirSync(dir); fs.writeFileSync(path.join(dir, 'model.json'), JSON.stringify(other)); fs.writeFileSync(path.join(dir, 'manifest.json'), JSON.stringify(manifestOf(other)));
@@ -109,8 +127,8 @@ test('the queue: only an estimator that asks for it sees the prompt, predicted w
   assert.deepEqual(order.slice(0, 4), [first, shorts[0], shorts[1], long], 'two may overtake, then it is its turn'); assert.ok(!JSON.stringify(q.state()).includes('report')); q.close();
 });
 
-test('with nothing predicted the order is exactly that of the shortest prompt with the same limit', async () => {
-  const run = async (policy, e) => { const order = [], q = createQueue({worker: {mock: true, async run(job, ctx) { await new Promise(r => setTimeout(r, 1)); order.push(job.id); ctx.text('a'); }}, estimator: e, policy, params: {cap: 3}, workers: 1}); [50, 900, 20, 400, 7, 30, 800, 10, 60, 5].forEach(n => q.submit({inputTokens: n, prompt: null})); for (let i = 0; i < 300 && !q.idle(); i++) await new Promise(r => setTimeout(r, 5)); q.close(); return order; };
+test('with nothing predicted the order is exactly that of the shortest prompt with the same limit, whatever the answer limits are', async () => {
+  const run = async (policy, e) => { const order = [], q = createQueue({worker: {mock: true, async run(job, ctx) { await new Promise(r => setTimeout(r, 1)); order.push(job.id); ctx.text('a'); }}, estimator: e, policy, params: {cap: 3}, workers: 1}); [50, 900, 20, 400, 7, 30, 800, 10, 60, 5].forEach((n, i) => q.submit({inputTokens: n, prompt: null, maxTokens: [1000, 5, 300, 40][i % 4]})); for (let i = 0; i < 300 && !q.idle(); i++) await new Promise(r => setTimeout(r, 5)); q.close(); return order; };
   assert.deepEqual(await run('guarded', estimator()), await run('simple', null));
 });
 
@@ -128,13 +146,13 @@ test('through the gateway with a (synthetic) model server: opt-in only, counted,
 /* ---------- registry and gates ---------- */
 const P = {minPairOrderGain: 0.05, coverage80: [0.7, 0.9], maxLatencyP99Ms: 2}, policy = {predictor: P, scheduling: {minGain: 0.05, maxHarm: 0.1, maxHarmUpper: 0.25, maxTotalTime: 0.05}};
 const good = (id, manifestSha256) => ({predictor: {frozen: {model: id, manifestSha256}, gates: {P1: {value: 0.12, ci: [0.06, 0.2]}, P2: {value: 0.8}}},
-  value: {model: id, manifestSha256, gates: {P3: {p99Ms: 0.1}, S1: {mean: -0.1, ci: [-0.2, -0.02]}, S2: {mean: -0.3, ci: [-0.4, -0.1]}, H1: {mean: 0.02, ci: [-0.1, 0.1]}, H2: {mean: 0.05, ci: [-0.1, 0.2]}, C1: {finished: 192, finishedReference: 192, totalTime: 0.01}}}});
+  value: {model: id, manifestSha256, plan: {split: 'test'}, mainCondition: 'equal', problems: ['app: 7 of 8 planned trials'], gates: {trials: 8, plannedTrials: 8, P3: {p99Ms: 0.1}, S1: {mean: -0.1, ci: [-0.2, -0.02]}, S2: {mean: -0.3, ci: [-0.4, -0.1]}, H1: {mean: 0.02, ci: [-0.1, 0.1]}, H2: {mean: 0.05, ci: [-0.1, 0.2]}, C1: {finished: 192, finishedReference: 192, totalTime: 0.01}}}});
 test('the gates: each one alone can stop a model, and "not shown" is not a yes', () => {
   const say = (change = () => {}) => { const e = good('m', 'h'); change(e); return judge({id: 'm', manifestSha256: 'h', policy, ...e}); };
   assert.equal(say().verdict, 'pass'); assert.equal(say().checks.length, 8);
   for (const [change, verdict, gate] of [[e => { e.predictor.gates.P1 = {value: 0.03, ci: [0.01, 0.045]}; }, 'fail', 'P1'], [e => { e.predictor.gates.P1 = {value: 0.06, ci: [-0.01, 0.1]}; }, 'inconclusive', 'P1'], [e => { e.predictor.gates.P2.value = 0.95; }, 'fail', 'P2'], [e => { e.value.gates.P3.p99Ms = 3; }, 'fail', 'P3'],
     [e => { e.value.gates.S1 = {mean: -0.1, ci: [-0.2, 0.01]}; }, 'inconclusive', 'S1'], [e => { e.value.gates.S1 = {mean: -0.03, ci: [-0.05, -0.01]}; }, 'inconclusive', 'S1'], [e => { e.value.gates.S1 = {mean: 0.1, ci: [0.01, 0.2]}; }, 'fail', 'S1'], [e => { e.value.gates.H1 = {mean: 0.05, ci: [-0.1, 0.3]}; }, 'inconclusive', 'H1'], [e => { e.value.gates.H2 = {mean: 0.3, ci: [0.2, 0.4]}; }, 'fail', 'H2'],
-    [e => { e.value.gates.C1.finished = 190; }, 'fail', 'C1'], [e => { e.value = null; }, 'inconclusive', 'evidence'], [e => { e.predictor.frozen.manifestSha256 = 'other'; }, 'inconclusive', 'evidence']]) { const r = say(change); assert.equal(r.verdict, verdict, change.toString()); assert.ok(r.checks.some(c => c.id === gate && c.result !== 'pass')); }
+    [e => { e.value.gates.C1.finished = 190; }, 'fail', 'C1'], [e => { e.value.gates = null; }, 'inconclusive', 'evidence'], [e => { delete e.value.gates.H1; }, 'inconclusive', 'evidence'], [e => { e.value.plan.split = 'train'; }, 'inconclusive', 'evidence'], [e => { e.value.problems.push('equal/1: the predictor was paused (drift)'); }, 'inconclusive', 'complete'], [e => { e.value = null; }, 'inconclusive', 'evidence'], [e => { e.predictor.frozen.manifestSha256 = 'other'; }, 'inconclusive', 'evidence']]) { const r = say(change); assert.equal(r.verdict, verdict, change.toString()); assert.ok(r.checks.some(c => c.id === gate && c.result !== 'pass')); }
 });
 
 test('a candidate never takes over by itself: refused without evidence, promoted by hand with it, and rolled back', t => {
@@ -142,6 +160,7 @@ test('a candidate never takes over by itself: refused without evidence, promoted
   assert.throws(() => life.promote('next-v1'), /has not been evaluated/); assert.equal(life.evaluate('next-v1').verdict, 'inconclusive'); assert.throws(() => life.promote('next-v1'), /did not pass/);
   const e = good('next-v1', life.registry().models[1].manifestSha256); put('ml/length/results/test.json', e.predictor); put('research/results/length-value.json', e.value);
   assert.equal(life.evaluate('next-v1').verdict, 'pass'); assert.equal(life.registry().champion, 'base-v1', 'passing is not promoting'); assert.equal(loadLengthModel(root, 'champion').info.id, 'base-v1');
+  put('research/results/length-value.json', {...e.value, runs: 1}); assert.throws(() => life.promote('next-v1'), /length-value\.json is not what it was/); assert.equal(life.verify().ok, false, 'changed evidence is noticed'); assert.equal(life.evaluate('next-v1').verdict, 'pass');
   life.promote('next-v1'); assert.equal(loadLengthModel(root, 'champion').info.id, 'next-v1'); life.rollback({reason: 'Practice.'}); assert.equal(loadLengthModel(root, 'champion').info.id, 'base-v1');
   life.reject('next-v1', {reason: 'Practice.'}); assert.deepEqual(checkRegistry(life.registry()), []); assert.ok(life.verify().ok, JSON.stringify(life.verify().rows)); assert.equal(loadLengthModel(root, 'next-v1').info.status, 'rejected', 'it can still be named for an experiment, and says what it is');
   put('ml/length/artifacts/next-v1/model.json', made('next-v1', {gain: 9})); assert.equal(life.verify().ok, false);

@@ -21,18 +21,20 @@ the queue, the rules and the stored results are the same as before. To switch it
 
 ## When it does not trust itself
 
-Then every request gets the same fixed length, and the order is that of the shortest prompt with the same limit on overtaking.
+Then the request gets a fixed length, whatever its answer limit. If that happens to everybody, the order is that of the shortest prompt with the same limit on overtaking.
 
 | Reason | When |
 |---|---|
 | `no_prompt` | Only a size was sent, or the request came back after a restart |
-| `unusual_prompt` | Longer or shorter than anything in training, or unlike it in its signs |
+| `other_model` | The request asks for, or the workers run, another language model than the one it learned from |
+| `unusual_prompt` | More than twice as long as the longest prompt in training, less than half as long as the shortest, or unlike them in its signs |
 | `bad_value` | Not a number, out of order, below 1 or above 4,096 tokens |
 | `error` | The model or the features failed |
 | `too_slow`, `resting` | One guess took more than 5 ms. After three in a row it rests for 30 s |
-| `drift` | Fewer than half of the last answers (at least 50) were inside the 80% range. It stays off until somebody resumes it or the gateway starts again |
+| `drift` | Fewer than half of the last answers (at least 50) were inside the 80% range. Only requests whose limit left room for a longer answer are counted. It stays off until the gateway starts again |
 
 If the file is missing, has changed, was made for another model or for other features, the gateway starts without it and says why under `GET /v1/prediction`.
+It learned from answers at temperature 0. Requests with another temperature are predicted as well, and nobody has measured how well.
 
 ## Watching it
 

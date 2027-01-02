@@ -76,3 +76,25 @@ test('the exported table holds every trial and rule, and no text of a request', 
   const w = say.winners(conditions[0], 'predicted', 'capped'); assert.equal(w.length, 32); assert.ok(w.filter(x => !x.long).every(x => x.delta < 0));
   assert.equal(say.within([{predicted: 10, served: 20}, {predicted: 10, served: 21}, {predicted: 50, served: 10}]), 1);
 });
+
+/* ---------- faults a reviewer found ---------- */
+const {judge} = await import('../mlops/length.mjs'), policy = JSON.parse(fs.readFileSync(at('mlops/length/policy.json')));
+const gatesOf = c => { const g = (x, k) => ({mean: x[k].share, ci: x[k].shareCi}), f = c.against['predicted against fifo']; return {trials: c.trials, plannedTrials: c.plannedTrials, P3: {p99Ms: 0.1}, S1: g(c.against['predicted against capped'], 'firstMeanMs'), S2: g(f, 'firstMeanMs'), H1: g(f, 'longFirstMeanMs'), H2: g(f, 'worstMs'), C1: {finished: c.rules.predicted.done, finishedReference: c.rules.fifo.done, totalTime: f.tookMs.share}}; };
+const verdictOf = (list, p = plan) => { const a = analyseValue(p, list); return judge({id: 'm', manifestSha256: 'h', policy, predictor: {frozen: {model: 'm', manifestSha256: 'h'}, gates: {P1: {value: 0.2, ci: [0.1, 0.3]}, P2: {value: 0.8}}}, value: {model: 'm', manifestSha256: 'h', plan: {split: 'test'}, mainCondition: 'equal', problems: a.problems, gates: gatesOf(a.conditions[0])}}); };
+const good = options => runs({gain: 0.15, harm: 0.8, ...options});
+test('a missing time never looks like a gain', () => {
+  assert.equal(verdictOf(good()).verdict, 'pass');
+  for (const who of [['predicted'], ['fifo'], ['fifo', 'short', 'capped', 'predicted']]) for (const state of ['done', 'failed']) {
+    const list = good(); for (const r of list) if (who.includes(r.policy) && r.trial === 1) Object.assign(r.requests[5], {clientFirst: null, state});
+    const v = verdictOf(list); assert.notEqual(v.verdict, 'pass', who + state); assert.ok(v.checks.filter(c => ['S2', 'H1', 'H2'].includes(c.id)).every(c => c.result === 'not shown'), who + state); assert.ok(v.checks.every(c => !/NaN|null/.test(c.sentence)), JSON.stringify(v.checks));
+  }
+});
+test('a study that is not whole decides nothing', () => {
+  const v = verdictOf(good({trials: 3})); assert.equal(v.verdict, 'inconclusive'); assert.match(v.reasons.join(), /3 of 4 planned trials/);
+});
+test('the interval with a varying reference is right: compared with resampled trials', () => {
+  const y = [9000, 14000, 8000, 12000, 10000, 15000, 7000, 11000], x = y.map((v, i) => v * (0.9 + 0.02 * (i % 3))), list = runs({trials: 8}); for (const r of list) for (const q of r.requests) q.clientFirst = (r.policy === 'fifo' ? y : x)[r.trial];
+  const c = analyseValue({...plan, conditions: [{...plan.conditions[0], trials: 8}]}, list).conditions[0].against['predicted against fifo'].firstMeanMs, mid = mean(x) / mean(y) - 1;
+  let s = 3; const r = () => (s = (s * 16807) % 2147483647) / 2147483647, boot = Array.from({length: 4000}, () => { const k = y.map(() => Math.floor(r() * 8)); return mean(k.map(i => x[i])) / mean(k.map(i => y[i])) - 1; }).sort((a, b) => a - b), half = (c.ratioCi[1] - c.ratioCi[0]) / 2, resampled = (boot[3900] - boot[100]) / 2;
+  assert.ok(Math.abs((c.ratioCi[0] + c.ratioCi[1]) / 2 - mid) < 1e-3); assert.ok(half > resampled && half < 1.6 * resampled, `${half} ${resampled}`); assert.ok(c.ratioCi[1] - c.ratioCi[0] < c.shareCi[1] - c.shareCi[0], 'here the two rules move together');
+});

@@ -27,7 +27,7 @@ const cpuOf = pids => execFileSync('ps', ['-o', 'rss=,time=', '-p', pids.join(',
 async function startFleet(places, shared) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'firsttoken-real-measure-')), children = [], port = await freePort(), fleetPort = await freePort();
   const env = {...process.env, FIRSTTOKEN_PORT: String(port), FIRSTTOKEN_FLEET_PORT: String(fleetPort), FIRSTTOKEN_FLEET_URL: `http://127.0.0.1:${fleetPort}`, FIRSTTOKEN_FLEET_TOKEN: randomBytes(32).toString('hex'), FIRSTTOKEN_FLEET_DB: path.join(dir, 'fleet.sqlite'), FIRSTTOKEN_DB: 'off',
-    FIRSTTOKEN_WORKERS: String(PLAN.slots), FIRSTTOKEN_TIMEOUT_MS: '180000', FIRSTTOKEN_MAX_QUEUE: '500'};
+    FIRSTTOKEN_WORKERS: String(PLAN.slots), FIRSTTOKEN_TIMEOUT_MS: '180000', FIRSTTOKEN_MAX_QUEUE: '500', FIRSTTOKEN_RETRIES: '0'};
   const start = (...args) => { const c = spawn(process.execPath, args, {cwd: here('.'), env, stdio: ['ignore', 'ignore', 'inherit'], detached: true}); c.over = new Promise(r => c.once('exit', r)); children.push(c); return c; };
   const end = async c => { if (c.exitCode === null && c.signalCode === null) { c.kill('SIGTERM'); const hard = setTimeout(() => c.kill('SIGKILL'), 12000); await c.over; clearTimeout(hard); } };
   const kill = () => children.forEach(c => c.kill('SIGKILL')); process.once('exit', kill);
@@ -47,7 +47,7 @@ async function measure(limit) {
   if (!todo.length) return letGo();
   const power = await powerState(); if (power.lowPowerMode) throw new Error('Low Power Mode is on, and the machine is several times slower then');
   const shared = await startModel(PLAN.slots), pauses = watchPauses(), sampler = createSampler({pid: shared.server.pid}).start(), env = await environment({server: shared.server, model: shared.model}), awake = spawn('caffeinate', ['-i', '-w', String(process.pid)], {stdio: 'ignore'}); awake.on('error', () => {}); awake.unref();
-  let stop = false, sys = null; for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => { stop = true; console.log('stopping after this run'); });
+  let stop = false, sys = null; for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(s, () => { stop = true; console.log('stopping after this run'); });
   try {
     for (const k of todo) {
       if (stop) break; let n = 0, slept = 0;
@@ -59,7 +59,7 @@ async function measure(limit) {
         slept = pauses.longest(); await sys.stop(); sys = null; const now = await powerState();
         journal.add({key: `${k}/${setup}`, planHash, condition: 'burst', trial: k, policy: setup, position: ORDER[k].indexOf(setup), ...now, ...(slept ? {sleptMs: slept} : {}), startedAt, tookMs: round(end - begin, 0), own: {rssMB: round(after.rssMB, 0), cpuMs: round(after.cpuMs - before.cpuMs, 0)}, machine: sampler.between(begin, end), environment: env, requests: rows.map(({predicted, low, high, ...r}) => r)});
         n++; const free = sampler.between(begin, end).memoryFreeMin; console.log(`trial ${k} ${setup.padEnd(6)} ${((end - begin) / 1000).toFixed(0)} s, finished ${rows.filter(r => r.state === 'done').length} of ${rows.length}, free memory ${free}%`);
-        if (slept || now.lowPowerMode) { stop = now.lowPowerMode; break; } if (free !== null && free < 8) { stop = true; console.log('Memory is almost used up. Stopping here.'); }
+        if (slept || now.lowPowerMode) { slept ||= 1; stop = now.lowPowerMode; break; } if (free !== null && free < 8) { stop = true; console.log('Memory is almost used up. Stopping here.'); }
       }
       if (n === 3 && !slept) journal.keep(); else journal.setAside();
     }
@@ -68,7 +68,8 @@ async function measure(limit) {
 
 function report() {
   const runs = fs.readFileSync(FILE, 'utf8').trim().split('\n').map(l => JSON.parse(l)), trials = [...new Set(runs.map(r => r.trial))], at = (t, s) => runs.find(r => r.trial === t && r.policy === s), setups = Object.keys(PLAN.setups);
-  const M = {firstMs: r => mean(r.requests.map(q => q.clientFirst)), firstOfTheFirstFourMs: r => mean(r.requests.filter(q => q.order <= 4).map(q => q.clientFirst)), worstMs: r => Math.max(...r.requests.map(q => q.clientFirst)), finishAllMs: r => r.tookMs, writeMsPerToken: r => median(r.requests.filter(q => q.answerTokens > 20).map(q => q.writeMs / q.answerTokens)), answerTokens: r => r.requests.reduce((s, q) => s + q.answerTokens, 0), ownCpuMsPerRequest: r => r.own.cpuMs / r.requests.length, ownMemoryMB: r => r.own.rssMB, finished: r => r.requests.filter(q => q.state === 'done').length};
+  const M = {firstMs: r => r.requests.every(q => Number.isFinite(q.clientFirst)) ? mean(r.requests.map(q => q.clientFirst)) : NaN, firstOfTheFirstFourMs: r => mean(r.requests.filter(q => q.order <= 4).map(q => q.clientFirst)), worstMs: r => Math.max(...r.requests.map(q => q.clientFirst)), finishAllMs: r => r.tookMs, writeMsPerToken: r => median(r.requests.filter(q => q.answerTokens > 20).map(q => q.writeMs / q.answerTokens)), answerTokens: r => r.requests.reduce((s, q) => s + q.answerTokens, 0), ownCpuMsPerRequest: r => r.own.cpuMs / r.requests.length, ownMemoryMB: r => r.own.rssMB, finished: r => r.requests.filter(q => q.state === 'done').length};
+  const silent = runs.flatMap(r => r.requests.filter(q => q.state !== 'done' || !Number.isFinite(q.clientFirst)).map(q => `${r.key} ${q.id} ${q.state}`)); if (silent.length) throw new Error('requests without an answer, so the means are not comparable: ' + silent.join(', '));
   const table = Object.fromEntries(setups.map(s => [s, Object.fromEntries(Object.entries(M).map(([k, f]) => [k, round(mean(trials.map(t => f(at(t, s)))), 1)]))]));
   const compare = (a, b) => Object.fromEntries(['firstMs', 'worstMs', 'finishAllMs'].map(k => { const base = mean(trials.map(t => M[k](at(t, b)))), i = pairedInterval(trials.map(t => M[k](at(t, a)) - M[k](at(t, b)))), edge = 0.05 * base; return [k, {difference: round(i.difference, 0), low: round(i.low, 0), high: round(i.high, 0), percent: round(100 * i.difference / base, 1), verdict: i.low > -edge && i.high < edge ? 'practically equal' : i.high < 0 ? 'sooner' : i.low > 0 ? 'later' : 'undecided'}]; }));
   const same = (a, b) => { let n = 0, s = 0; for (const t of trials) at(t, a).requests.forEach((q, i) => { n++; s += q.answer === at(t, b).requests[i].answer; }); return round(s / n, 3); };

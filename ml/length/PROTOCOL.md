@@ -115,3 +115,15 @@ If the difference between one and two processes is within 5% of the mean first t
   machine can do. In the simulation a **perfect** predictor passes S1 there in 98% of the studies, so the trials can see an effect of the size that matters.
   16 requests in 12 trials would see it as well, but its short queues make the harm to long prompts look smaller, so the harder design was taken.
 - **Expected result, written down now:** the simulation gives the real predictor about 2% over `capped` and lets it pass S1 almost never. This is a forecast, not evidence.
+
+**2 January, after an independent review, before the test answers were judged and before the first scheduling trial.** No gate and no threshold changed.
+
+- The cross-validated pair order compares prompts from different folds, which were judged by different fitted models. That pushes every fitted model down: a constant got
+  0.564, although it must order exactly like prompt length (0.647). Counting only pairs inside one fold (`study.py within`), the chosen ridge has 0.697 against 0.645 for prompt length,
+  +0.052 with an interval of -0.039 to +0.156, trees 0.671, hashed words 0.633. The choice is the same. The frozen model was not touched.
+- For the same reason the forecast of "about 2%" above is probably too low. The design simulation used those predictions. It stays as it was written.
+- Missing times could count as zero in the analysis and look like a gain. Now a comparison with a missing time has no result, and no result is never a pass.
+- The gates now refuse a study with missing trials, open problems in the main condition, other evidence than the one that was evaluated, or a cost measured with another model.
+- The relative limits of H1 and H2 divide by the mean of the reference and take it as fixed, as written above. The interval with a varying reference is reported next to it.
+- The gateway gives an unusual prompt a fixed length instead of the model's. P1 and P2 judge the model itself. How many test prompts are affected is reported.
+- Fallback requests keep the same length whatever their answer limit. The watch on drift ignores requests whose limit leaves no room for a longer answer.
